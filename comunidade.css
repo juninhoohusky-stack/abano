@@ -763,3 +763,23 @@ html.sem-rolar{overflow:hidden}
 .lado-lista{grid-template-columns:minmax(0,1fr)}
 .lado-lista li,.lado-pessoa{min-width:0}
 .lado-pessoa small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Comentário e resposta em várias linhas: o campo cresce com o texto */
+.coment-rapido,.form-resposta{align-items:flex-end}
+.coment-rapido .av,.coment-rapido .btn-emoji,.coment-rapido button[type=submit]{margin-bottom:3px}
+.form-resposta .av,.form-resposta .btn-emoji,.form-resposta button{margin-bottom:2px}
+textarea.campo-linhas{flex:1;width:0;min-width:0;min-height:42px;max-height:150px;padding:10px var(--e-4);border:0;border-radius:21px;background:var(--areia);color:var(--tinta);font:inherit;font-size:16px;line-height:1.4;resize:none;overflow-y:auto;overflow-wrap:anywhere;display:block}
+.form-resposta textarea.campo-linhas{min-height:40px;padding:9px var(--e-4);border-radius:20px}
+textarea.campo-linhas:focus{outline:none;box-shadow:inset 0 0 0 2px var(--marca);background:var(--superficie)}
+/* Nome e @ de quem postou: dá para selecionar e copiar */
+a.pa-av{flex:none;display:flex;border-radius:50%}
+.post-autor a{color:inherit;text-decoration:none}
+.pa-nome{display:block;min-width:0}
+.pa-nome:hover b{text-decoration:underline}
+.post-autor,.post-autor b,.post-autor small,.c-nome,.lado-pessoa{user-select:text;-webkit-user-select:text}
+.pa-user{cursor:text}
+/* Membros destaque: nome longo quebra em até 2 linhas e não sai do quadro */
+.lado-pessoa{width:100%;padding-right:var(--e-1)}
+.lado-pessoa .av{flex:none}
+.lado-pessoa > span:not(.av){flex:1 1 0;min-width:0}
+.lado-pessoa b{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;overflow-wrap:anywhere}

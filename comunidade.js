@@ -416,7 +416,7 @@
     const pergunta = p.tipo === "pergunta", abano = p.especial === "adocao_abano", adotou = p.especial === "adocao_tutor";
     const autorHTML = abano
       ? `<a href="adocao.html" class="post-autor"><span class="av av-abano" aria-hidden="true"><img src="logo-pata.svg" alt="" width="30" height="30"></span><span><b>Abanô</b><small>Adoção concluída · <time datetime="${esc(p.criado_em)}">${tempo(p.criado_em)}</time></small></span></a>`
-      : `<a href="${linkPerfil(a.usuario)}" class="post-autor">${avatar(a)}<span><b>${esc(a.nome || "Tutor")}</b><small>@${esc(a.usuario)} · <time datetime="${esc(p.criado_em)}">${tempo(p.criado_em)}</time>${p.editado_em ? " · editado" : ""}</small></span></a>`;
+      : `<div class="post-autor"><a href="${linkPerfil(a.usuario)}" class="pa-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a><span><a href="${linkPerfil(a.usuario)}" class="pa-nome" draggable="false"><b>${esc(a.nome || "Tutor")}</b></a><small><span class="pa-user">@${esc(a.usuario)}</span> · <time datetime="${esc(p.criado_em)}">${tempo(p.criado_em)}</time>${p.editado_em ? " · editado" : ""}</small></span></div>`;
     return `<article class="post${pergunta ? " pergunta" : ""}${abano || adotou ? " post-adocao" : ""}" id="post-${esc(p.id)}" data-post="${esc(p.id)}" data-autor="${esc(p.autor)}">
       <header class="post-topo">
         ${autorHTML}
@@ -449,7 +449,7 @@
     const verTodos = n > previa.length ? `<button type="button" class="ver-coment" data-ver-coment="${esc(p.id)}">${textoVerTodos(p)}</button>` : "";
     const itens = previa.map((c) => conversa(c, new Map(), p)).join("");
     const campo = est.eu && est.eu.aceitou
-      ? `<form class="coment-rapido" data-post="${esc(p.id)}">${avatar(est.eu)}<label class="sr" for="cr-${esc(p.id)}">${pergunta ? "Sua resposta" : "Seu comentário"}</label><input id="cr-${esc(p.id)}" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="${pergunta ? "Responda com a sua experiência…" : "Adicione um comentário…"}">${botaoEmoji("cr-" + esc(p.id))}<button type="submit" disabled>Publicar</button></form>`
+      ? `<form class="coment-rapido" data-post="${esc(p.id)}">${avatar(est.eu)}<label class="sr" for="cr-${esc(p.id)}">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="cr-${esc(p.id)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="${pergunta ? "Responda com a sua experiência…" : "Adicione um comentário…"}"></textarea>${botaoEmoji("cr-" + esc(p.id))}<button type="submit" disabled>Publicar</button></form>`
       : `<button type="button" class="coment-rapido coment-login" data-acao="comentar-login" data-id="${esc(p.id)}">${avatar(null)}<span>${pergunta ? "Entre para responder…" : "Entre para comentar…"}</span></button>`;
     return `<div class="post-coment" data-coment="${esc(p.id)}">${verTodos}<ol class="lista-comentarios lista-feed" data-lista-c="${esc(p.id)}">${itens}</ol>${campo}</div>`;
   }
@@ -1021,6 +1021,17 @@
   });
 
   // ---------- Comentar direto do feed ----------
+  // Campos de comentário e resposta crescem com o texto (até umas 6 linhas).
+  // No computador Enter publica e Shift+Enter pula linha; no celular Enter pula linha
+  const crescer = (ta) => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 150) + "px"; };
+  document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("campo-linhas")) crescer(e.target); });
+  document.addEventListener("keydown", (e) => {
+    const ta = e.target;
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || !(ta.classList && ta.classList.contains("campo-linhas"))) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    e.preventDefault();
+    if (ta.value.trim()) ta.form.requestSubmit();
+  });
   document.addEventListener("input", (e) => {
     const f = e.target.closest(".coment-rapido");
     if (f && f.tagName === "FORM") f.querySelector("button[type=submit]").disabled = !e.target.value.trim();
@@ -1052,14 +1063,14 @@
     const f = e.target.closest("form.coment-rapido");
     if (!f) return;
     e.preventDefault();
-    const id = f.dataset.post, campo = f.querySelector("input"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
+    const id = f.dataset.post, campo = f.querySelector("textarea"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
     if (!texto || !exigir({ tipo: "comentar", id: id })) return;
     if (pareceVenda(texto)) { toast("Venda de animais não é permitida na Comunidade Abanô."); return; }
     botao.disabled = true; campo.disabled = true;
     const r = await sb.from("comentarios").insert({ post: id, autor: est.eu.id, texto: texto }).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
     campo.disabled = false;
     if (r.error) { botao.disabled = false; toast(erroMsg(r.error)); return; }
-    campo.value = "";
+    campo.value = ""; campo.style.height = "";
     const p = est.posts.get(id);
     if (p) {
       p.total_comentarios = (p.total_comentarios || 0) + 1;
@@ -1237,7 +1248,7 @@
       if (ok) ver.remove(); else { ver.disabled = false; ver.textContent = textoVerTodos(p); }
     }
     if (focar) {
-      const campo = caixa.querySelector(".coment-rapido input") || caixa.querySelector(".coment-login");
+      const campo = caixa.querySelector(".coment-rapido textarea") || caixa.querySelector(".coment-login");
       if (campo) { campo.focus({ preventScroll: true }); campo.scrollIntoView({ block: "center", behavior: "smooth" }); }
     }
   }
@@ -1265,7 +1276,7 @@
     return `<li class="comentario${resposta ? " resposta" : ""}" data-comentario="${esc(c.id)}" data-autor="${esc(c.autor)}" data-usuario="${esc(a.usuario)}">
       <a href="${linkPerfil(a.usuario)}" class="c-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a>
       <div class="c-corpo">
-        <div class="c-balao"><a class="c-nome" href="${linkPerfil(a.usuario)}">${esc(a.nome || "Tutor")}</a><p class="c-txt">${textoComMencao(c.texto)}</p>
+        <div class="c-balao"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><p class="c-txt">${textoComMencao(c.texto)}</p>
           ${n ? `<span class="c-curtidas" aria-label="${plural(n, "curtida", "curtidas")}">${CORACAO}${num(n)}</span>` : ""}</div>
         <p class="c-meta"><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}
           <button type="button" class="c-curtir${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
@@ -1404,10 +1415,10 @@
     if (!lista) return;
     let f = lista.parentElement.querySelector(":scope > .form-resposta");
     if (!f) {
-      lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><input id="resp-${esc(pai)}" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Escreva uma resposta…">${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button></form>`);
+      lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><textarea id="resp-${esc(pai)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="Escreva uma resposta…"></textarea>${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button></form>`);
       f = lista.parentElement.querySelector(":scope > .form-resposta");
     }
-    const campo = f.querySelector("input");
+    const campo = f.querySelector("textarea");
     // Responder a uma resposta marca a pessoa com @, como no Facebook
     const usuario = alvo.dataset.usuario;
     if (alvo.classList.contains("resposta") && usuario && (!est.eu || usuario !== est.eu.usuario) && !campo.value.startsWith("@" + usuario)) campo.value = "@" + usuario + " " + campo.value;
@@ -1415,7 +1426,7 @@
     campo.setSelectionRange(campo.value.length, campo.value.length);
   }
   async function enviarResposta(f, p) {
-    const campo = f.querySelector("input"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
+    const campo = f.querySelector("textarea"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
     if (!texto) { campo.focus(); return; }
     if (pareceVenda(texto)) { toast("Venda de animais não é permitida na Comunidade Abanô."); return; }
     botao.disabled = true;
