@@ -420,6 +420,7 @@
     return `<article class="post${pergunta ? " pergunta" : ""}${abano || adotou ? " post-adocao" : ""}" id="post-${esc(p.id)}" data-post="${esc(p.id)}" data-autor="${esc(p.autor)}">
       <header class="post-topo">
         ${autorHTML}
+        ${p.id === est.fixado ? `<span class="post-fixado" title="Fixado pela administração"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2h-4v6l-1 1-1-1v-6H7v-2l3-3z"/></svg>Fixado</span>` : ""}
         ${p.clube_info ? `<a class="post-clube" href="${linkClube(p.clube_info.id)}">${esc(p.clube_info.nome)}</a>` : ""}
         <button type="button" class="post-mais" data-acao="opcoes" data-id="${esc(p.id)}" aria-label="${ehMeu ? "Opções da sua publicação" : "Mais opções: denunciar ou bloquear"}">${ICONE.mais}</button>
       </header>
@@ -1498,7 +1499,8 @@
       const fx = await sb.from("posts").select(SEL).eq("id", c.post_fixado).maybeSingle();
       if (fx.data && !fx.data.removido) {
         await carregarMeusEstados([fx.data]);
-        document.getElementById("clube-fixado").innerHTML = `<p class="selo-fixado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2h-4v6l-1 1-1-1v-6H7v-2l3-3z"/></svg>Fixado pela administração · regras do clube</p>${cartao(fx.data)}`;
+        est.fixado = fx.data.id;
+        document.getElementById("clube-fixado").innerHTML = cartao(fx.data);
         previasComentarios([fx.data]);
       }
     }
