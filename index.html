@@ -37,7 +37,7 @@
 <script src="site.js?v=20261121" defer></script>
 <script src="hero-pets.js?v=20261130d" defer></script>
 <script src="app.js?v=20261130" defer></script>
-<script src="vitrine-achadinhos.js?v=20261130" defer></script>
+<script src="vitrine-achadinhos.js?v=20261130b" defer></script>
 <style>
   /* =========================================================
      Página inicial — neurodesign + motion
@@ -458,80 +458,205 @@
   }
   @media (prefers-reduced-motion:reduce){.ab-atalho{transition:none}.ab-atalho:hover{transform:none}}
 
-  /* ---------- 2ª dobra (modelo novo): título com destaque, cartões-atalho e botão ---------- */
-  .sec-dores{position:relative;overflow:hidden;isolation:isolate}
+  /* ---------- Faixa de atalhos e banners (Achadinhos e Huskies) ---------- */
+  .trilho a{gap:12px;padding:12px 22px 12px 16px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--marca) 14%,transparent);font-weight:800}
+  .trilho .ti{width:32px;height:32px;background:none}
+  .trilho .ti svg{width:30px;height:30px;stroke-width:2}
+  .ban{position:relative;display:grid;align-items:center;isolation:isolate;color:#fff;text-decoration:none;border-radius:var(--raio-lg);box-shadow:var(--sombra-marca)}
+  .ban + .ban{margin-top:var(--e-6)}
+  .ban-fundo{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;background:linear-gradient(100deg,#F0157F,#CE0E5F 14%,#D10F5E 52%,#F4258C 62%,#FF6A13 84%,#FF8A1E)}
+  .ban-husky .ban-fundo{background:linear-gradient(100deg,#F0157F,#CE0E5F 14%,#D10F5E 58%,#EC1E80 72%,#F4571E 90%,#FF6A13)}
+  .ban-fundo svg{position:absolute;display:block}
+  .ban-ach .bf-d{right:0;top:0;width:10%;height:38%}
+  .ban-husky .bf-d{right:0;bottom:0;width:15%;height:100%}
+  .ban-husky .bf-e{left:0;bottom:0;width:9%;height:38%}
+  .ban-ico{display:grid;place-items:center;align-self:center;padding-right:var(--e-5);border-right:1.5px solid rgba(255,255,255,.45)}
+  .ban-ico svg{width:82px;height:82px;display:block}
+  .ban-txt{min-width:0;display:block}
+  .ban-tit{display:block;font-size:clamp(26px,2.7vw,38px);font-weight:900;line-height:1.1;letter-spacing:-.02em}
+  .ban-tit em{font-style:normal;color:#DDF500}
+  .ban-p{display:block;margin-top:var(--e-2);font-size:var(--t-base);line-height:1.4;font-weight:500}
+  .ban-risco{display:block;width:118px;height:10px;margin:6px 0 -6px 34%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10'%3E%3Cpath d='M4 7C40 2 80 2 116 5' fill='none' stroke='%23DDF500' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+  .ban-pet{position:relative;align-self:end;display:block}
+  .ban-img{display:block;width:100%;height:auto}
+  .ban-cor,.ban-lat{position:absolute;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  .ban-cor{left:15%;top:21%;width:34px;rotate:-8deg}
+  .ban-lat{left:-34px;bottom:16px;width:32px;stroke-width:5}
+  .ban-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--e-2);min-height:54px;padding:0 var(--e-5);border-radius:var(--raio-pill);background:#CDEB0A;color:#2B1622;font-weight:900;font-size:var(--t-base);white-space:nowrap;box-shadow:0 8px 18px rgba(90,20,10,.22);transition:transform .25s var(--mola)}
+  .ban-btn svg{width:20px;height:20px;flex:none}
+  .ban-btn-b{background:#fff;color:#C40E58}
+  .ban:hover .ban-btn{transform:translateY(-2px)}
+  .ban .va-palco{height:128px;border-radius:20px;background:#fff;color:#2B1622;overflow:hidden}
+  .ban:not(.com-produtos) .va-palco{visibility:hidden}
+  .ban .va-item{padding:12px var(--e-4) 12px 12px;gap:var(--e-4)}
+  .ban .va-foto{width:104px;height:104px}
+  .ban .va-nome{font-size:var(--t-base);font-weight:800}
+  .ban .va-preco{padding:4px 14px;background:#C40E58;color:#fff;font-size:var(--t-base)}
+  .ban .va-linha small{font-size:var(--t-ui);font-weight:800;color:#B84A00}
+  .ban .va-info{gap:var(--e-2)}
+  @media (min-width:1101px){
+    .ban-ach{grid-template-columns:auto minmax(0,1fr) 276px 300px auto;grid-template-rows:100%;gap:var(--e-4);padding:0 var(--e-4) 0 var(--e-5);height:180px}
+    .ban-ach .ban-pet{margin:0 -18px 0 -46px}
+    .ban-ach .ban-txt{position:relative;z-index:1}
+    .ban-ach .ban-tit{font-size:clamp(24px,2.15vw,31px);white-space:nowrap}
+    .ban-husky .ban-tit{font-size:clamp(24px,2.2vw,31px);white-space:nowrap}
+    .ban-husky .ban-p{max-width:34em}
+    .ban-ach .ban-p{font-size:var(--t-ui);max-width:19.5em}
+    .ban-ach .ban-ico,.ban-husky .ban-ico{padding-right:var(--e-4)}
+    .ban-ach .ban-ico svg,.ban-husky .ban-ico svg{width:74px;height:74px}
+    .ban-husky{grid-template-columns:auto minmax(0,1fr) 158px 156px auto;grid-template-rows:100%;gap:var(--e-4);padding:0 var(--e-6) 0 var(--e-5);height:152px}
+    .ban-husky .ban-pet{z-index:1;margin-left:14px}
+    .ban-mapa{width:100%;height:132px}
+  }
+  @media (min-width:1101px) and (max-width:1330px){
+    .ban-ach{grid-template-columns:minmax(0,1fr) 230px 290px auto}
+    .ban-ach .ban-ico,.ban-husky .ban-ico{display:none}
+    .ban-husky{grid-template-columns:minmax(0,1fr) 160px 150px auto}
+  }
+  @media (max-width:1100px){
+    .ban{grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:var(--e-4) var(--e-3);padding:var(--e-6) var(--e-5) var(--e-5)}
+    .ban-ico,.ban-mapa,.ban-husky .bf-d{display:none}
+    .ban-fundo,.ban-husky .ban-fundo{background:linear-gradient(150deg,#E5157A,#CE0E5F 30%,#D10F5E 62%,#F4571E 100%)}
+    .ban-pet{margin:calc(var(--e-6)*-1 - 18px) calc(var(--e-5)*-1 + 6px) 0 -12px}
+    .ban-ach .ban-pet{align-self:end}
+    .ban .va-palco,.ban-btn{grid-column:1/-1}
+    .ban-ach .ban-pet{margin-bottom:calc(var(--e-4)*-1 - 2px)}
+    .ban-husky .ban-pet{margin-bottom:calc(var(--e-4)*-1 - 6px);max-width:210px;justify-self:end}
+    .ban-btn{z-index:1}
+    .ban .va-palco{z-index:1;position:relative;height:112px}
+    .ban .va-foto{width:88px;height:88px}
+    .ban + .ban{margin-top:var(--e-10)}
+    .ban-ach .bf-d{display:none}
+  }
+  @media (max-width:1100px){.sec-convite{padding-bottom:var(--e-10) !important}}
+  @media (max-width:560px){
+    .ban-p{font-size:var(--t-ui)}
+    .ban-cor,.ban-lat{display:none}
+    .ban .va-nome{font-size:var(--t-ui)}
+    .ban-ach .ban-pet{width:calc(100% + 22px)}
+    .ban-husky .ban-tit em{white-space:normal}
+  }
+
+  /* ---------- 2ª dobra: "Seu pet precisa" ---------- */
+  .sec-dores{position:relative;overflow:hidden;overflow:clip;isolation:isolate;padding-top:var(--e-16)}
   .faixa-clara.sec-dores{background:color-mix(in srgb,var(--marca) 3%,var(--fundo))}
-  .sec-dores .mancha{position:absolute;z-index:-1;pointer-events:none;border-radius:42% 58% 63% 37% / 45% 40% 60% 55%}
-  .sec-dores .m1{left:-90px;top:-110px;width:260px;height:240px;background:color-mix(in srgb,var(--marca) 16%,transparent)}
-  .sec-dores .m2{right:-80px;top:-90px;width:240px;height:260px;background:linear-gradient(200deg,var(--laranja),#FFC94A);opacity:.85}
-  .sec-dores .m3{right:-60px;bottom:-80px;width:260px;height:230px;display:grid;place-items:center;background:linear-gradient(160deg,#FFC94A,var(--laranja));opacity:.85;color:#fff}
-  .sec-dores .m3 svg{width:64px;height:64px;opacity:.75;translate:-24px -18px;rotate:-14deg}
+  .sec-dores .mancha{position:absolute;z-index:-1;pointer-events:none;border-radius:50%}
+  .sec-dores .m1{left:-90px;top:-130px;width:230px;height:210px;background:linear-gradient(160deg,#FF6DBB,#F4258C);opacity:.8}
+  .sd-canto{position:absolute;z-index:-1;right:0;top:0;width:clamp(90px,13vw,220px);height:clamp(80px,11vw,180px)}
+  .sd-topo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,49%);align-items:center}
+  .sd-txt{padding-bottom:var(--e-8)}
+  .sd-txt h2{position:relative;width:fit-content;margin:0;font-size:clamp(34px,4.3vw,60px);line-height:1.08;letter-spacing:-.035em;font-weight:900}
+  .sd-txt .mk,.vitrine-topo .mk{color:var(--marca)}
+  .sd-br{position:absolute;right:-.2em;top:0;width:1em;height:1em;fill:none;stroke:#A9D30C;stroke-width:5;stroke-linecap:round}
+  .sd-risco{display:block;width:min(6em,84%);height:auto;margin:2px 0 0 30%}
+  .sd-txt p{margin:var(--e-6) 0 0;padding-left:var(--e-5);border-left:3px solid var(--marca);font-size:var(--t-lead);line-height:1.5;max-width:25em;color:var(--tinta)}
+  .sd-pets{position:relative;align-self:end;z-index:2;pointer-events:none;margin-bottom:-1px}
+  .sd-img{position:relative;display:block;width:100%;height:auto;margin-bottom:-2.7%;clip-path:polygon(0 0,100% 0,100% 95%,94% 95%,94% 100%,76% 100%,76% 95%,0 95%)}
+  .sd-pets .b1,.sd-pets .b2{position:absolute;bottom:0}
+  .sd-pets .b1{left:-7%;width:44%;height:50%;border-radius:100% 60% 0 0/100% 60% 0 0;background:linear-gradient(200deg,#F4258C,color-mix(in srgb,#F4258C 12%,transparent))}
+  .sd-pets .b2{right:-3%;width:44%;height:58%;border-radius:60% 100% 0 0/60% 100% 0 0;background:linear-gradient(160deg,#FFB84A,#FF8A1E)}
+  .sd-cor{position:absolute;left:11%;top:4%;width:11%;rotate:-6deg;fill:none;stroke:var(--marca);stroke-width:3;stroke-linejoin:round}
+  .pcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-5)}
+  .pc{--c:#E0116A;position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:360px;padding:28px var(--e-4) var(--e-8) 45.5%;border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra);color:var(--tinta);text-decoration:none;transition:transform .3s var(--mola),box-shadow .3s}
+  .pc-lar{--c:#FF8A1E}
+  .pc-lima{--c:#B5D90B}
+  .pc-arte{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+  .pc-blob{position:absolute;left:-12%;top:5%;bottom:6%;width:56%;border-radius:40% 60% 55% 45%/38% 45% 55% 40%;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 30%,var(--superficie)),color-mix(in srgb,var(--c) 9%,var(--superficie)))}
+  .pc-canto{position:absolute;left:0;bottom:0;width:100%;height:24%;fill:var(--c)}
+  .pc-img{position:absolute;left:-3%;bottom:20px;width:min(47%,236px);height:auto;border-radius:0 0 46% 34%/0 0 22% 16%}
+  .pc-tr{position:absolute;left:33.5%;top:14px;width:32px;height:32px;fill:none;stroke:var(--c);stroke-width:4.6;stroke-linecap:round}
+  .pc-corpo{position:relative}
+  .pc-topo{display:flex;align-items:center;gap:var(--e-3);margin-left:-14px;min-height:58px}
+  .pc-ico{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--c);color:#fff}
+  .pc-lima .pc-ico{color:#2B3A00}
+  .pc-ico svg{width:32px;height:32px}
+  .pc h3{margin:0;font-size:clamp(17px,1.4vw,20px);line-height:1.15;font-weight:900;letter-spacing:-.02em}
+  .pc p{margin:var(--e-4) 0 var(--e-5);font-size:var(--t-ui);line-height:1.45;color:var(--tinta)}
+  .pc-btn{position:relative;align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;gap:var(--e-2);width:calc(100% + 18px);min-height:52px;padding:0 var(--e-3);border-radius:var(--raio-pill);background:var(--b,#D10F5E);color:#fff;font-weight:900;font-size:var(--t-base);white-space:nowrap;box-shadow:0 0 0 6px var(--superficie)}
+  .pc-lar .pc-btn{--b:#C95000}
+  .pc-lima .pc-btn{--b:#B5D90B;color:#2B1622}
+  .pc-btn svg{width:22px;height:22px;flex:none;transition:transform .25s}
+  @media (hover:hover){.pc:hover{transform:translateY(-4px);box-shadow:var(--sombra-alta)}.pc:hover .pc-btn svg{transform:translateX(4px)}}
+  @media (max-width:1180px){
+    .pcs{grid-template-columns:1fr;max-width:620px;margin:0 auto}
+    .pc{min-height:300px}
+  }
+  @media (max-width:800px){
+    .sd-topo{grid-template-columns:1fr}
+    .sd-txt{padding-bottom:var(--e-4)}
+    .sd-pets{max-width:520px;width:100%;margin-inline:auto}
+    .sd-br{right:-.9em}
+  }
+  @media (max-width:480px){
+    .sd-txt p{padding-left:var(--e-4);font-size:var(--t-base)}
+    .sec-dores .m1{left:-110px;top:-150px}
+    .pc{padding-right:var(--e-3);min-height:310px}
+    .pc-topo{gap:var(--e-2);margin-left:-18px}
+    .pc-ico{width:44px;height:44px}
+    .pc-ico svg{width:26px;height:26px}
+    .pc h3{font-size:17px}
+    .pc-btn{font-size:var(--t-ui);gap:6px}
+    .pc-btn svg{width:18px;height:18px}
+    .pc-tr{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){.pc,.ban-btn{transition:none}.pc:hover,.ban:hover .ban-btn{transform:none}}
+
+  .dor-seta{align-self:end;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--marca) 35%,transparent);color:var(--marca);transition:background-color .2s,color .2s}
+  .dor-seta svg{width:20px;height:20px}
   .dores-topo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--e-12);align-items:center;margin-bottom:var(--e-12)}
   .dores-topo h2{position:relative;font-size:clamp(34px,4.2vw,58px);line-height:1.06;letter-spacing:-.04em;font-weight:900;margin:0;max-width:13.5em}
   .dores-topo .l1{position:relative;display:inline-block}
-  .dores-topo .destaque{position:relative;display:inline-block;color:var(--marca)}
+  .dores-topo .destaque{position:relative;display:inline-block;color:var(--marca);white-space:nowrap}
   .dores-topo .destaque::after{content:"";position:absolute;left:18%;right:6%;bottom:-.3em;height:.2em;pointer-events:none;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M4 13C60 5 130 3 196 7' fill='none' stroke='%23F5B21B' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M4 13C60 5 130 3 196 7' fill='none' stroke='%23FF8A1E' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%}
   .dores-topo .brilhos{position:absolute;top:-.6em;right:-.75em;width:.62em;height:.62em;fill:none;stroke:var(--marca);stroke-width:3.4;stroke-linecap:round}
-  .dores-topo p{margin:0;padding-left:var(--e-8);border-left:2px solid var(--marca);font-size:var(--t-lead);line-height:1.6;color:var(--tinta);max-width:34em}
-  .dores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-5)}
-  .dor{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--e-4);padding:var(--e-6);border-radius:var(--raio-lg);background:var(--superficie);
-    box-shadow:var(--sombra);color:var(--tinta);text-decoration:none;overflow:visible;transition:transform .3s var(--mola),box-shadow .3s}
-  .dor:hover{transform:translateY(-4px);box-shadow:var(--sombra-alta)}
-  .dor-ico{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--marca-clara);color:var(--marca)}
-  .dor-ico svg{width:46px;height:46px}
-  .dor h3{font-size:var(--t-xl);line-height:1.2;font-weight:900;margin:0 0 var(--e-2)}
-  .dor p{margin:0;font-size:var(--t-base);line-height:1.45;color:var(--suave)}
-  .dor-seta{align-self:end;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--marca) 35%,transparent);color:var(--marca);transition:background-color .2s,color .2s}
-  .dor-seta svg{width:20px;height:20px}
-  .dor:hover .dor-seta{background:var(--marca);color:var(--sobre-marca)}
-  .dores-cta{position:relative;display:flex;justify-content:center;margin-top:var(--e-12)}
-  .btn-solucoes{gap:var(--e-4);min-height:72px;padding:0 var(--e-12);font-size:clamp(18px,2vw,26px);box-shadow:var(--sombra-botao)}
-  .btn-solucoes svg{width:28px;height:28px}
-  .btn-solucoes:hover svg:last-child{transform:translateX(4px)}
-  .tracos-cta{width:46px;height:46px;margin:-30px var(--e-2) 0 0;align-self:flex-start;fill:none;stroke:#F5B21B;stroke-width:3.4;stroke-linecap:round}
-  @media (max-width:1100px){
-    .dores{grid-template-columns:1fr;max-width:640px;margin:0 auto}
-    .dores-topo{grid-template-columns:1fr;gap:var(--e-6)}
-  }
-  @media (max-width:560px){
-    .dores-topo p{padding-left:var(--e-4)}
-    .dor{gap:var(--e-3);padding:var(--e-4)}
-    .dor-ico{width:60px;height:60px}
-    .dor-ico svg{width:32px;height:32px}
-    .dor-seta{width:36px;height:36px}
-    .btn-solucoes{width:100%;min-height:60px;padding:0 var(--e-5);gap:var(--e-2);font-size:var(--t-base)}
-    .btn-solucoes svg{width:22px;height:22px}
-    .tracos-cta{display:none}
-    .sec-dores .m1,.sec-dores .m2{width:140px;height:130px}
-    .sec-dores .m3{width:150px;height:130px}
-    .sec-dores .m3 svg{width:40px;height:40px;translate:-14px -10px}
-  }
-  @media (prefers-reduced-motion:reduce){.dor{transition:none}.dor:hover{transform:none}}
+  .dores-topo p{margin:0;padding-left:var(--e-8);border-left:2px solid var(--marca);font-size:var(--t-lead);line-height:1.6;color:var(--tinta);max-width:20.5em;text-wrap:balance}
+  @media (max-width:1100px){.dores-topo{grid-template-columns:1fr;gap:var(--e-6)}}
+  @media (max-width:560px){.dores-topo p{padding-left:var(--e-4)}}
 
   /* ---------- 3ª dobra (modelo novo): dois destaques com ilustração e grade de atalhos ---------- */
   .sec-vitrine{position:relative;overflow:hidden;isolation:isolate}
   .sec-vitrine .mancha{position:absolute;z-index:-1;pointer-events:none;border-radius:42% 58% 63% 37% / 45% 40% 60% 55%}
   .sec-vitrine .m1{left:-110px;bottom:-120px;width:280px;height:260px;background:color-mix(in srgb,var(--marca) 18%,transparent)}
-  .sec-vitrine .m2{right:-90px;top:-60px;width:300px;height:300px;display:grid;place-items:center;background:linear-gradient(200deg,#FFC94A,var(--laranja));opacity:.9;color:#fff}
+  .sec-vitrine .m2{right:-110px;top:-110px;width:300px;height:290px;display:grid;place-items:center;background:linear-gradient(200deg,#FFC94A,var(--laranja));opacity:.9;color:#fff}
   .sec-vitrine .m2 svg{width:96px;height:96px;translate:-30px 10px;rotate:12deg;stroke-width:1.4}
   .sec-vitrine .m3{right:-80px;bottom:-110px;width:260px;height:220px;background:linear-gradient(160deg,#FFC94A,var(--laranja));opacity:.85}
   .vitrine-topo .brilhos{top:-.1em;left:-.9em;right:auto;width:.7em;height:.7em}
   .vitrine-topo .destaque::after{left:-30%;right:0}
   .vit-destaques{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--e-5);margin-bottom:var(--e-6)}
-  .vit-grande{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e-4);align-items:start;min-height:300px;padding:var(--e-8) var(--e-6) var(--e-8) var(--e-8);border-radius:var(--raio-lg);
-    background:linear-gradient(135deg,var(--superficie) 40%,color-mix(in srgb,var(--marca) 7%,var(--superficie)));box-shadow:var(--sombra);color:var(--tinta);text-decoration:none;transition:transform .3s var(--mola),box-shadow .3s}
-  .vit-grande:hover{transform:translateY(-4px);box-shadow:var(--sombra-alta)}
-  .vit-grande .vit-ico{width:72px;height:72px;border-radius:var(--raio-md)}
-  .vit-grande .vit-ico svg{width:40px;height:40px}
-  .vit-corpo{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-  .vit-grande h3{font-size:clamp(22px,2.1vw,32px);line-height:1.1;font-weight:900;letter-spacing:-.025em;margin:var(--e-2) 0 var(--e-3)}
-  .vit-grande p{margin:0;font-size:var(--t-base);line-height:1.5;color:var(--tinta);max-width:30em}
+  /* Dois destaques com foto: Achadinhos e Guia de pets */
+  .vg{--c:#B5D90B;position:relative;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);min-height:340px;border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra);color:var(--tinta);text-decoration:none;overflow:hidden;overflow:clip;isolation:isolate;transition:transform .3s var(--mola),box-shadow .3s}
+  .vg-lar{--c:#FFB84A}
+  .vg-fundo{position:absolute;inset:0;z-index:-1}
+  .vg-fundo i{position:absolute;right:-8%;bottom:6%;width:54%;height:74%;border-radius:78% 40% 0 100%/80% 22% 0 60%;background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 65%,var(--superficie)))}
+  .vg-corpo{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;padding:var(--e-6) 0 var(--e-6) var(--e-6)}
+  .vg-topo{display:flex;gap:var(--e-4);align-items:flex-start;min-height:104px}
+  .vg-ico{flex:none;display:grid;place-items:center;width:70px;height:70px;border-radius:var(--raio-md);background:color-mix(in srgb,var(--c) 38%,var(--superficie));color:#5E7A00}
+  .vg-lar .vg-ico{color:#B84A00}
+  .vg-ico svg{width:42px;height:42px}
+  .vg h3{margin:var(--e-2) 0 0;font-size:clamp(22px,2.2vw,32px);line-height:1.08;font-weight:900;letter-spacing:-.03em}
+  .vg p{position:relative;margin:var(--e-5) 0 auto;font-size:var(--t-corpo);line-height:1.48;color:var(--tinta);max-width:12.5em}
+  .vg .vit-btn{margin-top:var(--e-5);white-space:nowrap}
+  .vg-pet{position:relative;align-self:end;margin:var(--e-4) -10px 8px -30px}
+  .vg-img{display:block;width:100%;height:auto;transition:transform .4s var(--mola)}
+  .vg-tr{position:absolute;left:17%;top:-2%;width:46px;fill:none;stroke:var(--c);stroke-width:4.6;stroke-linecap:round}
+  .vg-lar .vg-tr{left:8%;stroke:#FF8A1E}
+  @media (hover:hover){.vg:hover{transform:translateY(-4px);box-shadow:var(--sombra-alta)}.vg:hover .vit-btn svg{transform:translateX(4px)}}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .vg-ico{color:#DDF500}:root:not([data-theme=light]) .vg-lar .vg-ico{color:#FFC98A}}
+  @media (min-width:1001px) and (max-width:1200px){.vg-topo{flex-direction:column;gap:var(--e-2)}.vg-ico{display:none}.vg-topo{min-height:0}.vg .vit-btn{padding:0 var(--e-4)}}
+  @media (max-width:640px){
+    .vg{grid-template-columns:1fr}
+    .vg-corpo{padding:var(--e-5)}
+    .vg-topo{min-height:0}
+    .vg-ico{width:58px;height:58px}
+    .vg p{max-width:none;margin-top:var(--e-4)}
+    .vg-pet{margin:var(--e-2) 0 0;padding:0 var(--e-3) var(--e-3)}
+    .vg .vit-btn{width:100%}
+    .vg-fundo i{height:46%;bottom:0;width:70%}
+  }
+  @media (prefers-reduced-motion:reduce){.vg{transition:none}.vg:hover{transform:none}}
   .vit-btn{margin-top:var(--e-6);gap:var(--e-2);min-height:50px;padding:0 var(--e-6);box-shadow:var(--sombra-botao)}
   .vit-btn svg{width:22px;height:22px}
-  .vit-grande:hover .vit-btn svg{transform:translateX(4px)}
-  .vit-ilu{align-self:end;width:clamp(140px,13vw,210px);height:auto;margin:0 0 -8px;filter:drop-shadow(0 16px 18px rgba(120,20,60,.18));transition:transform .4s var(--mola-salto)}
-  .vit-grande:hover .vit-ilu{transform:rotate(-3deg) scale(1.03)}
   .vit-ico{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--marca-clara);color:var(--marca)}
   .vit-ico svg{width:34px;height:34px}
   .chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--raio-pill);background:var(--areia);color:var(--tinta);font-size:var(--t-xs);font-weight:700;white-space:nowrap}
@@ -547,7 +672,7 @@
   .vit-card h3{font-size:var(--t-base);line-height:1.2;font-weight:900;margin:0 0 var(--e-1)}
   .vit-card p{margin:0;font-size:var(--t-sm);line-height:1.45;color:var(--suave)}
   .vit-card .dor-seta{align-self:end}
-  .vit-card:hover .dor-seta,.vit-grande:hover .dor-seta{background:var(--marca);color:var(--sobre-marca)}
+  .vit-card:hover .dor-seta{background:var(--marca);color:var(--sobre-marca)}
   @media (max-width:1200px){
     .vit-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
@@ -556,10 +681,6 @@
   }
   @media (max-width:640px){
     .vit-grade{grid-template-columns:1fr}
-    .vit-grande{grid-template-columns:1fr;padding:var(--e-6) var(--e-5);min-height:0}
-    .vit-grande .vit-ico{display:none}
-    .vit-grande p{padding-right:92px}
-    .vit-ilu{position:absolute;right:14px;bottom:16px;width:96px;margin:0}
     .vit-btn{margin-top:var(--e-4);white-space:nowrap}
     .vit-card .vit-ico{width:52px;height:52px}
     .vit-card .vit-ico svg{width:28px;height:28px}
@@ -567,7 +688,7 @@
     .sec-vitrine .m2{width:160px;height:160px}
     .sec-vitrine .m2 svg{width:56px;height:56px}
   }
-  @media (prefers-reduced-motion:reduce){.vit-grande,.vit-card,.vit-ilu{transition:none}.vit-grande:hover,.vit-card:hover{transform:none}}
+  @media (prefers-reduced-motion:reduce){.vit-card{transition:none}.vit-card:hover{transform:none}}
 
   /* ---------- 4ª dobra (modelo novo): três passos numerados e "Por que o Abanô?" ---------- */
   .sec-passos{position:relative;overflow:hidden;isolation:isolate}
@@ -727,52 +848,59 @@
       <a href="perfil-qr.html"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v.01M14 20h.01M18 18h2v2h-2z"/></svg></span>QR na coleira</a>
       <a href="doador-de-sangue.html"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5s6 6.4 6 10.7a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/><path d="M12 11v5M9.5 13.5h5"/></svg></span>Doador de sangue</a>
       <a href="calculadora.html"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></span>Calculadora de custos</a>
-      <a href="husky-solta-muito-pelo.html"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/></svg></span>Guia do Husky</a>
+      <a href="guia/"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/></svg></span>Guia de pet</a>
     </div>
   </div>
 
   <!-- CONVITE: pesquisa nacional dos Huskies -->
   <section class="sec-convite" style="padding-bottom:0">
     <div class="wrap">
-      <a class="vitrine-ach va-grande" href="loja.html" data-vitrine-achadinhos>
-        <span class="va-topo"><span class="va-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span><span class="va-tit"><b>Achadinhos do dia</b><small>Shampoo, arranhador, petisco, brinquedo… os melhores preços da Shopee e do Mercado Livre, todo dia.</small></span></span>
+      <a class="ban ban-ach" href="loja.html" data-vitrine-achadinhos>
+        <span class="ban-fundo" aria-hidden="true"><svg class="bf-d" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M18 0c22 8 30 22 50 28 14 5 22 12 32 20V0z" fill="#B5D90B"/></svg></span>
+        <span class="ban-ico" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17h24l4 25H8z"/><path d="M17 21v-7a7 7 0 0 1 14 0v7"/><g transform="translate(14.6 22.5) scale(.76)" fill="currentColor" stroke="none"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></g><path d="M4 9l4 3.4M9.5 3.5l2 4.6M1.5 16.5l4.5.8" stroke="#D3F000"/></svg></span>
+        <span class="ban-txt"><b class="ban-tit">Achadinhos <em>do dia</em></b><span class="ban-p">Os melhores preços em produtos que todo tutor ama, com ofertas atualizadas da Shopee e do Mercado Livre.</span><i class="ban-risco" aria-hidden="true"></i></span>
+        <span class="ban-pet" aria-hidden="true"><svg class="ban-cor" viewBox="0 0 40 40" aria-hidden="true"><path d="M21 35C13 27 5 22 5 14c0-5 4-8 8-8 4 0 6 3 7 6 2-4 5-7 9-7 5 0 7 4 6 9-1 8-8 13-14 21z"/></svg><img class="ban-img" src="imagens/achadinhos-dupla.webp" width="760" height="489" alt="" loading="lazy" decoding="async"></span>
         <span class="va-palco"></span>
-        <span class="va-cta">Ver os achadinhos</span>
+        <span class="ban-btn">Ver os achadinhos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
       </a>
-      <a class="convite-pesquisa" data-revelar href="pesquisa-huskies/" aria-label="Responder a pesquisa Onde estão os Huskies do Brasil?">
-        <span class="selo-mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
-        <div><h2>Onde estão os Huskies do Brasil?</h2><p>Estamos mapeando os tutores de Huskies de todo o país para planejar encontros e a HUSKY EXPERIENCE. Leva 2 minutos e não precisa de cadastro.</p></div>
-        <span class="btn">Responder a pesquisa</span>
+      <a class="ban ban-husky" data-revelar href="pesquisa-huskies/">
+        <span class="ban-fundo" aria-hidden="true"><svg class="bf-d" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 60C22 54 30 30 48 18 64 8 84 8 100 10v50z" fill="#B5D90B"/></svg><svg class="bf-e" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 0c20 26 70 12 100 60H0z" fill="#B5D90B"/></svg></span>
+        <span class="ban-ico" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 45S8 32 8 19a16 16 0 0 1 32 0c0 13-16 26-16 26z"/><g transform="translate(13 7.4) scale(.92)" fill="currentColor" stroke="none"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></g></svg></span>
+        <span class="ban-txt"><b class="ban-tit">Onde estão os <em>Huskies do Brasil?</em></b><span class="ban-p">Estamos mapeando os tutores de Huskies de todo o país para planejar encontros e o <strong>HUSKY EXPERIENCE</strong>.</span><i class="ban-risco" aria-hidden="true"></i></span>
+        <span class="ban-pet" aria-hidden="true"><svg class="ban-lat" viewBox="0 0 40 60"><path d="M12 8l20 8M4 30h22M12 54l18-12"/></svg><img class="ban-img" src="imagens/husky-banner.webp" width="460" height="560" alt="" loading="lazy" decoding="async"></span>
+        <svg class="ban-mapa" viewBox="-2 -2 150 106" aria-hidden="true"><path d="M35.7 1.5L36.5 3.2L37.5 4.8L36.8 8.5L39 11.2L43 9.8L46.5 9.8L49.8 8.8L54 9L57.2 4L59.5 9.2L61.5 11.5L61.2 14L65.2 15.2L66.5 16.2L70.8 17L74 18.5L75.5 21L79 20.8L83 21.8L86.5 21.8L90 23.8L93.2 26.2L97.5 27.2L98.8 29.5L99.2 32.5L98.8 36.2L95.2 40.8L92.8 43.5L90 47L88.8 49.5L88.8 55.8L87 60.8L86.2 64.5L83.8 69.5L81.2 71.8L75 72.2L70.5 74.5L66.2 77.5L64.8 80.8L64.5 85.2L61.2 88.2L59.5 92L56 95L52.8 98.8L53.2 96.2L49.8 93.2L46.2 91.5L42.2 90L46.8 85L51.8 82.2L52 79.5L49.8 78.5L50.5 74.8L47.8 74.5L47 70.2L41.5 69.8L41 64.5L42.5 60L40.2 57.8L40.2 55.2L35.7 55L35 49.2L31.8 48.2L26.8 45.8L23 43.2L22.7 39L19.8 39.2L14.8 42.2L9.8 42L9.8 38.2L5.5 38.2L3.2 38L1.2 33.2L3.2 31L4 27.2L11.2 25.2L12.7 17.5L11.2 13.2L13.2 12L11.8 10.2L16.5 10L18.5 11.5L20.5 12.5L23.8 11.5L26.2 9.5L27.8 9L25.7 4.2L29.3 5.2L33.8 3.2z" fill="#FF8A1E" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><g transform="translate(37 23) scale(1.35)" fill="#FFF1E6"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></g><path d="M70 92c18 10 42 4 56-16" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3.4"/><g transform="translate(119 48) scale(.98)" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 23s-7.5-6.4-7.5-12.5a7.5 7.5 0 0 1 15 0C19.5 16.6 12 23 12 23z"/><circle cx="12" cy="10.5" r="2.4" fill="#fff"/></g></svg>
+        <span class="ban-btn ban-btn-b">Responder à pesquisa<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
       </a>
     </div>
   </section>
 
   <!-- 3. O QUE ESTÁ EM JOGO: aversão à perda + alívio imediato -->
   <section class="faixa-clara sec-dores">
-    <span class="mancha m1" aria-hidden="true"></span><span class="mancha m2" aria-hidden="true"></span>
-    <span class="mancha m3" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="6" cy="10" rx="2.2" ry="2.7"/><ellipse cx="10" cy="6" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="6" rx="2.2" ry="2.8"/><ellipse cx="18.4" cy="10" rx="2.2" ry="2.7"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></svg></span>
+    <span class="mancha m1" aria-hidden="true"></span><svg class="sd-canto" viewBox="0 0 230 190" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0c4 52 46 78 96 92 62 18 112 46 134 98V0z" fill="#9BCB14"/></svg>
     <div class="wrap">
-      <div class="dores-topo" data-revelar>
-        <h2><span class="l1">Quando o pet precisa,<svg class="brilhos" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6l5 9M22 3l-1 10M33 12l-9 5"/></svg></span> não dá pra perder <span class="destaque">tempo procurando.</span></h2>
-        <p>Tudo que é de pet está espalhado em vários lugares. No Abanô, você encontra as soluções de que precisa em um só lugar, com praticidade e segurança.</p>
+      <div class="sd-topo">
+        <div class="sd-txt" data-revelar>
+          <h2>Seu pet precisa.<svg class="sd-br" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6l4 12M32 12L18 24M34 32l-15-1"/></svg><br>A <span class="mk">Abanô</span> conecta<br>você à <span class="mk">solução.</span><svg class="sd-risco" viewBox="0 0 340 34" aria-hidden="true"><path d="M4 24c30-4 45-3 56-3M86 20c70-8 160-8 250 2" fill="none" stroke="#FF8A1E" stroke-width="7" stroke-linecap="round"/><g transform="translate(57 2) scale(1.25)" fill="#FF8A1E"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></g></svg></h2>
+          <p>Encontre ajuda, serviços e ferramentas para cuidar melhor do seu animal, sem precisar procurar em vários lugares.</p>
+        </div>
+        <div class="sd-pets" aria-hidden="true"><i class="b1"></i><i class="b2"></i><svg class="sd-cor" viewBox="0 0 40 40" aria-hidden="true"><path d="M21 35C13 27 5 22 5 14c0-5 4-8 8-8 4 0 6 3 7 6 2-4 5-7 9-7 5 0 7 4 6 9-1 8-8 13-14 21z"/></svg><img class="sd-img" src="imagens/trio-abraco.webp" width="1120" height="612" alt="" loading="lazy" decoding="async"></div>
       </div>
-      <div class="dores">
-        <a class="dor" href="perdidos.html" data-revelar style="--d:0">
-          <span class="dor-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-7.5-6.4-7.5-12a7.5 7.5 0 0 1 15 0c0 5.6-7.5 12-7.5 12z"/><g fill="currentColor" stroke="none"><circle cx="9.3" cy="8.6" r="1.1"/><circle cx="12" cy="7.4" r="1.1"/><circle cx="14.7" cy="8.6" r="1.1"/><path d="M12 10.2c1.3 0 2.6 1.6 2.6 2.7 0 .9-.7 1.3-1.4 1.3-.5 0-.8-.3-1.2-.3s-.7.3-1.2.3c-.7 0-1.4-.4-1.4-1.3 0-1.1 1.3-2.7 2.6-2.7z"/></g></svg></span>
-          <span class="dor-txt"><h3>O pet fugiu</h3><p>Encontre apoio e ajuda na divulgação rapidamente.</p></span><span class="dor-seta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 5-5 5"/></svg></span>
+      <div class="pcs">
+        <a class="pc pc-rosa" href="perdidos.html" data-revelar style="--d:0">
+          <span class="pc-arte" aria-hidden="true"><i class="pc-blob"></i><svg class="pc-canto" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M0 0C2 22 14 27 34 30H0zM100 0v30H74c14-3 25-10 26-30z"/></svg><img class="pc-img" src="imagens/cartao-husky.webp" width="520" height="591" alt="" loading="lazy" decoding="async"><svg class="pc-tr" viewBox="0 0 40 40"><path d="M8 14l12 12M26 4l4 18M10 34l14-1"/></svg></span>
+          <span class="pc-corpo"><span class="pc-topo"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22S4.5 15.6 4.5 9.8a7.5 7.5 0 0 1 15 0C19.5 15.6 12 22 12 22z"/><g transform="translate(6.7 4.4) scale(.43)" fill="currentColor" stroke="none"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></g></svg></span><h3>Pet desaparecido</h3></span><p>Seu animal fugiu ou está perdido? Divulgue o desaparecimento e <b>mobilize tutores da região.</b></p></span>
+          <span class="pc-btn">Encontrar ajuda<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
         </a>
-        <a class="dor" href="veterinarios.html" data-revelar style="--d:1">
-          <span class="dor-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4M12 12.2v5.6M9.2 15h5.6"/></svg></span>
-          <span class="dor-txt"><h3>Emergência de madrugada</h3><p>Localize clínicas e veterinários 24h.</p></span><span class="dor-seta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 5-5 5"/></svg></span>
+        <a class="pc pc-lar" href="veterinarios.html" data-revelar style="--d:1">
+          <span class="pc-arte" aria-hidden="true"><i class="pc-blob"></i><svg class="pc-canto" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M0 0C2 22 14 27 34 30H0zM100 0v30H74c14-3 25-10 26-30z"/></svg><img class="pc-img" src="imagens/cartao-veterinaria.webp" width="520" height="591" alt="" loading="lazy" decoding="async"><svg class="pc-tr" viewBox="0 0 40 40"><path d="M8 14l12 12M26 4l4 18M10 34l14-1"/></svg></span>
+          <span class="pc-corpo"><span class="pc-topo"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><g transform="translate(7.4 10.2) scale(.38)" fill="currentColor" stroke="none"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.5c2.6 0 5.3 3.4 5.3 5.8 0 1.9-1.5 2.7-3 2.7-1 0-1.6-.5-2.3-.5s-1.4.5-2.4.5c-1.5 0-3-.8-3-2.7 0-2.4 2.8-5.8 5.4-5.8z"/></g></svg></span><h3>Atendimento veterinário</h3></span><p>Encontre clínicas, hospitais <b>e serviços</b> veterinários próximos <b>de você.</b></p></span>
+          <span class="pc-btn">Encontrar veterinário<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
         </a>
-        <a class="dor" href="calculadora.html" data-revelar style="--d:2">
-          <span class="dor-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="15.5" cy="6" rx="5" ry="2.3"/><path d="M10.5 6v8.5c0 1.3 2.2 2.3 5 2.3s5-1 5-2.3V6M10.5 10.2c0 1.3 2.2 2.3 5 2.3s5-1 5-2.3"/><ellipse cx="8.5" cy="13" rx="5" ry="2.3"/><path d="M3.5 13v4.7c0 1.3 2.2 2.3 5 2.3s5-1 5-2.3V13"/></svg></span>
-          <span class="dor-txt"><h3>O gasto que pega de surpresa</h3><p>Organize, acompanhe e calcule os custos do seu pet.</p></span><span class="dor-seta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 5 5-5 5"/></svg></span>
+        <a class="pc pc-lima" href="calculadora.html" data-revelar style="--d:2">
+          <span class="pc-arte" aria-hidden="true"><i class="pc-blob"></i><svg class="pc-canto" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M0 0C2 22 14 27 34 30H0zM100 0v30H74c14-3 25-10 26-30z"/></svg><img class="pc-img" src="imagens/cartao-calculadora.webp" width="520" height="545" alt="" loading="lazy" decoding="async"><svg class="pc-tr" viewBox="0 0 40 40"><path d="M8 14l12 12M26 4l4 18M10 34l14-1"/></svg></span>
+          <span class="pc-corpo"><span class="pc-topo"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" stroke-width="2.6"/></svg></span><h3>Organize os gastos do seu pet</h3></span><p>Calcule despesas, <b>planeje</b> os cuidados e mantenha o <b>orçamento do seu pet sempre em dia.</b></p></span>
+          <span class="pc-btn">Calcular custos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
         </a>
-      </div>
-      <div class="dores-cta" data-revelar>
-        <svg class="tracos-cta" viewBox="0 0 40 40" aria-hidden="true"><path d="M30 6l-4 12M16 10l8 12M6 26l14 2"/></svg>
-        <a href="#servicos" class="btn btn-grande btn-solucoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>Encontrar soluções no Abanô<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
       </div>
     </div>
   </section>
@@ -783,29 +911,19 @@
     <span class="mancha m2" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="6" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.6"/><ellipse cx="14.5" cy="6" rx="2" ry="2.6"/><ellipse cx="18.4" cy="10" rx="2" ry="2.5"/><path d="M12.2 11.8c2.4 0 4.9 3.1 4.9 5.3 0 1.7-1.4 2.5-2.8 2.5-.9 0-1.5-.5-2.1-.5s-1.3.5-2.2.5c-1.4 0-2.8-.8-2.8-2.5 0-2.2 2.6-5.3 5-5.3z"/></svg></span>
     <div class="wrap">
       <div class="dores-topo vitrine-topo" data-revelar>
-        <h2><svg class="brilhos" viewBox="0 0 40 40" aria-hidden="true"><path d="M30 8l-6 9M14 6l4 11M4 20l13 3"/></svg><span class="l1">Encontre o que você</span> precisa para o <span class="destaque">seu pet.</span></h2>
-        <p>Serviços, cuidado, segurança, bem-estar e muito mais, tudo em um só lugar.</p>
+        <h2><svg class="brilhos" viewBox="0 0 40 40" aria-hidden="true"><path d="M30 8l-6 9M14 6l4 11M4 20l13 3"/></svg><span class="l1">Tudo para cuidar</span> melhor do <span class="destaque">seu pet.</span></h2>
+        <p>Serviços, cuidado, segurança, <span style="white-space:nowrap">bem-estar</span> e muito mais, tudo em um só lugar.</p>
       </div>
       <div class="vit-destaques">
-        <a class="vit-grande" href="calculadora.html" data-revelar>
-          <span class="vit-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="3.5"/><path d="M8 7.5h8"/><g fill="currentColor" stroke="none"><circle cx="8.5" cy="12" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="15.5" cy="12" r="1.15"/><circle cx="8.5" cy="16" r="1.15"/><circle cx="12" cy="16" r="1.15"/><circle cx="15.5" cy="16" r="1.15"/></g></svg></span>
-          <div class="vit-corpo">
-            <span class="chip no-ar">No ar</span>
-            <h3>Calculadora de custos</h3>
-            <p>Descubra o custo mensal e anual do seu pet, da ração ao veterinário, em poucos cliques.</p>
-            <span class="btn vit-btn">Simular agora<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
-          </div>
-          <img class="vit-ilu" src="imagens/ilu-calculadora.webp" width="272" height="210" alt="" loading="lazy" decoding="async">
+        <a class="vg vg-lima" href="loja.html" data-revelar>
+          <span class="vg-fundo" aria-hidden="true"><i></i></span>
+          <span class="vg-corpo"><span class="vg-topo"><span class="vg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.3 11.5h10.4L20.5 7.5H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span><span><span class="chip no-ar">Novidade</span><h3>Achadinhos do Abanô</h3></span></span><p>Tudo que seu pet precisa, com ofertas especiais para descobrir.</p><span class="btn vit-btn">Explorar achadinhos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></span>
+          <span class="vg-pet" aria-hidden="true"><svg class="vg-tr" viewBox="0 0 40 40"><path d="M6 24l14 4M14 8l10 14M32 4l2 14M16 37l6-3"/></svg><img class="vg-img" src="imagens/achadinhos-abano.webp" width="800" height="621" alt="" loading="lazy" decoding="async"></span>
         </a>
-        <a class="vit-grande" href="husky-solta-muito-pelo.html" data-revelar>
-          <span class="vit-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5 7.6 4.5 3.5 4.8v13.4c4.1-.3 6.8.2 8.5 1.7 1.7-1.5 4.4-2 8.5-1.7V4.8c-4.1-.3-6.8.2-8.5 1.7z"/><path d="M12 6.5v13.4"/></svg></span>
-          <div class="vit-corpo">
-            <span class="chip no-ar">No ar</span>
-            <h3>Guia do Husky</h3>
-            <p>Tudo sobre pelo, calor, fuga, alimentação e cuidados, com informações reais e práticas.</p>
-            <span class="btn vit-btn">Ler o guia<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
-          </div>
-          <img class="vit-ilu" src="imagens/ilu-guia-husky.webp" width="247" height="281" alt="" loading="lazy" decoding="async">
+        <a class="vg vg-lar" href="guia/" data-revelar>
+          <span class="vg-fundo" aria-hidden="true"><i></i></span>
+          <span class="vg-corpo"><span class="vg-topo"><span class="vg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5 7.6 4.5 3.5 4.8v13.4c4.1-.3 6.8.2 8.5 1.7 1.7-1.5 4.4-2 8.5-1.7V4.8c-4.1-.3-6.8.2-8.5 1.7z"/><path d="M12 6.5v13.4"/></svg></span><span><span class="chip no-ar">Guia completo</span><h3>Guia de pets</h3></span></span><p>Informação e cuidados práticos para uma vida melhor com seu animal.</p><span class="btn vit-btn">Explorar guias<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></span>
+          <span class="vg-pet" aria-hidden="true"><svg class="vg-tr" viewBox="0 0 40 40"><path d="M6 24l14 4M14 8l10 14M32 4l2 14M16 37l6-3"/></svg><img class="vg-img" src="imagens/guia-pets.webp" width="800" height="610" alt="" loading="lazy" decoding="async"></span>
         </a>
       </div>
       <div class="vit-grade">

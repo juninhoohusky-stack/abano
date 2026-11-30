@@ -939,9 +939,11 @@ html:not(.tem-sessao) .so-logado{display:none !important}
 .va-quadro .va-tit{flex:1}
 .va-quadro .va-tit b{font-size:var(--t-xl);font-weight:900}
 .va-quadro .va-topo::after{content:"";flex:none;width:11px;height:11px;margin-right:6px;border:solid #B0125E;border-width:3px 3px 0 0;transform:rotate(45deg)}
-.va-quadro .va-palco{height:92px;border-radius:var(--raio);background:#fff}
-.va-quadro .va-item{gap:var(--e-2);padding:8px 10px;justify-content:space-between}
-.va-quadro .va-foto{flex:1 1 0;min-width:0;width:auto;height:100%;border-radius:8px}
+.va-quadro .va-palco{height:108px;border-radius:var(--raio);background:#fff;color:#2B1622;overflow:hidden}
+.va-quadro .va-item{gap:var(--e-3);padding:10px 12px 10px 10px}
+.va-quadro .va-foto{width:84px;height:84px}
+.va-quadro .va-preco{background:#C40E58;color:#fff;font-size:var(--t-ui)}
+.va-quadro .va-linha small{font-weight:800;color:#9A3D00}
 .va-quadro .va-cta{display:none}
 .vitrine-ach.va-quadro:hover .va-topo b{color:#B0125E}
 
