@@ -138,6 +138,14 @@
     }, 400);
   }
 
+  // ---------- Topo da Comunidade: menu da pessoa ----------
+  try { document.documentElement.classList.toggle("tem-sessao", !!localStorage.getItem("sb-igpwzidpiypzukmnskdb-auth-token")); } catch (e) {}
+  const menuTopo = document.querySelector(".ct-menu");
+  if (menuTopo) {
+    document.addEventListener("click", (e) => { if (menuTopo.open && !menuTopo.contains(e.target)) menuTopo.open = false; });
+    menuTopo.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuTopo.open) { menuTopo.open = false; menuTopo.querySelector("summary").focus(); } });
+  }
+
   // ---------- Estado do usuário ----------
   async function carregarEu() {
     const s = await sb.auth.getSession();
@@ -146,6 +154,8 @@
     const r = await sb.rpc("minha_conta");
     if (r.error) return;
     est.eu = await C.completarEstado(r.data);
+    const quem = document.querySelector(".ct-quem");
+    if (quem && est.eu) quem.innerHTML = `${avatar(est.eu)}<b>${esc(String(est.eu.nome || "Minha conta").trim().split(/\s+/)[0])}</b>`;
     const [cl, sg, bl] = await Promise.all([
       sb.from("clube_membros").select("clube").eq("usuario", est.eu.id),
       sb.from("seguidores").select("seguido").eq("seguidor", est.eu.id),
@@ -552,6 +562,13 @@
   const vazio = (titulo, texto, extra) => `<div class="vazio"><span class="vazio-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="15.5" rx="4.6" ry="3.8"/><ellipse cx="6.4" cy="10.4" rx="2" ry="2.5"/><ellipse cx="10" cy="6.8" rx="2" ry="2.6"/><ellipse cx="14" cy="6.8" rx="2" ry="2.6"/><ellipse cx="17.6" cy="10.4" rx="2" ry="2.5"/></svg></span><h3>${titulo}</h3><p>${texto}</p>${extra || ""}</div>`;
 
   // ---------- Caixa de publicar ----------
+  const ICONE_TIPO = {
+    texto: '<path d="m4 20 1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19z"/><path d="m14 6.5 3.5 3.5"/>',
+    foto: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m4.5 18 4.8-4.6 3 2.8 3.2-3.4 4.6 4.6"/>',
+    video: '<circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6-3.7z"/>',
+    pergunta: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1V14M12 17h.01"/>',
+    enquete: '<path d="M5 20v-7M12 20V5M19 20V9" stroke-width="4"/>'
+  };
   function caixaPublicar(opcoes) {
     opcoes = opcoes || {};
     if (!est.eu || !est.eu.aceitou || !est.eu.estado) {
@@ -562,6 +579,7 @@
       <div class="compor-linha">${avatar(est.eu)}
         <label class="sr" for="compor-texto">Sua publicação</label>
         <textarea id="compor-texto" name="texto" maxlength="5000" rows="2" placeholder="Compartilhe algo com a comunidade…"></textarea>
+        <button type="button" class="compor-foto" aria-label="Adicionar foto"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_TIPO.foto}</svg></button>
       </div>
       <div class="compor-fmt">${barraFmt("compor-texto")}<small>Selecione um trecho para deixar em <b>negrito</b> ou <i>itálico</i></small></div>
       <div class="compor-extra" data-para="foto" hidden>
@@ -582,7 +600,7 @@
       <p class="compor-extra nota-vet" data-para="pergunta" hidden>Para sintomas, remédios e emergências, procure um veterinário. Aqui a comunidade troca experiências.</p>
       <div class="compor-rodape">
         <div class="tipos" role="radiogroup" aria-label="Tipo de publicação">
-          ${[["texto", "Texto"], ["foto", "Foto"], ["video", "Vídeo"], ["pergunta", "Pergunta"], ["enquete", "Enquete"]].map(([v, t], i) => `<label class="chip-tipo"><input type="radio" name="tipo" value="${v}"${i === 0 ? " checked" : ""}><span>${t}</span></label>`).join("")}
+          ${[["texto", "Texto"], ["foto", "Foto"], ["video", "Vídeo"], ["pergunta", "Pergunta"], ["enquete", "Enquete"]].map(([v, t], i) => `<label class="chip-tipo"><input type="radio" name="tipo" value="${v}"${i === 0 ? " checked" : ""}><span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_TIPO[v]}</svg>${t}</span></label>`).join("")}
         </div>
         <div class="compor-envio">
           <label class="sr" for="compor-clube">Publicar em</label>
@@ -590,7 +608,7 @@
             <option value="">Feed geral</option>
             ${clubes.map((c) => `<option value="${esc(c)}"${opcoes.clube === c ? " selected" : ""}>${esc(nomeClube(c))}</option>`).join("")}
           </select>
-          <button type="submit" class="btn">Publicar</button>
+          <button type="submit" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-9.5 18-2.6-7.9L3 9z"/><path d="m21 3-12.1 10.1"/></svg>Publicar</button>
         </div>
       </div>
       <p class="aviso-conta" id="compor-aviso" role="alert" hidden></p>
@@ -613,6 +631,9 @@
       texto.placeholder = PLACE[t];
     }
     f.addEventListener("change", (e) => { if (e.target.name === "tipo") trocarTipo(); });
+    f.querySelector(".compor-foto").addEventListener("click", () => {
+      f.querySelector('input[name="tipo"][value="foto"]').checked = true; trocarTipo(); fotosInput.click();
+    });
     texto.addEventListener("input", () => { texto.style.height = "auto"; texto.style.height = Math.min(texto.scrollHeight, 360) + "px"; });
     fotosInput.addEventListener("change", () => {
       fotos = fotos.concat([...fotosInput.files]).slice(0, 4);
@@ -1103,6 +1124,12 @@
 
   // ---------- Telas ----------
   const ABAS = [["recentes", "Mais recentes"], ["seguindo", "Seguindo"], ["perguntas", "Perguntas"], ["em-alta", "Em alta"]];
+  const ICONE_ABA = {
+    recentes: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    seguindo: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.4A6 6 0 0 1 21 20"/>',
+    perguntas: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1V14M12 17h.01"/>',
+    "em-alta": '<path d="m3 17 6-6 4 4 8-8"/><path d="M15.5 7H21v5.5"/>'
+  };
 
   function telaFeed() {
     let f = q.get("f") || "recentes";
@@ -1112,12 +1139,13 @@
       "Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.", "comunidade/" + (f === "perguntas" ? "?f=perguntas" : ""));
     centro.innerHTML = `
       <section class="com-capa">
-        <h1>Comunidade Abanô</h1>
+        <h1>Comunidade <span>Abanô</span></h1>
         <p>Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.</p>
+        <span class="capa-pets" aria-hidden="true"><img src="imagens/comunidade-trio.webp" width="760" height="585" alt=""></span>
       </section>
       ${caixaPublicar()}
       <nav class="abas-feed" aria-label="Filtros do feed">
-        ${ABAS.map(([v, t]) => `<a href="comunidade/${v === "recentes" ? "" : "?f=" + v}"${v === f ? ' aria-current="page"' : ""}>${t}</a>`).join("")}
+        ${ABAS.map(([v, t]) => `<a href="comunidade/${v === "recentes" ? "" : "?f=" + v}"${v === f ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_ABA[v]}</svg>${t}</a>`).join("")}
       </nav>
       <div id="feed"></div>`;
     const feed = document.getElementById("feed");
@@ -1781,6 +1809,8 @@
       let b = item.querySelector("[data-msg-num]");
       if (!b) { item.insertAdjacentHTML("beforeend", '<b class="menu-num" data-msg-num hidden></b>'); b = item.querySelector("[data-msg-num]"); }
       b.textContent = m.data > 99 ? "99+" : String(m.data || ""); b.hidden = !m.data;
+      const t = document.querySelector("[data-msg-topo]");
+      if (t) { t.textContent = b.textContent; t.hidden = b.hidden; t.parentNode.setAttribute("aria-label", m.data ? "Mensagens: " + m.data + (m.data === 1 ? " nova" : " novas") : "Mensagens"); }
     }
   }
 
@@ -2055,7 +2085,7 @@
     if (r.error || !r.data || !r.data.length) return;
     const caixa = document.createElement("section");
     caixa.className = "lado-caixa lado-destaques"; caixa.id = "lado-destaques";
-    caixa.innerHTML = `<h2>${ICONE.estrela}Membros destaque</h2><ul class="lado-lista">${r.data.map((m, i) => `<li><a href="${linkPerfil(m.usuario)}" class="lado-pessoa">${avatar(m)}<span><b>${i + 1}º ${esc(m.nome)}</b>${m.instagram ? `<small>@${esc(m.instagram)}</small>` : `<small>@${esc(m.usuario)}</small>`}</span></a></li>`).join("")}</ul><a class="ver-todos" href="comunidade/?v=destaques">Ver o mural</a>`;
+    caixa.innerHTML = `<h2>${ICONE.estrela}Membros destaque</h2><ul class="lado-lista">${r.data.map((m, i) => `<li><a href="${linkPerfil(m.usuario)}" class="lado-pessoa">${avatar(m)}<span><b>${i + 1}º ${esc(m.nome)}</b>${m.instagram ? `<small>@${esc(m.instagram)}</small>` : `<small>@${esc(m.usuario)}</small>`}</span><svg class="lado-coroa c${i + 1}" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 7.6 11 12 4.5l4.4 6.5L21 7.5l-1.8 9H4.8zM5 18h14v2H5z"/></svg></a></li>`).join("")}</ul><a class="ver-todos" href="comunidade/?v=destaques">Ver o mural</a>`;
     const ref = document.getElementById("lado-perdidos") || lado.querySelector(".lado-pesquisa");
     lado.insertBefore(caixa, ref ? ref.nextSibling : lado.firstChild);
   }

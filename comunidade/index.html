@@ -30,15 +30,23 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
 <script src="conta.js?v=20261130" defer></script>
-<script src="comunidade.js?v=20261130" defer></script>
-<script src="vitrine-achadinhos.js?v=20261127" defer></script>
-<link rel="stylesheet" href="comunidade.css?v=20261129b">
+<script src="comunidade.js?v=20261130b" defer></script>
+<script src="vitrine-achadinhos.js?v=20261130" defer></script>
+<link rel="stylesheet" href="comunidade.css?v=20261130">
 </head>
-<body>
+<body class="pag-comunidade">
 
+<div class="com-formas" aria-hidden="true"><svg class="fe" viewBox="0 0 240 180" preserveAspectRatio="none"><path d="M0 0c30 6 60 60 120 110 30 26 60 50 70 70H0z" fill="#B9DC1C"/><path d="M0 84c60 8 120 40 170 96H0z" fill="#FF1674"/></svg><svg class="fd" viewBox="0 0 240 150" preserveAspectRatio="none"><path d="M240 20c-40 14-70 60-90 130h90z" fill="#FFA61A"/><path d="M240 50C180 58 130 90 100 150h140z" fill="#FF1674"/></svg></div>
 <header class="topo">
   <div class="topo-in">
     <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span><span class="logo-frase">O universo pet em um só lugar</span></a>
+    <span class="ct-nome" aria-hidden="true">Comunidade</span>
+    <form class="ct-busca" role="search" action="comunidade/" method="get">
+      <input type="hidden" name="v" value="tutores">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>
+      <label class="sr" for="ct-q">Buscar tutores na comunidade</label>
+      <input type="search" id="ct-q" name="q" placeholder="Buscar tutores na comunidade…" maxlength="60" autocomplete="off" enterkeyhint="search">
+    </form>
     <nav class="abas" aria-label="Seções do site">
       <span class="aba-pilula" aria-hidden="true"></span>
       <a href="index.html" class="aba"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9v10.5a.5.5 0 0 0 .5.5H10v-5.5h4V20h3.5a.5.5 0 0 0 .5-.5V9"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.4 3.2a1 1 0 0 1 1.2 0l8 6.4a.8.8 0 0 1-1 1.3l-.4-.3v9.2a1.4 1.4 0 0 1-1.4 1.4h-3.6v-5.6h-4.4v5.6H6.2a1.4 1.4 0 0 1-1.4-1.4v-9.2l-.4.3a.8.8 0 0 1-1-1.3z"/></svg><span>Início</span></a>
@@ -84,6 +92,28 @@
       </div>
     </nav>
     <a href="cadastro.html?volta=%2Fcomunidade%2F" class="topo-cta">Participar</a>
+    <a class="ct-msg so-logado" href="comunidade/?v=mensagens" aria-label="Mensagens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M8.2 11.8h.01M12 11.8h.01M15.8 11.8h.01" stroke-width="2.6"/></svg><b data-msg-topo hidden></b></a>
+    <details class="ct-menu">
+      <summary><span class="ct-quem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b>Menu</b></span><svg class="ct-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
+      <nav class="ct-lista" aria-label="Menu do Abanô">
+        <a class="so-logado" href="comunidade/?u=eu">Meu perfil</a>
+        <a class="so-logado" href="conta.html">Minha conta</a>
+        <hr class="so-logado">
+        <a href="index.html">Início do Abanô</a>
+        <a href="loja.html">Achadinhos</a>
+        <a href="eventos.html">Agenda Pet</a>
+        <a href="index.html#servicos">Serviços</a>
+        <a href="adocao.html">Adoção</a>
+        <a href="perdidos.html">Pet desaparecido</a>
+        <a href="doador-de-sangue.html">Doador de sangue</a>
+        <a href="perfil-qr.html">Perfil do pet com QR</a>
+        <a href="calculadora.html">Calculadora</a>
+        <a href="guia/">Guia pet</a>
+        <a href="novidades.html">Novidades</a>
+        <a href="sobre.html">Nossa história</a>
+        <a href="anuncie.html">Divulgue</a>
+      </nav>
+    </details>
   </div>
 </header>
 
@@ -93,7 +123,7 @@
   <div class="com-grade">
     <aside class="com-menu" aria-label="Menu da Comunidade">
       <nav>
-        <a href="comunidade/" data-rota="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg><span>Feed</span></a>
+        <a href="comunidade/" data-rota="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9v10.5a.5.5 0 0 0 .5.5H10v-5.5h4V20h3.5a.5.5 0 0 0 .5-.5V9"/></svg><span>Feed</span></a>
         <a href="comunidade/?v=clubes" data-rota="clubes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a4.5 4.5 0 0 1 5 4.8"/></svg><span>Explorar clubes</span></a>
         <a href="comunidade/?f=perguntas" data-rota="perguntas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1V14M12 17h.01"/></svg><span>Perguntas e respostas</span></a>
         <a href="eventos.html" data-rota="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Agenda Pet</span></a>
@@ -110,21 +140,23 @@
         <a href="aplicativo.html" data-rota="aplicativo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7v7M9 11.2l3 3 3-3M10.5 18.5h3"/></svg><span>Baixar o aplicativo</span></a>
         <a href="conta.html" data-rota="config"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Configurações</span></a>
       </nav>
+      <a class="menu-conheca" href="sobre.html"><span>Conheça a <b>Abanô</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m10 7.5 4.5 4.5-4.5 4.5"/></svg></a>
     </aside>
 
     <div class="com-centro" id="com-centro">
       <section class="com-capa">
-        <h1>Comunidade Abanô</h1>
+        <h1>Comunidade <span>Abanô</span></h1>
         <p>Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.</p>
+        <span class="capa-pets" aria-hidden="true"><img src="imagens/comunidade-trio.webp" width="760" height="585" alt=""></span>
       </section>
       <p class="carregando">Carregando a comunidade…</p>
       <noscript><p class="vazio">A Comunidade precisa de JavaScript ligado para funcionar.</p></noscript>
     </div>
 
     <aside class="com-lado" aria-label="Destaques">
-      <a class="lado-pesquisa" href="pesquisa-huskies/"><b>Onde estão os Huskies do Brasil?</b><span>Responda a pesquisa nacional em 2 minutos.</span></a>
-      <a class="vitrine-ach" href="loja.html" data-vitrine-achadinhos>
-        <span class="va-topo"><span class="va-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span><span class="va-tit"><b>Achadinhos do dia</b><small>Os melhores preços para o seu pet</small></span></span>
+      <a class="lado-pesquisa" href="pesquisa-huskies/"><img class="lp-husky" src="imagens/pesquisa-husky.webp" width="440" height="624" alt="" loading="lazy"><span class="lp-topo"><img src="logo-pata.svg" alt="" width="34" height="34"><b>Onde estão os Huskies do Brasil?</b></span><span class="lp-txt">Responda à pesquisa nacional em 2 minutos.</span><span class="lp-btn">Participar agora</span></a>
+      <a class="vitrine-ach va-quadro" href="loja.html" data-vitrine-achadinhos>
+        <span class="va-topo"><span class="va-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12.6 2.8 20 2.6a1.5 1.5 0 0 1 1.5 1.5l-.2 7.4a2.6 2.6 0 0 1-.8 1.8l-7.6 7.6a2.2 2.2 0 0 1-3.1 0l-6.6-6.6a2.2 2.2 0 0 1 0-3.1l7.6-7.6a2.6 2.6 0 0 1 1.8-.8z"/><circle cx="16.8" cy="7.3" r="1.6"/></svg></span><span class="va-tit"><b>Achadinhos do dia</b><small>Os melhores preços para o seu pet</small></span></span>
         <span class="va-palco"></span>
         <span class="va-cta">Ver os achadinhos</span>
       </a>
