@@ -24,7 +24,7 @@
 <meta property="og:description" content="Coloque o Abanô na tela do seu celular, grátis e sem loja de aplicativos, e receba avisos da Comunidade.">
 <meta property="og:type" content="website">
 <link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261130">
+<link rel="stylesheet" href="site.css?v=20261130b">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
@@ -113,23 +113,23 @@
   <h1>Tenha o Abanô no seu celular</h1>
   <p>O Abanô abre direto da tela do celular e avisa quando alguém comenta, responde ou manda mensagem. É grátis, não ocupa quase nada de espaço e não pede acesso aos seus contatos, fotos ou localização para instalar.</p>
   <div data-app-instalar></div>
-  <p class="app-aviso" id="abrir-fora" hidden><b>Você está dentro de outro aplicativo.</b> Para instalar, toque nos três pontinhos e escolha abrir no navegador (Safari no iPhone, Chrome no Android).</p>
+  <p class="app-aviso" id="abrir-fora" hidden><b>Você está dentro de outro aplicativo.</b> Para instalar, toque nos três pontinhos e escolha <b>Abrir no navegador</b>.</p>
 
   <h2 id="iphone">No iPhone</h2>
+  <p>Pode ser no navegador que você já usa, como o Chrome ou o Safari.</p>
   <ol class="app-passos">
-    <li><span>Abra <b>abano.com.br</b> no Safari.</span></li>
-    <li><span>Toque em <b>Compartilhar</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7 10.5H5.5v10h13v-10H17"/></svg>. Se não aparecer, toque antes nos três pontinhos.</span></li>
-    <li><span>Role e toque em <b>Adicionar à Tela de Início</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>.</span></li>
-    <li><span>Se aparecer <b>Abrir como App da Web</b>, deixe ligado. Toque em <b>Adicionar</b>.</span></li>
-    <li><span>Abra o Abanô pelo ícone novo e entre na sua conta.</span></li>
+    <li><span>Nesta página mesmo, toque em <b>Compartilhar</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7 10.5H5.5v10h13v-10H17"/></svg>.<small><b>No Chrome:</b> no alto da tela, ao lado do endereço.</small><small><b>No Safari:</b> embaixo da tela. Se não aparecer, toque antes nos três pontinhos.</small></span></li>
+    <li><span>Role a lista e toque em <b>Adicionar à Tela de Início</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>.<small>Não apareceu? Toque em <b>Mais</b> ou <b>Ver mais</b> para abrir a lista toda.</small></span></li>
+    <li><span>Toque em <b>Adicionar</b>.<small>Se aparecer <b>Abrir como App da Web</b>, deixe ligado.</small></span></li>
+    <li><span>Abra o Abanô pelo <b>ícone novo</b> e entre na sua conta.</span></li>
   </ol>
+  <p>Seu navegador não tem essa opção? <button type="button" class="link-botao" id="copiar-link">Copie o link desta página</button> e abra no Safari, que já vem no iPhone. <span id="copiado" role="status"></span></p>
   <p>Os avisos funcionam no iOS 16.4 ou mais novo, e só abrindo pelo ícone instalado.</p>
 
   <h2 id="android">No Android</h2>
   <ol class="app-passos">
-    <li><span>Abra <b>abano.com.br</b> no Chrome.</span></li>
-    <li><span>Toque nos três pontinhos <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>.</span></li>
-    <li><span>Toque em <b>Adicionar à tela inicial</b> e depois em <b>Instalar</b>.</span></li>
+    <li><span>Nesta página mesmo, abra o menu do navegador.<small><b>No Chrome:</b> três pontinhos <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg> no alto da tela.</small><small><b>No navegador da Samsung:</b> três tracinhos, embaixo da tela.</small></span></li>
+    <li><span>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar aplicativo</b> e confirme.<small>Os nomes podem mudar um pouco de um celular para outro.</small></span></li>
     <li><span>Abra o Abanô pelo ícone novo e entre na sua conta.</span></li>
   </ol>
 
@@ -172,6 +172,13 @@
   </div>
   <div class="rodape-base"><span>© 2026 Abanô</span><span>Tem pet? Tem no Abanô.</span></div>
 </footer>
-<script>addEventListener("DOMContentLoaded", function () { if (window.abanoApp && window.abanoApp.dentroDeApp) document.getElementById("abrir-fora").hidden = false; });</script>
+<script>addEventListener("DOMContentLoaded", function () { if (window.abanoApp && window.abanoApp.dentroDeApp) document.getElementById("abrir-fora").hidden = false;
+  document.getElementById("copiar-link").addEventListener("click", function () {
+    var t = "https://abano.com.br/aplicativo.html", aviso = document.getElementById("copiado");
+    var falhou = function () { aviso.textContent = "Digite no Safari: abano.com.br/aplicativo.html"; };
+    if (!navigator.clipboard) return falhou();
+    navigator.clipboard.writeText(t).then(function () { aviso.textContent = "Link copiado!"; }, falhou);
+  });
+});</script>
 </body>
 </html>

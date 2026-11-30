@@ -684,3 +684,7 @@ main.leitura:has(.app-passos) .app-painel{margin-top:var(--e-3)}
 [data-app-instalar]:empty{display:block;margin:var(--e-5) 0 0}
 .app-passos svg{display:inline-block;width:24px;height:24px;vertical-align:-6px;color:var(--marca)}
 .app-aviso{padding:var(--e-4);border-radius:var(--raio);background:var(--lima-clara);color:var(--sobre-lima)}
+.app-passos small{display:block;margin-top:4px;color:var(--suave);font-size:var(--t-sm);line-height:1.4}
+.app-passos small svg{width:18px;height:18px;vertical-align:-4px}
+#copiar-link{padding:0;border:0;background:none;color:var(--marca);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+#copiado{font-weight:800}
