@@ -25,11 +25,12 @@
 <meta property="og:description" content="Como o Abanô coleta, usa e protege os dados da lista de espera, e como você pode pedir acesso, correção ou exclusão.">
 <meta property="og:type" content="website">
 <link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261127d">
+<link rel="stylesheet" href="site.css?v=20261130">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
 <script src="site.js?v=20261121" defer></script>
+<script src="app.js?v=20261130" defer></script>
 <style>
   .leitura{max-width:720px;margin:0 auto;padding:var(--e-14) var(--e-6) 0}
   h1{font-size:var(--t-h1);margin:var(--e-3) 0 var(--e-2)}
@@ -109,7 +110,7 @@
 <main class="leitura">
   <span class="eyebrow">LGPD</span>
   <h1>Política de privacidade</h1>
-  <p class="atualizado">Atualizada em 9 de novembro de 2026</p>
+  <p class="atualizado">Atualizada em 30 de novembro de 2026</p>
 
   <nav class="indice" aria-label="Nesta página">
     <a href="#resumo">Resumo</a><a href="#controlador">Quem cuida dos dados</a><a href="#dados">Dados</a><a href="#finalidades">Finalidades</a><a href="#compartilhamento">Compartilhamento</a><a href="#retencao">Retenção</a><a href="#direitos">Seus direitos</a><a href="#cookies">Cookies</a><a href="#seguranca">Segurança</a>
@@ -148,6 +149,7 @@
     <p><b>Se você usar "Continuar com o Google"</b>, o Google nos envia o seu nome, e-mail e foto de perfil. Usamos só o nome e o e-mail, para criar a sua conta e confirmar que o e-mail é seu. Nunca recebemos a sua senha do Google.</p>
     <p><b>Em pedidos de privacidade</b> (página Seus dados): nome, e-mail e a mensagem que você escrever.</p>
     <p><b>No formulário "Divulgue no Abanô"</b> (para quem organiza eventos ou tem um negócio pet): nome, e-mail, WhatsApp (opcional), nome do evento ou do negócio, cidade, o tipo de divulgação e a mensagem que você escrever.</p>
+    <p><b>Se você ligar os avisos no celular</b>, guardamos o endereço de entrega criado pelo seu navegador, as chaves que criptografam os avisos para o seu aparelho, a data em que ele foi usado pela última vez e quais avisos você quer receber. Você escolhe ligar, e pode desligar quando quiser em Minha conta. O texto das mensagens privadas não vai no aviso.</p>
     <p><b>Não coletamos</b> dados sensíveis, documentos, endereço completo ou dados de pagamento. A calculadora de custos funciona inteiramente no seu navegador: os números que você digita nela não são enviados nem guardados.</p>
     <p><b>Crianças e adolescentes:</b> as contas e a lista de novidades são só para maiores de 18 anos. Se soubermos que uma conta é de menor de idade, ela será apagada.</p>
 
@@ -158,6 +160,7 @@
         <tbody>
           <tr><td>Criar e manter a sua conta, o perfil e os pets, e mostrar o perfil público na Comunidade</td><td>nome, e-mail, senha, dados do perfil e dos pets, fotos</td><td>Execução do contrato de uso do serviço, a seu pedido (art. 7º, V)</td></tr>
           <tr><td>Enviar o e-mail de boas-vindas e as novidades do Abanô, se você pedir</td><td>nome, e-mail, nome do pet</td><td>Consentimento (art. 7º, I)</td></tr>
+          <tr><td>Enviar avisos no celular, se você ligar</td><td>endereço de entrega e chaves do aparelho, preferências, nome de quem interagiu e trecho do comentário</td><td>Consentimento (art. 7º, I)</td></tr>
           <tr><td>Decidir o que construir primeiro e onde fazer eventos</td><td>cidade, tipo de pet, interesse</td><td>Consentimento (art. 7º, I)</td></tr>
           <tr><td>Provar que você consentiu</td><td>data e versão da política aceita</td><td>Cumprimento de obrigação legal (art. 7º, II)</td></tr>
           <tr><td>Responder pedidos de titulares</td><td>nome, e-mail, mensagem</td><td>Cumprimento de obrigação legal (art. 7º, II)</td></tr>
@@ -194,6 +197,7 @@
       <li><b>Supabase</b>: login, banco de dados e armazenamento das fotos, onde ficam as contas, os perfis, a lista de novidades, os pedidos e as respostas da pesquisa, com acesso restrito;</li>
       <li><b>Google</b>: login com a conta Google, só para quem escolher essa opção;</li>
       <li><b>Resend</b>: entrega dos e-mails;</li>
+      <li><b>Google, Apple, Mozilla ou Microsoft</b> (conforme o seu aparelho): entrega dos avisos no celular, só para quem ligar. O conteúdo vai criptografado e só o seu aparelho consegue ler;</li>
       <li><b>ImprovMX</b>: encaminhamento das mensagens enviadas a privacidade@abano.com.br e contato@abano.com.br;</li>
       <li><b>GitHub Pages</b>: hospedagem do site, que pode registrar dados técnicos de acesso, como o endereço IP, para segurança.</li>
     </ul>
@@ -202,6 +206,7 @@
     <h2 id="retencao">Por quanto tempo guardamos</h2>
     <ul>
       <li><b>Conta, perfil, pets e fotos:</b> enquanto a conta existir. Ao excluir a conta em Minha conta, tudo é apagado na hora. Cadastros com e-mail nunca confirmado são apagados automaticamente em 7 dias.</li>
+      <li><b>Avisos no celular:</b> até você desligar, sair da conta ou excluí-la. Aparelhos sem uso há 180 dias são apagados automaticamente.</li>
       <li><b>Lista de novidades:</b> enquanto você estiver inscrito.</li>
       <li><b>Se você cancelar as novidades:</b> paramos de enviar e-mails na hora e apagamos a inscrição automaticamente em até 30 dias. A sua conta continua.</li>
       <li><b>Se você pedir a exclusão:</b> apagamos na hora, pelo link dos e-mails, ou em até 15 dias, por pedido.</li>
@@ -222,7 +227,7 @@
     </ul>
 
     <h2 id="cookies">Cookies e rastreamento</h2>
-    <p>O site não usa cookies de publicidade nem ferramentas de rastreamento ou análise, por isso não exibe aviso de cookies. Ele guarda apenas, no seu próprio navegador: qual aba do menu você abriu por último, para a animação do menu; e, se você entrar na sua conta, a sessão de login, para você não precisar entrar de novo a cada página. Ao clicar em Sair, a sessão é apagada do navegador.</p>
+    <p>O site não usa cookies de publicidade nem ferramentas de rastreamento ou análise, por isso não exibe aviso de cookies. Ele guarda apenas, no seu próprio navegador: qual aba do menu você abriu por último, para a animação do menu; e, se você entrar na sua conta, a sessão de login, para você não precisar entrar de novo a cada página. Se você instalar o aplicativo ou ligar os avisos, guarda também uma página para quando faltar internet, se você dispensou o convite e de qual conta são os avisos do aparelho. Ao clicar em Sair, a sessão é apagada do navegador.</p>
     <p>Os vídeos dos artigos são do <b>YouTube</b>, no modo de privacidade reforçada (youtube-nocookie.com). Ao dar play, o YouTube pode guardar cookies e dados de uso, de acordo com a <a href="https://policies.google.com/privacy?hl=pt-BR" target="_blank" rel="noopener">política de privacidade do Google</a>.</p>
 
     <h2 id="seguranca">Segurança e incidentes</h2>
@@ -253,6 +258,7 @@
       <h4>Abanô</h4>
       <ul>
         <li><a href="cadastro.html?volta=%2Fcomunidade%2F">Participar da Comunidade</a></li>
+        <li><a href="aplicativo.html">Baixar o aplicativo</a></li>
         <li><a href="anuncie.html">Divulgue no Abanô</a></li>
         <li><a href="sobre.html">Nossa história</a></li>
         <li><a href="https://www.instagram.com/somosabano/" target="_blank" rel="noopener me">Instagram @somosabano</a></li>

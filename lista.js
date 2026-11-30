@@ -12,7 +12,7 @@ const SUPABASE_CHAVE = "sb_publishable_PRC9f8FexEHaH6ZGNCaGig_EVXz8JcY";
 /* Versão da Política de privacidade (a data do topo de privacidade.html).
    Fica gravada em cada conta e formulário como registro do consentimento.
    Atualize as duas juntas quando a política mudar. */
-const VERSAO_POLITICA = "2026-11-09";
+const VERSAO_POLITICA = "2026-11-30";
 
 /* Verificação "Não sou um robô" (Cloudflare Turnstile) em criar conta,
    entrar e recuperar senha. Cole aqui a "Site Key" (chave pública do site).

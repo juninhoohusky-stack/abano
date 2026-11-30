@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sem internet | Abanô</title>
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center;font:17px/1.5 Nunito,system-ui,sans-serif;background:#FFF7F5;color:#2B1622}
+h1{margin:0;font-size:26px}p{margin:0;max-width:32ch}
+button{justify-self:center;min-height:48px;padding:0 28px;border:0;border-radius:99px;background:#D10F5E;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+@media (prefers-color-scheme:dark){body{background:#170B12;color:#FFF1F5}}
+</style>
+</head>
+<body>
+<h1>Você está sem internet</h1>
+<p>Assim que a conexão voltar, o Abanô abre de novo.</p>
+<button type="button" onclick="location.reload()">Tentar de novo</button>
+<script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

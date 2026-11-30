@@ -651,3 +651,36 @@ html.sem-rolar{overflow:hidden}
 .produto.gp .gp-preco{flex:none;margin:0 0 var(--e-3);font-size:var(--t-xs);color:var(--suave)}
 .produto.gp .gp-preco b{font-size:var(--t-lg);color:var(--tinta)}
 .produto.gp .gp-preco s{margin-left:4px}
+
+/* ---------- Aplicativo: convite, painel de avisos e página de instalação ---------- */
+.app-convite{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px var(--e-3);align-items:center;padding:var(--e-4);border-radius:var(--raio-lg);background:var(--superficie);color:var(--tinta);box-shadow:0 10px 40px rgba(0,0,0,.28);border:1px solid var(--linha)}
+.app-convite img{border-radius:12px}
+.app-convite-txt{display:flex;flex-direction:column;line-height:1.35}
+.app-convite-txt span{font-size:var(--t-sm);color:var(--suave)}
+.app-convite-acoes{grid-column:1/-1;display:flex;align-items:center;gap:var(--e-3)}
+.app-convite-acoes .btn{flex:1}
+.app-convite .link-botao,.app-painel .link-botao{min-height:44px;padding:0 var(--e-3);border:0;background:none;color:var(--marca);font:inherit;font-size:var(--t-sm);font-weight:800;cursor:pointer}
+@media (max-width:860px){.app-convite{bottom:calc(84px + env(safe-area-inset-bottom))}}
+.app-painel p{margin:0 0 var(--e-3)}
+.app-painel .app-msg{margin:var(--e-3) 0 0;font-weight:700}
+.app-painel .app-msg:empty{display:none}
+.app-opcoes{margin:0 0 var(--e-4);padding:0;border:0;min-width:0}
+.app-opcoes legend{padding:0;font-weight:800}
+.app-opcoes label{display:flex;align-items:flex-start;gap:var(--e-3);padding:10px 0;cursor:pointer}
+.app-opcoes input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--marca)}
+.app-opcoes small{display:block;color:var(--suave);font-size:var(--t-sm)}
+.app-botoes{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-2)}
+.app-botoes .btn svg{width:20px;height:20px;margin-right:8px;vertical-align:-4px}
+.app-caixa{margin-bottom:var(--e-4);padding:0 var(--e-4);border-radius:var(--raio);background:var(--superficie);border:1px solid var(--linha)}
+.app-caixa summary{min-height:48px;display:flex;align-items:center;color:var(--marca);font-weight:800;cursor:pointer}
+.app-caixa .app-painel{padding-bottom:var(--e-4)}
+.app-passos{counter-reset:p;list-style:none;padding:0;margin:var(--e-4) 0;display:grid;gap:var(--e-3)}
+.app-passos li{counter-increment:p;display:grid;grid-template-columns:36px minmax(0,1fr);gap:var(--e-3);align-items:center;margin:0;padding:var(--e-4);border-radius:var(--raio);background:var(--superficie);border:1px solid var(--linha)}
+.app-passos li::before{content:counter(p);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--marca);color:var(--sobre-marca);font-weight:900}
+.app-passos + p{margin-top:0}
+main.leitura:has(.app-passos) h2{margin-top:var(--e-6)}
+main.leitura:has(.app-passos) .app-painel{margin-top:var(--e-3)}
+[data-app-instalar]{margin:var(--e-4) 0}
+[data-app-instalar]:empty{display:block;margin:var(--e-5) 0 0}
+.app-passos svg{display:inline-block;width:24px;height:24px;vertical-align:-6px;color:var(--marca)}
+.app-aviso{padding:var(--e-4);border-radius:var(--raio);background:var(--lima-clara);color:var(--sobre-lima)}

@@ -1,14 +1,50 @@
 {
   "name": "Abanô",
   "short_name": "Abanô",
-  "description": "Tem pet? Tem no Abanô.",
-  "start_url": "./",
+  "description": "Comunidade pet: clubes, adoção, pet perdido e Achadinhos.",
+  "start_url": "/comunidade/",
   "display": "standalone",
   "background_color": "#FFF7F5",
   "theme_color": "#D10F5E",
   "lang": "pt-BR",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icone-mascara-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "scope": "/",
+  "categories": [
+    "social",
+    "lifestyle"
+  ],
+  "shortcuts": [
+    {
+      "name": "Notificações",
+      "url": "/comunidade/?v=notificacoes"
+    },
+    {
+      "name": "Mensagens",
+      "url": "/comunidade/?v=mensagens"
+    },
+    {
+      "name": "Achadinhos",
+      "url": "/loja.html"
+    }
   ]
 }

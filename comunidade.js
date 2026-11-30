@@ -676,6 +676,7 @@
         if (r.error) { console.error("Abanô: erro ao publicar", r.error); throw r.error; }
         f.reset(); fotos = []; desenharPrevias(); trocarTipo(); texto.style.height = "";
         toast("Publicado!");
+        if (window.abanoApp) window.abanoApp.convidarAvisos();
         if (aoPublicar) aoPublicar(r.data);
       } catch (err) {
         enviadas.forEach((u) => C.apagarFoto(u));
@@ -1072,6 +1073,7 @@
     campo.disabled = false;
     if (r.error) { botao.disabled = false; toast(erroMsg(r.error)); return; }
     campo.value = ""; campo.style.height = "";
+    if (window.abanoApp) window.abanoApp.convidarAvisos();
     const p = est.posts.get(id);
     if (p) {
       p.total_comentarios = (p.total_comentarios || 0) + 1;
@@ -1441,6 +1443,7 @@
     f.remove();
     p.total_comentarios = (p.total_comentarios || 0) + 1;
     atualizarNumComentarios(p);
+    if (window.abanoApp) window.abanoApp.convidarAvisos();
   }
 
   const textoMembros = (n) => n ? plural(n, "membro", "membros") : "Seja o primeiro a participar";
@@ -1747,7 +1750,8 @@
   async function telaNotificacoes() {
     definirMeta("Notificações | Comunidade Abanô", null, "comunidade/?v=notificacoes");
     if (!exigir({ tipo: "notificacoes" })) { centro.innerHTML = vazio("Suas notificações", "Entre na sua conta para ver quem curtiu, comentou e começou a seguir você."); return; }
-    centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo"><h1>Notificações</h1><p>Curtidas, comentários, respostas e novos seguidores.</p></header><ul class="avisos" id="avisos"><li class="carregando">Carregando…</li></ul>`;
+    centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo"><h1>Notificações</h1><p>Curtidas, comentários, respostas e novos seguidores.</p></header><details class="app-caixa"><summary>Receber no celular</summary><div class="app-painel" id="app-painel"></div></details><ul class="avisos" id="avisos"><li class="carregando">Carregando…</li></ul>`;
+    if (window.abanoApp) window.abanoApp.painel(document.getElementById("app-painel"));
     const r = await sb.rpc("minhas_notificacoes", { p_limite: 120 });
     const ul = document.getElementById("avisos");
     if (r.error) {

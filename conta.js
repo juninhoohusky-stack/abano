@@ -873,7 +873,7 @@
       });
     });
 
-    $("btn-sair").addEventListener("click", function () { sb.auth.signOut().then(function () { ir("/index.html"); }); });
+    $("btn-sair").addEventListener("click", function () { (window.abanoApp ? window.abanoApp.desligar() : Promise.resolve()).then(function () { return sb.auth.signOut(); }).then(function () { ir("/index.html"); }); });
 
     var dExcluir = $("dialogo-excluir"), fx = $("form-excluir");
     $("btn-excluir").addEventListener("click", function () { fx.reset(); aviso($("aviso-excluir"), ""); dExcluir.showModal(); fx.confirmar.focus(); });
@@ -891,6 +891,7 @@
         return sb.rpc("excluir_minha_conta");
       }).then(function (r) {
         if (r && r.error) throw r.error;
+        if (window.abanoApp) window.abanoApp.desligar();
         return sb.auth.signOut({ scope: "local" });
       }).then(function () {
         ir("/index.html");
