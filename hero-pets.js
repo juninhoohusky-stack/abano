@@ -20,15 +20,14 @@
     video.disablePictureInPicture = true; video.tabIndex = -1;
     video.className = "pets-video";
     tela.className = "pets-tela"; tela.setAttribute("aria-hidden", "true");
-    tela.width = pequeno ? 540 : 720; tela.height = pequeno ? 645 : 860;
+    tela.width = pequeno ? 720 : 900; tela.height = pequeno ? 860 : 1076;
     gl.viewport(0, 0, tela.width, tela.height);
 
-    // No modo escuro o recorte aperta um pouco, para não sobrar contorno claro
-    var corte = window.matchMedia("(prefers-color-scheme: dark)").matches ? ".45" : ".04";
-    var afina = corte === ".04" ? "" : "vec2 d=vec2(.004,.0017);for(int i=0;i<8;i++){float g=float(i)*.7854;vec2 q=vec2(cos(g),sin(g))*d;a=min(a,texture2D(t,vec2(v.x+q.x,min(y+q.y,.4985)+.5)).r);}";
+    // No modo claro a transparência é usada inteira (pelos e sombra); no escuro ela aperta um pouco
+    var escuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
     var prog = gl.createProgram();
     [[gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"],
-     [gl.FRAGMENT_SHADER, "precision mediump float;uniform sampler2D t;varying vec2 v;void main(){float y=clamp(v.y,.003,.997)*.5;vec3 c=texture2D(t,vec2(v.x,y)).rgb;float a=texture2D(t,vec2(v.x,y+.5)).r;" + afina + "a=smoothstep(" + corte + ",.97,a);gl_FragColor=vec4(c*a,a);}"]
+     [gl.FRAGMENT_SHADER, "precision mediump float;uniform sampler2D t;varying vec2 v;void main(){float y=clamp(v.y,.003,.997)*.5;vec3 c=texture2D(t,vec2(v.x,y)).rgb;float a=texture2D(t,vec2(v.x,y+.5)).r;" + (escuro ? "a=smoothstep(.3,.97,a);" : "a=clamp((a-.015)/.975,0.,1.);") + "gl_FragColor=vec4(c*a,a);}"]
     ].forEach(function (s) { var o = gl.createShader(s[0]); gl.shaderSource(o, s[1]); gl.compileShader(o); gl.attachShader(prog, o); });
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
@@ -72,7 +71,7 @@
     b.addEventListener("click", function () { parado = !parado; rotulo(); ajustar(); });
     rotulo();
 
-    video.src = "imagens/hero-pets-animado" + (pequeno ? "-p" : "") + ".mp4?v=1";
+    video.src = "imagens/hero-pets-animado" + (pequeno ? "-p" : "") + ".mp4?v=2";
     caixa.appendChild(video); caixa.appendChild(tela); caixa.appendChild(b);
     if ("IntersectionObserver" in window) new IntersectionObserver(function (l) { visivel = l[l.length - 1].isIntersecting; ajustar(); }).observe(caixa);
     document.addEventListener("visibilitychange", ajustar);
