@@ -174,14 +174,15 @@
     else if (ios || dentroDeApp) mostrarConvite("instalar", "Tenha o Abanô no seu celular", "Grátis e sem loja de aplicativos.", "Ver como", function () { location.href = "/aplicativo.html"; });
   }
   // Depois de publicar ou comentar: o melhor momento para oferecer os avisos
-  function convidarAvisos() {
+  function convidarAvisos(aoAbrir) {
     if (!banco()) return;
     if (!aceitaAvisos()) { desenharConvite(); return; }
     if (adiado("avisos")) return;
     if (Notification.permission === "denied") return;
     estado().then(function (e) {
       if (!e.publica || (e.ligado && Notification.permission === "granted")) return;
-      mostrarConvite("avisos", "Quer saber quando responderem?", "O Abanô avisa no seu celular.", "Ligar avisos", function (c) {
+      if (aoAbrir && convite) return;
+      mostrarConvite("avisos", aoAbrir ? "Ligue os avisos no celular" : "Quer saber quando responderem?", aoAbrir ? "Toque em Ligar avisos e depois em Permitir." : "O Abanô avisa no seu celular.", "Ligar avisos", function (c) {
         var b = c.querySelector(".btn"), t = c.querySelector("span");
         b.disabled = true;
         ligar(e.publica).then(function () {
@@ -193,11 +194,28 @@
     }).catch(function () {});
   }
 
+  // Ao abrir o aplicativo instalado: primeiro entrar na conta, depois ligar os avisos
+  function convidarAoAbrir() {
+    if (!modoApp || convite || !banco() || !document.querySelector("main.com") || document.querySelector("dialog[open]")) return;
+    usuario().then(function (u) {
+      if (convite) return;
+      if (u) {
+        // Na tela de notificações o painel já tem o botão de ligar
+        if (aceitaAvisos() && !/[?&]v=notificacoes/.test(location.search)) convidarAvisos(true);
+        return;
+      }
+      if (adiado("entrar")) return;
+      mostrarConvite("entrar", "Entre na sua conta", "Assim você vê o sininho e pode receber avisos no celular.", "Entrar", function () {
+        location.href = "/entrar.html?volta=" + encodeURIComponent("/comunidade/");
+      });
+    }).catch(function () {});
+  }
+
   function iniciar() {
     document.querySelectorAll("[data-app-painel]").forEach(painel);
     desenharInstalar();
     sincronizar();
-    if (document.querySelector("main.com")) setTimeout(desenharConvite, 6000);
+    if (document.querySelector("main.com")) setTimeout(modoApp ? convidarAoAbrir : desenharConvite, modoApp ? 1800 : 6000);
   }
   window.abanoApp = { painel: painel, convidarAvisos: convidarAvisos, desligar: desligar, ios: ios, dentroDeApp: dentroDeApp };
   if (document.readyState === "complete") iniciar(); else addEventListener("DOMContentLoaded", iniciar);
