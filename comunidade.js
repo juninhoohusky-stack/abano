@@ -844,7 +844,7 @@
       j.corpo.innerHTML = `<p class="membros-resumo">${lista.length === 1 ? "1 membro" : lista.length + " membros"}${nCidades ? ` em ${nCidades === 1 ? "1 cidade" : nCidades + " cidades"}` : ""}</p>
         <div class="membros-abas" role="tablist">${abas.map(([v, t], i) => `<button type="button" role="tab" data-ver="${v}" aria-selected="${i === 0}">${t}</button>`).join("")}</div>
         <div id="membros-lista">${porCidade}</div>`;
-      const conteudo = { cidade: porCidade, recentes: recentes, fundadores: `<p class="membros-nota">Os 100 primeiros membros do clube ganham o selo de fundador para sempre.</p><ul class="lista-pessoas">${fundadores.map((m) => item(m, true)).join("")}</ul>` };
+      const conteudo = { cidade: porCidade, recentes: recentes, fundadores: `<p class="membros-nota">Os 100 primeiros membros do clube ganham o selo de fundador, que aparece enquanto participam do clube.</p><ul class="lista-pessoas">${fundadores.map((m) => item(m, true)).join("")}</ul>` };
       j.corpo.querySelector(".membros-abas").addEventListener("click", (e) => {
         const b = e.target.closest("[data-ver]"); if (!b) return;
         j.corpo.querySelectorAll(".membros-abas [data-ver]").forEach((x) => x.setAttribute("aria-selected", x === b));
@@ -1653,7 +1653,9 @@
       sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 5 }),
       sb.from("clube_fundadores").select("numero, clubes(id,nome)").eq("usuario", u.id).order("criado_em")
     ]);
-    const fundados = fund && !fund.error && fund.data ? fund.data.filter((x) => x.clubes) : [];
+    // Selo só dos clubes em que a pessoa está hoje (o número fica guardado se ela voltar)
+    const clubesAtuais = new Set((clubes.data || []).map((x) => x.clube));
+    const fundados = fund && !fund.error && fund.data ? fund.data.filter((x) => x.clubes && clubesAtuais.has(x.clubes.id)) : [];
     const posDestaque = dest && !dest.error && dest.data ? dest.data.findIndex((m) => m.id === u.id) : -1;
     const seloDestaque = posDestaque >= 0 ? `<a class="selo-destaque" href="comunidade/?v=destaques">${ICONE.estrela}<span>Membro destaque · ${posDestaque + 1}º do mês</span></a>` : "";
     const seloFundador = fundados.length ? `<a class="selo-fundador-ouro" href="${linkClube(fundados[0].clubes.id)}" title="Um dos 100 primeiros membros de ${esc(fundados.map((x) => x.clubes.nome).join(", "))}">${MEDALHA}<span>Membro fundador</span></a>` : "";
