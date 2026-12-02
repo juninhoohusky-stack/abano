@@ -803,16 +803,53 @@
     },
     async membros(clube) {
       const j = janelaSimples("Membros de " + (nomesClubes[clube] || "clube"));
-      const r = await sb.from("clube_membros").select("criado_em, perfil:perfis!clube_membros_usuario_fkey(id,usuario,nome,foto_url,cidade,estado)")
-        .eq("clube", clube).order("criado_em", { ascending: false }).limit(300);
+      const [r, fr] = await Promise.all([
+        sb.from("clube_membros").select("criado_em, perfil:perfis!clube_membros_usuario_fkey(id,usuario,nome,foto_url,cidade,estado)")
+          .eq("clube", clube).order("criado_em", { ascending: false }).limit(300),
+        sb.from("clube_fundadores").select("usuario,numero").eq("clube", clube)
+      ]);
       if (!j.aberta()) return;
       if (r.error) { j.corpo.innerHTML = vazio("Não deu para carregar", erroMsg(r.error)); return; }
       const lista = (r.data || []).filter((m) => m.perfil && !est.bloqueados.has(m.perfil.id));
-      j.corpo.innerHTML = lista.length ? `<ul class="lista-pessoas">${lista.map((m) => {
+      if (!lista.length) { j.corpo.innerHTML = vazio("Ainda sem membros", "Seja o primeiro a participar deste clube."); return; }
+      // Selo de fundador (os 100 primeiros); sem a tabela, a lista segue sem selo
+      const fundador = new Map((!fr.error && fr.data ? fr.data : []).map((x) => [x.usuario, x.numero]));
+      const item = (m, comLocal) => {
         const u = m.perfil, local = [u.cidade, u.estado].filter(Boolean).join(" / ");
-        const ehEu = est.eu && est.eu.id === u.id, sigo = est.seguindo.has(u.id);
-        return `<li><a class="pessoa" href="${linkPerfil(u.usuario)}">${avatar(u)}<span><b>${esc(u.nome)}</b><small>@${esc(u.usuario)}${local ? " · " + esc(local) : ""}</small></span></a>${ehEu ? '<span class="pessoa-eu">Você</span>' : `<button type="button" class="btn btn-peq${sigo ? " btn-sec" : ""}" data-acao="seguir" data-id="${esc(u.id)}" aria-pressed="${sigo}">${sigo ? "Seguindo" : "Seguir"}</button>`}</li>`;
-      }).join("")}</ul>` : vazio("Ainda sem membros", "Seja o primeiro a participar deste clube.");
+        const ehEu = est.eu && est.eu.id === u.id, sigo = est.seguindo.has(u.id), n = fundador.get(u.id);
+        return `<li><a class="pessoa" href="${linkPerfil(u.usuario)}">${avatar(u)}<span><b>${esc(u.nome)}</b><small>@${esc(u.usuario)}${comLocal && local ? " · " + esc(local) : ""}</small>${n ? `<em class="selo-fundador-mini">${ICONE.estrela}Fundador nº ${n}</em>` : ""}</span></a>${ehEu ? '<span class="pessoa-eu">Você</span>' : `<button type="button" class="btn btn-peq${sigo ? " btn-sec" : ""}" data-acao="seguir" data-id="${esc(u.id)}" aria-pressed="${sigo}">${sigo ? "Seguindo" : "Seguir"}</button>`}</li>`;
+      };
+      // Agrupa por cidade: a sua primeiro, depois as que têm mais membros
+      const chave = (u) => u.cidade && u.cidade.trim() ? (u.cidade.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[̀-ͯ]/g, "") + "|" + (u.estado || "")) : (u.estado ? "|" + u.estado : "");
+      const minha = est.eu && est.eu.cidade ? chave(est.eu) : null;
+      const grupos = new Map();
+      lista.forEach((m) => {
+        const k = chave(m.perfil);
+        if (!grupos.has(k)) grupos.set(k, { nome: !k ? "Sem cidade informada" : k.charAt(0) === "|" ? m.perfil.estado + " (cidade não informada)" : [m.perfil.cidade.trim(), m.perfil.estado].filter(Boolean).join(" / "), itens: [] });
+        grupos.get(k).itens.push(m);
+      });
+      // Estados com mais membros primeiro; dentro do estado, cidades com mais membros e por último "cidade não informada"
+      const uf = (k) => k.split("|")[1] || "", porUF = new Map();
+      grupos.forEach((g, k) => { if (k) porUF.set(uf(k), (porUF.get(uf(k)) || 0) + g.itens.length); });
+      const ufMinha = minha ? uf(minha) : null;
+      const ordem = [...grupos.entries()].sort(([ka, a], [kb, b]) =>
+        (!ka) - (!kb) || (kb === minha) - (ka === minha) || (uf(kb) === ufMinha) - (uf(ka) === ufMinha) ||
+        (porUF.get(uf(kb)) || 0) - (porUF.get(uf(ka)) || 0) || uf(ka).localeCompare(uf(kb)) ||
+        (ka.charAt(0) === "|") - (kb.charAt(0) === "|") || b.itens.length - a.itens.length || a.nome.localeCompare(b.nome, "pt-BR"));
+      const nCidades = ordem.filter(([k]) => k && k.charAt(0) !== "|").length;
+      const porCidade = ordem.map(([k, g]) => `<h3 class="membros-cidade">${esc(g.nome)}${k && k === minha ? " <span>sua cidade</span>" : ""}<small>${g.itens.length === 1 ? "1 membro" : g.itens.length + " membros"}</small></h3><ul class="lista-pessoas">${g.itens.map((m) => item(m, false)).join("")}</ul>`).join("");
+      const recentes = `<ul class="lista-pessoas">${lista.map((m) => item(m, true)).join("")}</ul>`;
+      const fundadores = lista.filter((m) => fundador.has(m.perfil.id)).sort((a, b) => fundador.get(a.perfil.id) - fundador.get(b.perfil.id));
+      const abas = [["cidade", "Por cidade"], ["recentes", "Mais recentes"]].concat(fundadores.length ? [["fundadores", "Fundadores"]] : []);
+      j.corpo.innerHTML = `<p class="membros-resumo">${lista.length === 1 ? "1 membro" : lista.length + " membros"}${nCidades ? ` em ${nCidades === 1 ? "1 cidade" : nCidades + " cidades"}` : ""}</p>
+        <div class="membros-abas" role="tablist">${abas.map(([v, t], i) => `<button type="button" role="tab" data-ver="${v}" aria-selected="${i === 0}">${t}</button>`).join("")}</div>
+        <div id="membros-lista">${porCidade}</div>`;
+      const conteudo = { cidade: porCidade, recentes: recentes, fundadores: `<p class="membros-nota">Os 100 primeiros membros do clube ganham o selo de fundador para sempre.</p><ul class="lista-pessoas">${fundadores.map((m) => item(m, true)).join("")}</ul>` };
+      j.corpo.querySelector(".membros-abas").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-ver]"); if (!b) return;
+        j.corpo.querySelectorAll(".membros-abas [data-ver]").forEach((x) => x.setAttribute("aria-selected", x === b));
+        j.corpo.querySelector("#membros-lista").innerHTML = conteudo[b.dataset.ver];
+      });
     },
     async convidar(clube) {
       const nome = nomesClubes[clube] || "o clube";
@@ -1595,14 +1632,16 @@
     const u = r.data;
     const ehEu = est.eu && est.eu.id === u.id;
     definirMeta(u.nome + " (@" + u.usuario + ") | Comunidade Abanô", u.bio || ("Perfil de " + u.nome + " na Comunidade Abanô."), linkPerfil(u.usuario));
-    const [pets, clubes, seg1, seg2, orgR, dest] = await Promise.all([
+    const [pets, clubes, seg1, seg2, orgR, dest, fund] = await Promise.all([
       sb.from("pets").select("*").eq("dono", u.id).order("criado_em"),
       sb.from("clube_membros").select("clube, clubes(id,nome)").eq("usuario", u.id),
       sb.from("seguidores").select("seguidor", { count: "exact", head: true }).eq("seguido", u.id),
       sb.from("seguidores").select("seguido", { count: "exact", head: true }).eq("seguidor", u.id),
       sb.from("organizacoes").select("id,nome,tipo,status").eq("dono", u.id).eq("status", "aprovada").maybeSingle(),
-      sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 5 })
+      sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 5 }),
+      sb.from("clube_fundadores").select("numero, clubes(id,nome)").eq("usuario", u.id).order("criado_em")
     ]);
+    const seloFundador = fund && !fund.error && fund.data ? fund.data.filter((x) => x.clubes).map((x) => `<a class="selo-fundador" href="${linkClube(x.clubes.id)}" title="Um dos 100 primeiros membros do clube ${esc(x.clubes.nome)}">${ICONE.estrela}<span>Fundador · ${esc(x.clubes.nome)} nº ${x.numero}</span></a>`).join("") : "";
     const posDestaque = dest && !dest.error && dest.data ? dest.data.findIndex((m) => m.id === u.id) : -1;
     const seloDestaque = posDestaque >= 0 ? `<a class="selo-destaque" href="comunidade/?v=destaques">${ICONE.estrela}<span>Membro destaque · ${posDestaque + 1}º do mês</span></a>` : "";
     const sigo = est.seguindo.has(u.id);
@@ -1622,7 +1661,7 @@
         <div class="perfil-info">
           <h1>${esc(u.nome)}</h1>
           <p class="perfil-user">@${esc(u.usuario)}${local ? " · " + esc(local) : ""}</p>
-          ${seloOrg}${seloDestaque}
+          ${seloOrg}${seloDestaque}${seloFundador}
           ${u.instagram ? `<p class="perfil-insta">${linkInsta(u.instagram)}</p>` : ""}
           ${u.bio ? `<p class="perfil-bio">${esc(u.bio)}</p>` : ""}
           ${(pets.data || []).some((p) => p.doador_sangue) ? `<a class="perfil-doador" href="doador-de-sangue.html">${GOTA}<span>${(pets.data || []).some((p) => p.doador_sangue === "doador") ? "Família doadora de sangue" : "Família que quer doar sangue"}</span></a>` : ""}

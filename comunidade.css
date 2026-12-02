@@ -997,3 +997,21 @@ html:not(.tem-sessao) .so-logado{display:none !important}
 }
 @media (max-width:560px){.pag-comunidade .abas-feed{padding:4px;gap:2px}.pag-comunidade .abas-feed svg{display:none}.pag-comunidade .abas-feed a{padding:0 9px;font-size:var(--t-sm)}}
 @media (prefers-reduced-motion:reduce){.ct-seta{transition:none}}
+
+/* Fundadores dos clubes e membros por cidade */
+.selo-fundador{display:inline-flex;align-items:center;gap:6px;margin:var(--e-2) 0 0 var(--e-1);padding:4px 12px 4px 8px;border-radius:var(--raio-pill);background:var(--marca-clara);color:var(--marca-sobre-branco);font-size:var(--t-sm);font-weight:800;text-decoration:none}
+.selo-fundador svg{width:18px;height:18px;color:var(--marca)}
+.selo-fundador:hover{background:color-mix(in srgb,var(--marca) 18%,var(--superficie))}
+.selo-fundador-mini{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-style:normal;font-size:12px;font-weight:800;color:var(--marca-sobre-branco)}
+.selo-fundador-mini svg{width:13px;height:13px;color:var(--marca)}
+.membros-resumo{margin:0 0 var(--e-3);font-size:var(--t-sm);font-weight:700;color:var(--suave)}
+.membros-abas{display:flex;gap:var(--e-2);margin-bottom:var(--e-3);overflow-x:auto}
+.membros-abas button{flex:none;min-height:36px;padding:0 var(--e-4);border:1px solid var(--borda,rgba(0,0,0,.12));border-radius:var(--raio-pill);background:var(--superficie);color:var(--tinta);font:inherit;font-size:var(--t-sm);font-weight:700;cursor:pointer}
+.membros-abas button[aria-selected="true"]{background:var(--marca);border-color:var(--marca);color:#fff}
+.membros-cidade{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:var(--e-4) 0 var(--e-1);font-size:var(--t-base)}
+.membros-cidade:first-child{margin-top:0}
+.membros-cidade span{padding:1px 8px;border-radius:var(--raio-pill);background:var(--acento-claro);color:var(--acento);font-size:12px}
+.membros-cidade small{margin-left:auto;font-size:var(--t-sm);font-weight:600;color:var(--suave)}
+.membros-nota{margin:0 0 var(--e-3);font-size:var(--t-sm);color:var(--suave)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .selo-fundador,:root:not([data-theme=light]) .selo-fundador-mini{color:var(--marca-esc)}}
+:root[data-theme=dark] .selo-fundador,:root[data-theme=dark] .selo-fundador-mini{color:var(--marca-esc)}
