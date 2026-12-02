@@ -155,7 +155,11 @@
     if (r.error) return;
     est.eu = await C.completarEstado(r.data);
     const quem = document.querySelector(".ct-quem");
-    if (quem && est.eu) quem.innerHTML = `${avatar(est.eu)}<b>${esc(String(est.eu.nome || "Minha conta").trim().split(/\s+/)[0])}</b>`;
+    if (quem && est.eu) quem.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b>${esc(String(est.eu.nome || "Minha conta").trim().split(/\s+/)[0])}</b>`;
+    // Foto no topo: um toque e abre o próprio perfil (no celular e no computador)
+    if (est.eu && menuTopo && !document.querySelector(".ct-eu")) {
+      menuTopo.insertAdjacentHTML("beforebegin", `<a class="ct-eu" href="comunidade/?u=eu" aria-label="Meu perfil" title="Meu perfil">${avatar(est.eu)}</a>`);
+    }
     const [cl, sg, bl] = await Promise.all([
       sb.from("clube_membros").select("clube").eq("usuario", est.eu.id),
       sb.from("seguidores").select("seguido").eq("seguidor", est.eu.id),
@@ -576,7 +580,7 @@
     }
     const clubes = [...est.clubes];
     return `<form class="compor" id="form-compor" novalidate>
-      <div class="compor-linha">${avatar(est.eu)}
+      <div class="compor-linha"><a class="compor-eu" href="comunidade/?u=eu" aria-label="Meu perfil">${avatar(est.eu)}</a>
         <label class="sr" for="compor-texto">Sua publicação</label>
         <textarea id="compor-texto" name="texto" maxlength="5000" rows="2" placeholder="Compartilhe algo com a comunidade…"></textarea>
         <button type="button" class="compor-foto" aria-label="Adicionar foto"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_TIPO.foto}</svg></button>

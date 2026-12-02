@@ -1100,3 +1100,12 @@ html:not(.tem-sessao) .so-logado{display:none !important}
 :root[data-theme=dark] .perfil-banner{background:linear-gradient(110deg,#5B1F3B,#5A3826 52%,#2E4A2C);color:rgba(255,255,255,.55)}
 :root[data-theme=dark] .selo-fundador-ouro{background:rgba(245,177,0,.16);color:#FFD25A}
 :root[data-theme=dark] .c-ouro .conquista-ico{background:rgba(245,177,0,.16)}
+
+/* Foto da pessoa no topo e no campo de publicar: leva ao próprio perfil */
+.ct-eu{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:var(--e-1);border-radius:50%;text-decoration:none}
+.ct-eu .av{width:36px;height:36px;font-size:15px;box-shadow:0 0 0 2px var(--superficie),0 0 0 4px var(--marca)}
+.ct-eu:active .av{transform:scale(.94)}
+.ct-eu:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+@media (min-width:901px){.ct-eu{order:2;width:52px;height:52px}.ct-eu .av{width:42px;height:42px;font-size:17px}}
+.compor-eu{flex:none;display:block;border-radius:50%;text-decoration:none}
+.compor-eu:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
