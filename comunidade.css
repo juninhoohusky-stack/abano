@@ -1015,3 +1015,88 @@ html:not(.tem-sessao) .so-logado{display:none !important}
 .membros-nota{margin:0 0 var(--e-3);font-size:var(--t-sm);color:var(--suave)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .selo-fundador,:root:not([data-theme=light]) .selo-fundador-mini{color:var(--marca-esc)}}
 :root[data-theme=dark] .selo-fundador,:root[data-theme=dark] .selo-fundador-mini{color:var(--marca-esc)}
+
+/* ---------- Perfil (versão 2): capa, selos e abas ---------- */
+.perfil-v2{display:block;padding:0;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--marca) 4%,var(--superficie)),var(--superficie) 60%)}
+.perfil-banner{position:relative;height:124px;background:linear-gradient(110deg,#FFC6DA 0%,#FFD9C2 52%,#D3E8C4 100%);color:#fff}
+.perfil-banner svg{position:absolute;inset:0;width:100%;height:100%}
+.perfil-corpo{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e-5);align-items:start;padding:0 var(--e-6) var(--e-6);margin-top:-58px}
+.perfil-foto{position:relative;flex:none;justify-self:start;width:max-content}
+.perfil-foto .av.grande{width:136px;height:136px;font-size:54px;box-shadow:0 0 0 5px var(--superficie),0 0 0 9px color-mix(in srgb,var(--marca) 30%,transparent),0 18px 34px -18px rgba(209,15,94,.55)}
+.perfil-pata{position:absolute;right:4px;bottom:8px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--marca);color:#fff;box-shadow:0 0 0 3px var(--superficie)}
+.perfil-pata svg{width:20px;height:20px}
+.perfil-v2 .perfil-info{padding-top:66px;min-width:0}
+.perfil-v2 .perfil-info h1{font-size:clamp(26px,3.2vw,34px);font-weight:900;letter-spacing:-.01em}
+.perfil-v2 .perfil-user{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.perfil-local{display:inline-flex;align-items:center;gap:3px}
+.perfil-local svg{width:15px;height:15px}
+.perfil-v2 .perfil-botoes{padding-top:70px;flex-wrap:nowrap}
+.perfil-selos{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:var(--e-2)}
+.perfil-selos > *{margin:0 !important;white-space:nowrap}
+.selo-fundador-ouro{display:inline-flex;align-items:center;gap:6px;padding:3px 14px 3px 4px;border-radius:var(--raio-pill);background:linear-gradient(135deg,#FFF3CF,#FFE08A);box-shadow:inset 0 0 0 1.5px #F5B100;color:#6E4600;font-size:var(--t-sm);font-weight:900;text-decoration:none}
+.selo-fundador-ouro svg{width:28px;height:28px;margin:-4px 0}
+.selo-fundador-ouro:hover{background:linear-gradient(135deg,#FFEDB8,#FFD45C)}
+.perfil-v2 .selo-fundador svg{width:16px;height:16px}
+.perfil-v2 .perfil-num{display:flex;align-items:center;gap:6px}
+.perfil-v2 .perfil-num svg{width:18px;height:18px;flex:none}
+/* Abas */
+.perfil-abas{display:flex;gap:4px;margin-bottom:var(--e-4);padding:6px;background:var(--superficie);border-radius:var(--raio-lg);box-shadow:var(--sombra);overflow-x:auto;scrollbar-width:none}
+.perfil-abas::-webkit-scrollbar{display:none}
+.perfil-abas button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 var(--e-4);border:0;border-radius:var(--raio-pill);background:none;color:var(--tinta);font:inherit;font-size:var(--t-ui);font-weight:800;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.perfil-abas button:hover{background:var(--hover)}
+.perfil-abas button svg{width:20px;height:20px;flex:none}
+.perfil-abas .aba-pets svg{color:var(--marca)}
+.perfil-abas .aba-clubes svg{color:#2F9E5B}
+.perfil-abas .aba-conquistas svg{color:#E07A00}
+.perfil-abas .aba-publicacoes svg,.perfil-abas .aba-sobre svg{color:var(--suave)}
+.perfil-abas button[aria-selected="true"]{background:linear-gradient(135deg,var(--marca),#FF5C97);color:#fff;box-shadow:0 10px 20px -12px rgba(209,15,94,.7)}
+.perfil-abas button[aria-selected="true"] svg{color:#fff}
+.perfil-painel h2{font-size:var(--t-xl)}
+.perfil-cab-botoes{display:flex;flex-wrap:wrap;gap:var(--e-2)}
+.chips-clubes a small{margin-left:6px;font-size:12px;font-weight:700;opacity:.8}
+/* Conquistas */
+.grade-conquistas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--e-3)}
+.conquista{display:flex;align-items:center;gap:var(--e-3);height:100%;padding:var(--e-4);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra);color:var(--tinta);text-decoration:none}
+.conquista:hover{box-shadow:var(--sombra),inset 0 0 0 1.5px var(--marca-clara)}
+.conquista-ico{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;background:var(--marca-clara);color:var(--marca)}
+.conquista-ico svg{width:26px;height:26px}
+.c-ouro .conquista-ico{background:#FFF1C7}
+.c-ouro .conquista-ico svg{width:34px;height:34px}
+.c-destaque .conquista-ico{background:color-mix(in srgb,#F5B100 18%,var(--superficie));color:#E0A100}
+.c-sangue .conquista-ico{background:color-mix(in srgb,#E5484D 12%,var(--superficie));color:#E5484D}
+.c-ong .conquista-ico{background:color-mix(in srgb,#1F9D63 12%,var(--superficie));color:#1F9D63}
+.conquista b{display:block;font-size:var(--t-base);line-height:1.25}
+.conquista small{display:block;margin-top:2px;font-size:var(--t-sm);color:var(--suave)}
+.conquistas-nota{margin-top:var(--e-3);font-size:var(--t-sm);color:var(--suave)}
+/* Sobre */
+.perfil-sobre{display:grid;gap:2px;margin:0;padding:var(--e-2) var(--e-4);background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra)}
+.perfil-sobre > div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:var(--e-3);padding:var(--e-3) 0;border-bottom:1px solid var(--hover)}
+.perfil-sobre > div:last-child{border-bottom:0}
+.perfil-sobre dt{font-size:var(--t-sm);font-weight:800;color:var(--suave)}
+.perfil-sobre dd{margin:0;font-size:var(--t-base)}
+.perfil-sobre dd.perfil-bio{margin:0}
+/* Coluna estreita (celular ou tela com menu lateral) */
+#com-centro:has(.perfil-v2){container-type:inline-size}
+@container (max-width:860px){
+  .perfil-corpo{grid-template-columns:auto minmax(0,1fr);row-gap:var(--e-3)}
+  .perfil-v2 .perfil-botoes{grid-column:2;padding-top:0;flex-wrap:wrap}
+}
+@container (max-width:560px){
+  .perfil-banner{height:96px}
+  .perfil-corpo{grid-template-columns:1fr;gap:var(--e-3);padding:0 var(--e-4) var(--e-5);margin-top:-52px}
+  .perfil-foto .av.grande{width:112px;height:112px;font-size:44px}
+  .perfil-pata{width:32px;height:32px;bottom:4px;right:0}
+  .perfil-v2 .perfil-info,.perfil-v2 .perfil-botoes{padding-top:0;grid-column:1}
+  .perfil-v2 .perfil-botoes{flex-wrap:wrap}
+  .perfil-abas button{flex:0 0 auto;padding:0 var(--e-3);font-size:var(--t-sm)}
+  .perfil-sobre > div{grid-template-columns:1fr;gap:2px}
+}
+/* Tema escuro */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .perfil-banner{background:linear-gradient(110deg,#5B1F3B,#5A3826 52%,#2E4A2C);color:rgba(255,255,255,.55)}
+  :root:not([data-theme=light]) .selo-fundador-ouro{background:rgba(245,177,0,.16);color:#FFD25A}
+  :root:not([data-theme=light]) .c-ouro .conquista-ico{background:rgba(245,177,0,.16)}
+}
+:root[data-theme=dark] .perfil-banner{background:linear-gradient(110deg,#5B1F3B,#5A3826 52%,#2E4A2C);color:rgba(255,255,255,.55)}
+:root[data-theme=dark] .selo-fundador-ouro{background:rgba(245,177,0,.16);color:#FFD25A}
+:root[data-theme=dark] .c-ouro .conquista-ico{background:rgba(245,177,0,.16)}

@@ -1620,6 +1620,18 @@
   const ESPECIES = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
   const SEXOS = { macho: "Macho", femea: "Fêmea" };
 
+  // Ícones e arte do perfil
+  const PATA = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="6.2" cy="10" rx="2.1" ry="2.6"/><ellipse cx="10" cy="6.4" rx="2.1" ry="2.7"/><ellipse cx="14.4" cy="6.4" rx="2.1" ry="2.7"/><ellipse cx="18.1" cy="10" rx="2.1" ry="2.6"/><path d="M12.2 11.2c2.6 0 5.3 3.4 5.3 5.9 0 1.9-1.4 2.6-2.8 2.6-1 0-1.6-.6-2.5-.6s-1.6.6-2.6.6c-1.4 0-2.8-.7-2.8-2.6 0-2.5 2.8-5.9 5.4-5.9z"/></g></svg>';
+  const MEDALHA = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 3h6l3 7h-6z" fill="#E5484D"/><path d="M23 3h-6l-3 7h6z" fill="#C2373C"/><circle cx="16" cy="19" r="10" fill="#F5B100"/><circle cx="16" cy="19" r="7.4" fill="#FFD25A"/><g fill="#B87A00" transform="translate(9.6 12.6) scale(.53)"><ellipse cx="6.2" cy="10" rx="2.1" ry="2.6"/><ellipse cx="10" cy="6.4" rx="2.1" ry="2.7"/><ellipse cx="14.4" cy="6.4" rx="2.1" ry="2.7"/><ellipse cx="18.1" cy="10" rx="2.1" ry="2.6"/><path d="M12.2 11.2c2.6 0 5.3 3.4 5.3 5.9 0 1.9-1.4 2.6-2.8 2.6-1 0-1.6-.6-2.5-.6s-1.6.6-2.6.6c-1.4 0-2.8-.7-2.8-2.6 0-2.5 2.8-5.9 5.4-5.9z"/></g></svg>';
+  const ICO_TRACO = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICO_FOTOS = ICO_TRACO('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.6-4.6L8 19.5"/>');
+  const ICO_GRUPO = ICO_TRACO('<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.6 1.4 5 4.3"/>');
+  const ICO_TROFEU = ICO_TRACO('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M16 5.5h3a3 3 0 0 1-3 4M8 5.5H5a3 3 0 0 0 3 4M12 13v3.5M8.5 20h7M9.5 20l.5-3.5h4l.5 3.5"/>');
+  const ICO_INFO = ICO_TRACO('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>');
+  const ICO_LOCAL = ICO_TRACO('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>');
+  const ICO_PESSOAS = ICO_GRUPO;
+  // Capa: onda e silhuetas de um cachorro e um gato em traço fino
+  const ARTE_CAPA = '<svg viewBox="0 0 720 140" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 112c90-30 170 10 270-8s170-62 260-44 120 40 190 18" opacity=".55"/><path d="M560 128c-4-22 2-42 14-56l-6-24 18 14c8-3 17-3 25 0l18-14-6 24c12 14 18 34 14 56" opacity=".7"/><path d="M590 86h.01M626 86h.01M600 100c5 4 13 4 18 0" opacity=".7"/><path d="M660 128c0-18 4-30 12-38-4-10-2-22 4-30l6 12c6-2 12-2 18 0l6-12c6 8 8 20 4 30 8 8 12 20 12 38" opacity=".55"/><path d="M712 128c10-8 8-22-2-24" opacity=".55"/></svg>';
   async function telaPerfil(usuario) {
     if (usuario === "eu") {
       if (!exigir({ tipo: "perfil" })) { centro.innerHTML = vazio("Seu perfil", "Entre na sua conta para ver e editar seu perfil."); return; }
@@ -1641,9 +1653,11 @@
       sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 5 }),
       sb.from("clube_fundadores").select("numero, clubes(id,nome)").eq("usuario", u.id).order("criado_em")
     ]);
-    const seloFundador = fund && !fund.error && fund.data ? fund.data.filter((x) => x.clubes).map((x) => `<a class="selo-fundador" href="${linkClube(x.clubes.id)}" title="Um dos 100 primeiros membros do clube ${esc(x.clubes.nome)}">${ICONE.estrela}<span>Fundador · ${esc(x.clubes.nome)} nº ${x.numero}</span></a>`).join("") : "";
+    const fundados = fund && !fund.error && fund.data ? fund.data.filter((x) => x.clubes) : [];
     const posDestaque = dest && !dest.error && dest.data ? dest.data.findIndex((m) => m.id === u.id) : -1;
     const seloDestaque = posDestaque >= 0 ? `<a class="selo-destaque" href="comunidade/?v=destaques">${ICONE.estrela}<span>Membro destaque · ${posDestaque + 1}º do mês</span></a>` : "";
+    const seloFundador = fundados.length ? `<a class="selo-fundador-ouro" href="${linkClube(fundados[0].clubes.id)}" title="Um dos 100 primeiros membros de ${esc(fundados.map((x) => x.clubes.nome).join(", "))}">${MEDALHA}<span>Membro fundador</span></a>` : "";
+    const numsFundador = fundados.map((x) => `<a class="selo-fundador" href="${linkClube(x.clubes.id)}" title="Fundador nº ${x.numero} do clube ${esc(x.clubes.nome)}">${PATA}<span>${esc(x.clubes.nome)} nº ${x.numero}</span></a>`).join("");
     const sigo = est.seguindo.has(u.id);
     const org = orgR && !orgR.error ? orgR.data : null;
     let pedidosNovos = 0;
@@ -1654,31 +1668,92 @@
     const seloOrg = org && org.tipo !== "pessoa" ? `<a class="selo-ong" href="adocao.html" title="${esc(org.nome)}: verificada pela equipe do Abanô">${ICONE.verificado}<span>${org.tipo === "ong" ? "ONG verificada" : "Protetor verificado"}</span></a>` : "";
     const botoesEu = `<div class="perfil-botoes">${org ? `<a class="btn" href="ong.html#pedidos">Pedidos de adoção${pedidosNovos ? ` <b class="menu-num">${pedidosNovos > 99 ? "99+" : pedidosNovos}</b>` : ""}</a>` : ""}<a class="btn btn-sec" href="conta.html">Editar perfil</a></div>`;
     const local = [u.cidade, u.estado].filter(Boolean).join(" / ");
+    const listaPets = pets.data || [], listaClubes = (clubes.data || []).filter((x) => x.clubes);
+    const doadorFamilia = listaPets.some((p) => p.doador_sangue) ? (listaPets.some((p) => p.doador_sangue === "doador") ? "Família doadora de sangue" : "Família que quer doar sangue") : "";
+    const desde = u.criado_em ? new Date(u.criado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", month: "long", year: "numeric" }) : "";
+    const primeiro = esc(u.nome.split(" ")[0]);
+
+    // Conquistas: só o que a pessoa já ganhou de verdade
+    const conquistas = [
+      ...fundados.map((x) => ({ ico: MEDALHA, cls: "ouro", t: "Membro fundador · " + x.clubes.nome, d: `Um dos 100 primeiros do clube. Número ${x.numero}.`, href: linkClube(x.clubes.id) })),
+      posDestaque >= 0 ? { ico: ICONE.estrela, cls: "destaque", t: "Membro destaque", d: `${posDestaque + 1}º do mês na Comunidade.`, href: "comunidade/?v=destaques" } : null,
+      doadorFamilia ? { ico: GOTA, cls: "sangue", t: doadorFamilia, d: "Ajuda a salvar a vida de outros pets.", href: "doador-de-sangue.html" } : null,
+      org && org.tipo !== "pessoa" ? { ico: ICONE.verificado, cls: "ong", t: org.tipo === "ong" ? "ONG verificada" : "Protetor verificado", d: "Verificado pela equipe do Abanô.", href: "adocao.html" } : null
+    ].filter(Boolean);
+
+    const ABAS_PERFIL = [["pets", "Pets", PATA], ["publicacoes", "Publicações", ICO_FOTOS], ["clubes", "Clubes", ICO_GRUPO], ["conquistas", "Conquistas", ICO_TROFEU], ["sobre", "Sobre", ICO_INFO]];
+    const inicial = ABAS_PERFIL.some(([v]) => "#" + v === location.hash) ? location.hash.slice(1) : "pets";
+
     centro.innerHTML = `
       ${voltar("comunidade/")}
-      <section class="perfil-capa">
-        ${avatar(u, "grande")}
-        <div class="perfil-info">
-          <h1>${esc(u.nome)}</h1>
-          <p class="perfil-user">@${esc(u.usuario)}${local ? " · " + esc(local) : ""}</p>
-          ${seloOrg}${seloDestaque}${seloFundador}
-          ${u.instagram ? `<p class="perfil-insta">${linkInsta(u.instagram)}</p>` : ""}
-          ${u.bio ? `<p class="perfil-bio">${esc(u.bio)}</p>` : ""}
-          ${(pets.data || []).some((p) => p.doador_sangue) ? `<a class="perfil-doador" href="doador-de-sangue.html">${GOTA}<span>${(pets.data || []).some((p) => p.doador_sangue === "doador") ? "Família doadora de sangue" : "Família que quer doar sangue"}</span></a>` : ""}
-          <p class="perfil-num"><b id="num-seguidores">${num(seg1.count)}</b> ${seg1.count === 1 ? "seguidor" : "seguidores"} · <b>${num(seg2.count)}</b> seguindo</p>
+      <section class="perfil-capa perfil-v2">
+        <div class="perfil-banner" aria-hidden="true">${ARTE_CAPA}</div>
+        <div class="perfil-corpo">
+          <div class="perfil-foto">${avatar(u, "grande")}<span class="perfil-pata" aria-hidden="true">${PATA}</span></div>
+          <div class="perfil-info">
+            <h1>${esc(u.nome)}</h1>
+            <p class="perfil-user">@${esc(u.usuario)}${local ? ` · <span class="perfil-local">${ICO_LOCAL}${esc(local)}</span>` : ""}</p>
+            ${seloFundador || seloDestaque || seloOrg ? `<div class="perfil-selos">${seloFundador}${seloDestaque}${seloOrg}</div>` : ""}
+            ${numsFundador ? `<div class="perfil-selos">${numsFundador}</div>` : ""}
+            ${u.instagram ? `<p class="perfil-insta">${linkInsta(u.instagram)}</p>` : ""}
+            ${u.bio ? `<p class="perfil-bio">${esc(u.bio)}</p>` : ""}
+            ${doadorFamilia ? `<a class="perfil-doador" href="doador-de-sangue.html">${GOTA}<span>${doadorFamilia}</span></a>` : ""}
+            <p class="perfil-num">${ICO_PESSOAS}<span><b id="num-seguidores">${num(seg1.count)}</b> ${seg1.count === 1 ? "seguidor" : "seguidores"} · <b>${num(seg2.count)}</b> seguindo</span></p>
+          </div>
+          ${ehEu ? botoesEu : `<div class="perfil-botoes">${est.bloqueados.has(u.id) ? "" : `<button type="button" class="btn${sigo ? " btn-sec" : ""}" data-acao="seguir" data-id="${esc(u.id)}" aria-pressed="${sigo}">${sigo ? "Seguindo" : "Seguir"}</button><button type="button" class="btn btn-sec btn-msg" data-acao="mensagem" data-id="${esc(u.id)}" data-usuario="${esc(u.usuario)}">${ICONE.mensagem}<span>Mensagem</span></button>`}<button type="button" class="post-mais" data-acao="opcoes-perfil" data-id="${esc(u.id)}" data-usuario="${esc(u.usuario)}" aria-label="Mais opções: denunciar ou bloquear">${ICONE.mais}</button></div>`}
         </div>
-        ${ehEu ? botoesEu : `<div class="perfil-botoes">${est.bloqueados.has(u.id) ? "" : `<button type="button" class="btn${sigo ? " btn-sec" : ""}" data-acao="seguir" data-id="${esc(u.id)}" aria-pressed="${sigo}">${sigo ? "Seguindo" : "Seguir"}</button><button type="button" class="btn btn-sec btn-msg" data-acao="mensagem" data-id="${esc(u.id)}" data-usuario="${esc(u.usuario)}">${ICONE.mensagem}<span>Mensagem</span></button>`}<button type="button" class="post-mais" data-acao="opcoes-perfil" data-id="${esc(u.id)}" data-usuario="${esc(u.usuario)}" aria-label="Mais opções: denunciar ou bloquear">${ICONE.mais}</button></div>`}
       </section>
       ${!ehEu && est.bloqueados.has(u.id) ? `<p class="convite-clube">Você bloqueou este perfil: as publicações e comentários dessa pessoa não aparecem para você. <button type="button" class="link-botao" data-acao="desbloquear" data-id="${esc(u.id)}">Desbloquear</button></p>` : ""}
-      <section class="perfil-bloco">
-        <h2 class="perfil-bloco-cab">Pets${ehEu && (pets.data || []).length ? '<a class="btn btn-sec btn-peq" href="card-pet.html">Criar card para compartilhar</a>' : ""}</h2>
-        ${(pets.data || []).length ? `<ul class="grade-pets">${pets.data.map((p) => `<li class="pet${p.doador_sangue === "doador" ? " pet-doador" : ""}">${avatar(p, "pet-av")}<b>${esc(p.nome)}</b><small>${esc([ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · "))}</small>${seloDoador(p)}${p.personalidade ? `<span class="pet-tag">${esc(p.personalidade)}</span>` : ""}${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}</li>`).join("")}</ul>`
+      <nav class="perfil-abas" role="tablist" aria-label="Seções do perfil">
+        ${ABAS_PERFIL.map(([v, t, ico]) => `<button type="button" role="tab" class="aba-${v}" data-aba="${v}" aria-selected="${v === inicial}" aria-controls="painel-${v}">${ico}<span>${t}</span></button>`).join("")}
+      </nav>
+      <section class="perfil-bloco perfil-painel" id="painel-pets" role="tabpanel"${inicial === "pets" ? "" : " hidden"}>
+        <h2 class="perfil-bloco-cab">${ehEu ? "Meus pets" : "Pets"}${ehEu ? `<span class="perfil-cab-botoes">${listaPets.length ? '<a class="btn btn-sec btn-peq" href="card-pet.html">Criar card para compartilhar</a>' : ""}<a class="btn btn-sec btn-peq" href="conta.html#pets">+ Adicionar pet</a></span>` : ""}</h2>
+        ${listaPets.length ? `<ul class="grade-pets">${listaPets.map((p) => `<li class="pet${p.doador_sangue === "doador" ? " pet-doador" : ""}">${avatar(p, "pet-av")}<b>${esc(p.nome)}</b><small>${esc([ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · "))}</small>${seloDoador(p)}${p.personalidade ? `<span class="pet-tag">${esc(p.personalidade)}</span>` : ""}${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}</li>`).join("")}</ul>`
           : `<p class="sub">${ehEu ? 'Você ainda não cadastrou pets. <a href="conta.html#pets">Adicionar pet</a>' : "Nenhum pet cadastrado ainda."}</p>`}
       </section>
-      ${(clubes.data || []).length ? `<section class="perfil-bloco"><h2>Clubes</h2><p class="chips-clubes">${clubes.data.filter((x) => x.clubes).map((x) => `<a href="${linkClube(x.clubes.id)}">${esc(x.clubes.nome)}</a>`).join("")}</p></section>` : ""}
-      <section class="perfil-bloco" id="publicacoes"><h2>Publicações</h2><div id="feed"></div></section>`;
-    lista(document.getElementById("feed"), { tipo: "autor", autor: u.id }, vazio(ehEu ? "Você ainda não publicou" : "Nenhuma publicação ainda", ehEu ? "Volte ao feed e compartilhe algo com a comunidade." : "Quando " + esc(u.nome.split(" ")[0]) + " publicar, aparece aqui."));
-    if (location.hash === "#publicacoes") setTimeout(() => document.getElementById("publicacoes").scrollIntoView(), 50);
+      <section class="perfil-bloco perfil-painel" id="painel-publicacoes" role="tabpanel"${inicial === "publicacoes" ? "" : " hidden"}><h2>Publicações</h2><div id="feed"></div></section>
+      <section class="perfil-bloco perfil-painel" id="painel-clubes" role="tabpanel"${inicial === "clubes" ? "" : " hidden"}>
+        <h2>Clubes</h2>
+        ${listaClubes.length ? `<p class="chips-clubes">${listaClubes.map((x) => { const f = fundados.find((y) => y.clubes.id === x.clubes.id); return `<a href="${linkClube(x.clubes.id)}">${esc(x.clubes.nome)}${f ? `<small>fundador nº ${f.numero}</small>` : ""}</a>`; }).join("")}</p>`
+          : `<p class="sub">${ehEu ? 'Você ainda não participa de clubes. <a href="comunidade/?v=clubes">Explorar clubes</a>' : primeiro + " ainda não participa de clubes."}</p>`}
+      </section>
+      <section class="perfil-bloco perfil-painel" id="painel-conquistas" role="tabpanel"${inicial === "conquistas" ? "" : " hidden"}>
+        <h2>Conquistas</h2>
+        ${conquistas.length ? `<ul class="grade-conquistas">${conquistas.map((c) => `<li><a class="conquista c-${c.cls}" href="${c.href}"><span class="conquista-ico">${c.ico}</span><span><b>${esc(c.t)}</b><small>${esc(c.d)}</small></span></a></li>`).join("")}</ul>`
+          : `<p class="sub">${ehEu ? "Você ainda não tem conquistas." : primeiro + " ainda não tem conquistas."}</p>`}
+        <p class="conquistas-nota">Novas conquistas chegam em breve.</p>
+      </section>
+      <section class="perfil-bloco perfil-painel" id="painel-sobre" role="tabpanel"${inicial === "sobre" ? "" : " hidden"}>
+        <h2>Sobre</h2>
+        <dl class="perfil-sobre">
+          ${u.bio ? `<div><dt>Bio</dt><dd class="perfil-bio">${esc(u.bio)}</dd></div>` : ""}
+          ${local ? `<div><dt>Cidade</dt><dd>${esc(local)}</dd></div>` : ""}
+          ${u.instagram ? `<div><dt>Instagram</dt><dd>${linkInsta(u.instagram)}</dd></div>` : ""}
+          ${desde ? `<div><dt>Na Comunidade desde</dt><dd>${esc(desde)}</dd></div>` : ""}
+          <div><dt>Pets</dt><dd>${listaPets.length ? esc(listaPets.map((p) => p.nome).join(", ")) : "Nenhum cadastrado"}</dd></div>
+          <div><dt>Clubes</dt><dd>${listaClubes.length ? esc(listaClubes.map((x) => x.clubes.nome).join(", ")) : "Nenhum ainda"}</dd></div>
+        </dl>
+        ${ehEu && (!u.bio || !local) ? `<p class="sub"><a href="conta.html">Complete seu perfil</a> com bio e cidade para outros tutores te encontrarem.</p>` : ""}
+      </section>`;
+    let feedCarregado = false;
+    const abrirAba = (v, rolar) => {
+      centro.querySelectorAll(".perfil-abas [data-aba]").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === v));
+      const barra = centro.querySelector(".perfil-abas"), ativa = barra.querySelector(`[data-aba="${v}"]`);
+      if (ativa) barra.scrollLeft = ativa.offsetLeft - (barra.clientWidth - ativa.offsetWidth) / 2;
+      centro.querySelectorAll(".perfil-painel").forEach((p) => { p.hidden = p.id !== "painel-" + v; });
+      if (v === "publicacoes" && !feedCarregado) {
+        feedCarregado = true;
+        lista(document.getElementById("feed"), { tipo: "autor", autor: u.id }, vazio(ehEu ? "Você ainda não publicou" : "Nenhuma publicação ainda", ehEu ? "Volte ao feed e compartilhe algo com a comunidade." : "Quando " + primeiro + " publicar, aparece aqui."));
+      }
+      if (rolar) centro.querySelector(".perfil-abas").scrollIntoView({ block: "start", behavior: "smooth" });
+    };
+    centro.querySelector(".perfil-abas").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-aba]"); if (!b) return;
+      abrirAba(b.dataset.aba, false);
+      history.replaceState(history.state, "", location.pathname + location.search + (b.dataset.aba === "pets" ? "" : "#" + b.dataset.aba));
+    });
+    abrirAba(inicial, inicial !== "pets");
   }
 
   // Selo de doador de sangue no cartão do pet (incentiva a comunidade a doar)
