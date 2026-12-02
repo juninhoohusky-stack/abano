@@ -8,6 +8,13 @@
   const centro = document.getElementById("com-centro");
   if (!C || !centro) return;
   const sb = C.sb;
+  // O perfil oficial do Abanô é neutro: nunca entra no ranking nem no mural de destaques.
+  const PERFIS_OFICIAIS = new Set(["abano"]);
+  const destaquesSemOficial = async (clube, limite) => {
+    const r = await sb.rpc("membros_destaque", { p_dias: 30, p_clube: clube, p_limite: limite + PERFIS_OFICIAIS.size });
+    if (r.error || !r.data) return r;
+    return { ...r, data: r.data.filter((m) => !PERFIS_OFICIAIS.has(m.usuario)).slice(0, limite) };
+  };
   const q = new URLSearchParams(location.search);
   const POR_PAGINA = 15;
   const SEL = "*, perfil:perfis!posts_autor_fkey(id,usuario,nome,foto_url), clube_info:clubes!posts_clube_fkey(id,nome)";
@@ -1654,7 +1661,7 @@
       sb.from("seguidores").select("seguidor", { count: "exact", head: true }).eq("seguido", u.id),
       sb.from("seguidores").select("seguido", { count: "exact", head: true }).eq("seguidor", u.id),
       sb.from("organizacoes").select("id,nome,tipo,status").eq("dono", u.id).eq("status", "aprovada").maybeSingle(),
-      sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 5 }),
+      destaquesSemOficial(null, 5),
       sb.from("clube_fundadores").select("numero, clubes(id,nome)").eq("usuario", u.id).order("criado_em")
     ]);
     // Selo só dos clubes em que a pessoa está hoje (o número fica guardado se ela voltar)
@@ -2085,7 +2092,7 @@
     centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo destaque-topo"><span class="destaque-ico" aria-hidden="true">${ICONE.estrela}</span><h1>Membros destaque</h1><p>Os tutores que mais participaram da Comunidade nos últimos 30 dias: publicando, respondendo, comentando e ajudando outros tutores.</p></header>
       <ol class="mural-destaques" id="mural"><li class="carregando">Carregando…</li></ol>
       <section class="caixa-destaque"><h2>Como virar destaque</h2>${COMO_DESTAQUE}</section>`;
-    const r = await sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 5 });
+    const r = await destaquesSemOficial(null, 5);
     const ol = document.getElementById("mural");
     if (r.error) { ol.outerHTML = vazio("Mural quase pronto", /membros_destaque/.test(r.error.message || "") ? "Falta ativar os destaques no banco de dados do Abanô." : erroMsg(r.error)); return; }
     const lista = (r.data || []).filter((m) => !est.bloqueados.has(m.id));
@@ -2096,7 +2103,7 @@
   async function destaqueNoClube(c) {
     const caixa = document.getElementById("clube-destaque");
     if (!caixa) return;
-    const r = await sb.rpc("membros_destaque", { p_dias: 30, p_clube: c.id, p_limite: 3 });
+    const r = await destaquesSemOficial(c.id, 3);
     const top = (!r.error && r.data) ? r.data : [];
     caixa.innerHTML = `<div class="caixa-destaque compacta">
       <h2>${ICONE.estrela}Torne-se um membro destaque</h2>
@@ -2201,7 +2208,7 @@
   async function destaquesLado() {
     const lado = document.querySelector(".com-lado");
     if (!lado || document.getElementById("lado-destaques")) return;
-    const r = await sb.rpc("membros_destaque", { p_dias: 30, p_clube: null, p_limite: 3 });
+    const r = await destaquesSemOficial(null, 3);
     if (r.error || !r.data || !r.data.length) return;
     const caixa = document.createElement("section");
     caixa.className = "lado-caixa lado-destaques"; caixa.id = "lado-destaques";

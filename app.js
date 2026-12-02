@@ -217,6 +217,58 @@
     sincronizar();
     if (document.querySelector("main.com")) setTimeout(modoApp ? convidarAoAbrir : desenharConvite, modoApp ? 1800 : 6000);
   }
+
+  // ---------- Arrastar para baixo para atualizar (só no aplicativo instalado, que não tem o botão do navegador) ----------
+  function iniciarPuxar() {
+    if (!modoApp || !("ontouchstart" in window)) return;
+    var LIMITE = 72, y0 = null, x0 = 0, dist = 0, ind = null, girando = false;
+    var est = document.createElement("style");
+    est.textContent = ".puxar-atualizar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3000;width:42px;height:42px;margin-left:-21px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#D10F5E;box-shadow:0 4px 16px rgba(80,0,40,.22);pointer-events:none;opacity:0;transform:translateY(-60px)}"
+      + ".puxar-atualizar svg{width:22px;height:22px}.puxar-atualizar.pronto{background:#D10F5E;color:#fff}"
+      + ".puxar-atualizar.solto{transition:transform .2s ease-out,opacity .2s ease-out}.puxar-atualizar.girando svg{animation:puxar-gira .8s linear infinite}"
+      + "@keyframes puxar-gira{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.puxar-atualizar.girando svg{animation:none}}"
+      + "html{overscroll-behavior-y:contain}";
+    document.head.appendChild(est);
+    function rolando(el) {
+      for (; el && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) return true;
+      return false;
+    }
+    function mostrar(px, rot) {
+      if (!ind) {
+        ind = document.createElement("div"); ind.className = "puxar-atualizar"; ind.setAttribute("aria-hidden", "true");
+        ind.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+        document.body.appendChild(ind);
+      }
+      ind.classList.remove("solto");
+      ind.style.opacity = Math.min(px / LIMITE, 1);
+      ind.style.transform = "translateY(" + (px - 50) + "px) rotate(" + rot + "deg)";
+      ind.classList.toggle("pronto", px >= LIMITE);
+    }
+    addEventListener("touchstart", function (e) {
+      y0 = null; dist = 0;
+      if (girando || e.touches.length !== 1 || scrollY > 0 || document.querySelector("dialog[open]") || rolando(e.target)) return;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
+    }, { passive: true });
+    addEventListener("touchmove", function (e) {
+      if (y0 == null) return;
+      var dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+      if (dy <= 0 || dx > dy) { if (dist === 0) y0 = null; return; }
+      dist = Math.min(dy * 0.5, LIMITE + 30);
+      mostrar(dist, dist * 4);
+    }, { passive: true });
+    addEventListener("touchend", function () {
+      if (y0 == null || !ind) { y0 = null; return; }
+      y0 = null;
+      ind.classList.add("solto");
+      if (dist >= LIMITE) {
+        girando = true; ind.classList.add("girando");
+        ind.style.transform = "translateY(" + (LIMITE - 50) + "px)";
+        setTimeout(function () { location.reload(); }, 250);
+      } else { ind.style.opacity = 0; ind.style.transform = "translateY(-60px)"; }
+      dist = 0;
+    }, { passive: true });
+  }
+
   window.abanoApp = { painel: painel, convidarAvisos: convidarAvisos, desligar: desligar, ios: ios, dentroDeApp: dentroDeApp };
-  if (document.readyState === "complete") iniciar(); else addEventListener("DOMContentLoaded", iniciar);
+  if (document.readyState === "complete") { iniciar(); iniciarPuxar(); } else addEventListener("DOMContentLoaded", function () { iniciar(); iniciarPuxar(); });
 })();
