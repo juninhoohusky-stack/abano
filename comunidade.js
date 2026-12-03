@@ -1107,6 +1107,35 @@
     return { abrir };
   })();
   document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-foto-c]");
+    if (!a || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    galeria.abrir([a.dataset.fotoC], 0, a.dataset.nome);
+  });
+  // Foto na resposta de um comentário: escolher, ver a prévia e tirar
+  function tirarFotoResposta(f) {
+    const pv = f.querySelector(".previa-foto-c"); if (!pv) return;
+    const img = pv.querySelector("img");
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.removeAttribute("src"); pv.hidden = true; f._foto = null;
+    const inp = f.querySelector(".btn-foto-c input"); if (inp) inp.value = "";
+  }
+  document.addEventListener("change", (e) => {
+    const inp = e.target.closest(".btn-foto-c input"); if (!inp) return;
+    const f = inp.closest(".form-resposta"), arq = inp.files && inp.files[0];
+    if (!f || !arq) return;
+    if (!/^image\//.test(arq.type) && !/\.heic$/i.test(arq.name)) { toast("Escolha uma foto (JPG, PNG, WEBP ou HEIC)."); inp.value = ""; return; }
+    tirarFotoResposta(f);
+    f._foto = arq;
+    const pv = f.querySelector(".previa-foto-c");
+    pv.querySelector("img").src = URL.createObjectURL(arq); pv.hidden = false;
+    f.querySelector("textarea").focus();
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".tirar-foto-c"); if (!b) return;
+    tirarFotoResposta(b.closest(".form-resposta"));
+  });
+  document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-galeria]");
     if (!a || e.metaKey || e.ctrlKey) return;
     const p = est.posts.get(a.dataset.galeria);
@@ -1377,10 +1406,12 @@
     const posso = est.eu && (c.autor === est.eu.id || p.autor === est.eu.id);
     const meu = est.eu && c.autor === est.eu.id;
     const curti = comCurtidos.has(c.id), n = c.total_curtidas || 0;
-    return `<li class="comentario${resposta ? " resposta" : ""}" data-comentario="${esc(c.id)}" data-autor="${esc(c.autor)}" data-usuario="${esc(a.usuario)}">
+    const foto = c.foto && String(c.foto).indexOf(PASTA_FOTOS) === 0 ? c.foto : null;
+    return `<li class="comentario${resposta ? " resposta" : ""}" data-comentario="${esc(c.id)}" data-autor="${esc(c.autor)}" data-usuario="${esc(a.usuario)}"${foto ? ` data-foto="${esc(foto)}"` : ""}>
       <a href="${linkPerfil(a.usuario)}" class="c-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a>
       <div class="c-corpo">
-        <div class="c-balao"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><p class="c-txt">${textoComMencao(c.texto)}</p>
+        <div class="c-balao"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><p class="c-txt"${c.texto ? "" : " hidden"}>${textoComMencao(c.texto)}</p>
+          ${foto ? `<a class="c-foto" href="${esc(foto)}" data-foto-c="${esc(foto)}" data-nome="${esc(a.nome || "")}" aria-label="Ver a foto do comentário em tela cheia"><img src="${esc(foto)}" alt="Foto enviada por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"></a>` : ""}
           ${n ? `<span class="c-curtidas" aria-label="${plural(n, "curtida", "curtidas")}">${CORACAO}${num(n)}</span>` : ""}</div>
         <p class="c-meta"><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}
           <button type="button" class="c-curtir${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
@@ -1434,6 +1465,7 @@
     const r2 = await sb.from("comentarios").delete().eq("id", alvo.dataset.c);
     if (r2.error) { toast(erroMsg(r2.error)); return; }
     const li = alvo.closest(".comentario");
+    [li].concat([...li.querySelectorAll(".c-respostas .comentario")]).forEach((x) => { if (x.dataset.foto) C.apagarFoto(x.dataset.foto); });
     const apagados = [li.dataset.comentario].concat([...li.querySelectorAll(".c-respostas .comentario")].map((x) => x.dataset.comentario));
     p.total_comentarios = Math.max(0, (p.total_comentarios || 0) - apagados.length);
     if (est.previas.has(p.id)) est.previas.set(p.id, est.previas.get(p.id).filter((c) => !apagados.includes(c.id)));
@@ -1519,7 +1551,7 @@
     if (!lista) return;
     let f = lista.parentElement.querySelector(":scope > .form-resposta");
     if (!f) {
-      lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><textarea id="resp-${esc(pai)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="Escreva uma resposta…"></textarea>${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button></form>`);
+      lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><textarea id="resp-${esc(pai)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="Escreva uma resposta…"></textarea><label class="btn-foto-c" title="Responder com foto"><span class="sr">Adicionar foto à resposta</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_TIPO.foto}</svg><input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden></label>${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button><div class="previa-foto-c" hidden><span><img alt="Foto escolhida para a resposta"><button type="button" class="tirar-foto-c" aria-label="Tirar a foto">×</button></span></div></form>`);
       f = lista.parentElement.querySelector(":scope > .form-resposta");
     }
     const campo = f.querySelector("textarea");
@@ -1531,13 +1563,26 @@
   }
   async function enviarResposta(f, p) {
     const campo = f.querySelector("textarea"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
-    if (!texto) { campo.focus(); return; }
+    const arquivo = f._foto || null;
+    if (!texto && !arquivo) { campo.focus(); return; }
     if (pareceVenda(texto)) { toast("Venda de animais não é permitida na Comunidade Abanô."); return; }
     botao.disabled = true;
-    const r = await sb.from("comentarios").insert({ post: p.id, autor: est.eu.id, texto: texto, resposta_a: f.dataset.pai }).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
+    let foto = null;
+    if (arquivo) {
+      try { toast("Enviando a foto…"); foto = await C.enviarFoto(est.eu.id, "comentario", arquivo); }
+      catch (err) { botao.disabled = false; toast(err.message || "Não deu para enviar a foto. Tente de novo."); return; }
+    }
+    const dados = { post: p.id, autor: est.eu.id, texto: texto, resposta_a: f.dataset.pai };
+    if (foto) dados.foto = foto;
+    const r = await sb.from("comentarios").insert(dados).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
     botao.disabled = false;
-    if (r.error) { toast(/resposta_a/.test(r.error.message || "") ? "Responder comentários fica disponível em instantes." : erroMsg(r.error)); return; }
-    campo.value = "";
+    if (r.error) {
+      if (foto) C.apagarFoto(foto);
+      const msg = r.error.message || "";
+      toast(/resposta_a/.test(msg) ? "Responder comentários fica disponível em instantes." : foto && /foto|texto/.test(msg) ? "Responder com foto fica disponível em instantes." : erroMsg(r.error));
+      return;
+    }
+    campo.value = ""; tirarFotoResposta(f);
     const lista = f.closest("[data-lista-c]").querySelector(`[data-respostas="${r.data.resposta_a || f.dataset.pai}"]`);
     lista.insertAdjacentHTML("beforeend", itemComentario(r.data, p, true));
     lista.lastElementChild.scrollIntoView({ block: "nearest" });
