@@ -167,7 +167,7 @@
 
   // ignorar: o filtro que não entra na conta (para mostrar quantos produtos cada opção daria)
   function filtradas(ignorar) {
-    var termos = semAcento(estado.busca).split(/\s+/).filter(Boolean), f = faixa(estado.preco);
+    var termos = semAcento(estado.busca).split(/[^a-z0-9]+/).filter(Boolean), f = faixa(estado.preco);
     var nivel = { area: 0, cat: 1, sub: 2 }[ignorar], animal = ignorar === "animal";
     return todas.filter(function (o) {
       if (!animal && !(nivel <= 0) && estado.area && o.area !== estado.area) return false;
@@ -181,7 +181,13 @@
       if (ignorar !== "fav" && estado.fav && !ehFav(o)) return false;
       if (termos.length) {
         var t = semAcento(o.titulo + " " + o.nomeCat + " " + o.cats.map(function (c) { return CAT[c].nome; }).join(" ") + " " + (o.sub ? SUBS[o.sub] : "") + " " + AREAS[o.area].nome);
-        if (!termos.every(function (p) { return t.indexOf(p) >= 0; })) return false;
+        // compara pelo começo de cada palavra: "ração" não pode achar "furação"
+        var palavras = t.split(/[^a-z0-9]+/);
+        if (!termos.every(function (p) {
+          var alts = [p];
+          if (/ao$/.test(p)) alts.push(p.slice(0, -2) + "oes", p.slice(0, -2) + "aes");
+          return palavras.some(function (w) { return alts.some(function (a) { return w.indexOf(a) === 0; }); });
+        })) return false;
       }
       return true;
     });
