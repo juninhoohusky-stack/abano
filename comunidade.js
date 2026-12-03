@@ -315,11 +315,14 @@
   function termoMarca(ta) {
     if (ta.selectionStart !== ta.selectionEnd) return null;
     const ate = ta.value.slice(0, ta.selectionStart);
-    const m = /(^|[\s(])@([a-zA-Z0-9_]{1,30})$/.exec(ate);
-    return m ? { ini: ate.length - m[2].length - 1, termo: m[2].toLowerCase() } : null;
+    const m = /(^|[\s(])([@#])([0-9A-Za-zÀ-ÿ_-]{0,30})$/.exec(ate);
+    if (!m || (m[2] === "@" && !/^[a-zA-Z0-9_]{1,30}$/.test(m[3]))) return null;
+    return { ini: ate.length - m[3].length - 1, termo: m[3].toLowerCase(), tipo: m[2] };
   }
   function desenharMarca() {
-    painelMarca.innerHTML = marcaOpcoes.map((p, i) => `<li role="option" id="marca-${i}" data-marca="${esc(p.usuario)}" aria-selected="${i === marcaSel}">${avatar(p)}<span><b>${esc(p.nome || p.usuario)}</b><small>@${esc(p.usuario)}${p.foraClube ? " · ainda não está no clube" : ""}</small></span></li>`).join("");
+    painelMarca.innerHTML = marcaOpcoes.map((p, i) => p.clube
+      ? `<li role="option" id="marca-${i}" data-marca="${esc(p.usuario)}" aria-selected="${i === marcaSel}"><span class="marca-clube" aria-hidden="true">#</span><span><b>${esc(p.nome)}</b><small>#${esc(p.usuario)} · clube</small></span></li>`
+      : `<li role="option" id="marca-${i}" data-marca="${esc(p.usuario)}" aria-selected="${i === marcaSel}">${avatar(p)}<span><b>${esc(p.nome || p.usuario)}</b><small>@${esc(p.usuario)}${p.foraClube ? " · ainda não está no clube" : ""}</small></span></li>`).join("");
     campoMarca.setAttribute("aria-activedescendant", "marca-" + marcaSel);
   }
   function mostrarMarca(ta, lista) {
@@ -365,7 +368,8 @@
   function escolherMarca(usuario, campo, ini) {
     const ta = campoMarca || campo; if (!ta) return;
     if (ini != null) marcaIni = ini;
-    const fim = ta.selectionStart, ins = "@" + usuario + " ";
+    const op = marcaOpcoes.find((p) => p.usuario === usuario);
+    const fim = ta.selectionStart, ins = (op && op.clube ? "#" : "@") + usuario + " ";
     if (ta.maxLength > 0 && ta.value.length - (fim - marcaIni) + ins.length > ta.maxLength) { fecharMarca(); return; }
     ta.setRangeText(ins, marcaIni, fim, "end");
     fecharMarca(); ta.focus();
@@ -379,6 +383,16 @@
     if (!t) { if (campoMarca === ta || (painelMarca && !painelMarca.hidden)) fecharMarca(); return; }
     clearTimeout(marcaTimer);
     const seq = ++marcaSeq;
+    if (t.tipo === "#") {
+      // Clubes: a lista já está carregada, então aparece na hora
+      const k = chaveTag(t.termo);
+      const lista = Object.keys(nomesClubes)
+        .filter((id) => !k || chaveTag(id).indexOf(k) >= 0 || chaveTag(nomesClubes[id]).indexOf(k) >= 0)
+        .slice(0, 6).map((id) => ({ usuario: id, nome: nomesClubes[id], clube: true }));
+      if (!lista.length) { fecharMarca(); return; }
+      marcaIni = t.ini; mostrarMarca(ta, lista); return;
+    }
+    if (!t.termo) { fecharMarca(); return; }
     marcaTimer = setTimeout(async () => {
       const r = await sb.from("perfis").select("id,usuario,nome,foto_url").or(`usuario.ilike.${t.termo}*,nome.ilike.*${t.termo}*`).order("usuario").limit(8);
       if (seq !== marcaSeq || document.activeElement !== ta) return;
@@ -420,7 +434,18 @@
   }
 
   // "@usuario" em qualquer parte do texto vira link para o perfil
-  const comMencoes = (h) => h.replace(/(^|[\s(>,.!?])@([a-z0-9_]{3,30})\b/g, (m, antes, u) => `${antes}<a class="c-mencao" href="${linkPerfil(u)}">@${u}</a>`);
+  // "#huskies" (ou "#Huskies", "#husky", "#goldenretrievers"...) vira link para o clube
+  const chaveTag = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+  function clubeDaTag(tag) {
+    const k = chaveTag(tag); if (k.length < 2) return null;
+    const alts = [k, k + "s", k.replace(/y$/, "ies")];
+    return Object.keys(nomesClubes).find((id) => [chaveTag(id), chaveTag(nomesClubes[id])].some((c) => alts.indexOf(c) >= 0)) || null;
+  }
+  const comClubes = (h) => h.replace(/(^|[\s(>,.!?])#([0-9A-Za-zÀ-ÿ_-]{2,40})/g, (m, antes, tag) => {
+    const id = clubeDaTag(tag);
+    return id ? `${antes}<a class="c-mencao c-tag-clube" href="${linkClube(id)}">#${tag}</a>` : m;
+  });
+  const comMencoes = (h) => comClubes(h.replace(/(^|[\s(>,.!?])@([a-z0-9_]{3,30})\b/g, (m, antes, u) => `${antes}<a class="c-mencao" href="${linkPerfil(u)}">@${u}</a>`));
   const expandidos = new Set();
   function textoPost(p, completo) {
     if (!p.texto) return "";
