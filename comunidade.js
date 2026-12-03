@@ -610,7 +610,8 @@
     if (!est.eu || !est.eu.aceitou || !est.eu.estado) {
       return `<button type="button" class="compor-fake" data-acao="publicar">${avatar(null)}<span>Compartilhe uma foto, uma dúvida ou uma história do seu pet…</span></button>`;
     }
-    const clubes = [...est.clubes];
+    // Administradores publicam em qualquer clube, mesmo sem participar
+    const clubes = est.admin ? [...new Set([...est.clubes, ...Object.keys(nomesClubes)])] : [...est.clubes];
     return `<form class="compor" id="form-compor" novalidate>
       <div class="compor-linha"><a class="compor-eu" href="comunidade/?u=eu" aria-label="Meu perfil">${avatar(est.eu)}</a>
         <label class="sr" for="compor-texto">Sua publicação</label>
@@ -1275,7 +1276,7 @@
       return;
     }
     const p = r.data;
-    if (q.get("marcado") && p.clube && est.eu && !est.clubes.has(p.clube) && p.autor !== est.eu.id) { portaDoClube(p); return; }
+    if (q.get("marcado") && p.clube && est.eu && !est.admin && !est.clubes.has(p.clube) && p.autor !== est.eu.id) { portaDoClube(p); return; }
     await carregarMeusEstados([p]);
     const resumo = (p.texto || (p.tipo === "foto" ? "Foto" : "Vídeo") + " de " + p.perfil.nome).replace(/\s+/g, " ");
     definirMeta(resumo.slice(0, 60) + (resumo.length > 60 ? "…" : "") + " | Comunidade Abanô", resumo.slice(0, 155), linkPost(p.id));
@@ -1637,7 +1638,7 @@
       </section>
       <div id="clube-fixado"></div>
       <div id="clube-destaque"></div>
-      ${!logado ? "" : dentro ? caixaPublicar({ clube: c.id }) : `<p class="convite-clube">Participe do clube para publicar e perguntar aqui.</p>`}
+      ${!logado ? "" : dentro || est.admin ? caixaPublicar({ clube: c.id }) : `<p class="convite-clube">Participe do clube para publicar e perguntar aqui.</p>`}
       ${logado ? `<nav class="abas-feed" aria-label="Seções do clube">
         <a href="${linkClube(c.id)}"${aba === "posts" ? ' aria-current="page"' : ""}>Publicações</a>
         <a href="${linkClube(c.id)}&aba=perguntas"${aba === "perguntas" ? ' aria-current="page"' : ""}>Perguntas e respostas</a>
