@@ -33,8 +33,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
 <script src="conta.js?v=20261130" defer></script>
-<link rel="stylesheet" href="influencers.css?v=20261203b">
-<script src="influencers.js?v=20261203b" defer></script>
+<link rel="stylesheet" href="influencers.css?v=20261203d">
+<script src="influencers.js?v=20261203d" defer></script>
 <style>
 
 </style>
@@ -94,12 +94,15 @@
 </header>
 
 <main id="inf-app" class="inf">
-  <div class="wrap">
+  <div class="wrap inf-layout">
+    <aside class="inf-lateral" id="inf-lateral" aria-label="Meu menu"></aside>
+    <div class="inf-principal">
     <section class="inf-banner" id="inf-banner">
       <div class="inf-banner-txt">
         <h1>Pet Influencers</h1>
         <p>Conheça, siga e se conecte com criadores de conteúdo que fazem o universo pet ainda mais especial.</p>
         <a class="btn btn-grande" href="influencers.html?v=cadastro" data-ir="cadastro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.6-3.6 3.2-6 6.5-6 1.4 0 2.6.4 3.6 1.1"/><path d="M18 14v6M15 17h6"/></svg>Quero ser Pet Influencer<svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+        <p class="inf-banner-links"><a href="influencers.html?v=empresa" data-ir="empresa">Sou empresa do mercado pet</a><a href="influencers.html?v=parcerias" data-ir="parcerias">Minhas parcerias</a></p>
       </div>
       <div class="inf-banner-arte" aria-hidden="true">
         <svg class="inf-coracao" viewBox="0 0 48 44"><path d="M24 40S4 28 4 14A10 10 0 0 1 24 9a10 10 0 0 1 20 5c0 14-20 26-20 26z"/></svg>
@@ -115,6 +118,7 @@
     </nav>
 
     <div id="inf-tela" aria-live="polite"><p class="inf-carregando">Carregando…</p></div>
+    </div>
   </div>
 </main>
 

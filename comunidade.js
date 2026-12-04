@@ -1929,8 +1929,13 @@
     convite_clube: (n, g) => `convidou você para participar do clube <b>${esc(g.clube_nome || "da Comunidade")}</b>`,
     boas_vindas: () => "deu as boas-vindas a você na Comunidade 🐾 Toque para ver",
     mencao: (n, g) => g.comentario ? "marcou você em um comentário" : "marcou você em uma publicação",
-    adocao_concluida: (n, g) => `concluiu a adoção de <b>${esc(g.pet_nome || "seu novo pet")}</b> 🎉 Que tal compartilhar essa alegria com a Comunidade?`
+    adocao_concluida: (n, g) => `concluiu a adoção de <b>${esc(g.pet_nome || "seu novo pet")}</b> 🎉 Que tal compartilhar essa alegria com a Comunidade?`,
+    parceria_pedido: () => "tem interesse em uma parceria com você. Toque para ver e responder",
+    parceria_aceita: () => "aceitou sua solicitação de parceria. Toque para ver e começar a conversa",
+    parceria_recusada: () => "recusou sua solicitação de parceria",
+    parceria_confirmar: () => ": vocês fecharam uma parceria através da Abanô? Toque para responder"
   };
+  const PARCERIA = /^parceria_/;
   const ICONE_AVISO = {
     curtida: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
     curtida_comentario: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
@@ -1941,6 +1946,10 @@
     pedido_aceito: '<path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',
     convite_clube: '<circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a4.5 4.5 0 0 1 5 4.8"/>',
     adocao_concluida: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
+    parceria_pedido: '<path d="M4 12.5 8 8.5l3 2 3-2.5 6 4.5-5.5 5a1.6 1.6 0 0 1-2.3 0L4 12.5z"/><path d="M2.5 11 6 7.5M21.5 11 18 7.5"/>',
+    parceria_aceita: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    parceria_recusada: '<path d="M6 6l12 12M18 6 6 18"/>',
+    parceria_confirmar: '<path d="M4 12.5 8 8.5l3 2 3-2.5 6 4.5-5.5 5a1.6 1.6 0 0 1-2.3 0L4 12.5z"/>',
     mencao: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.5 7"/>',
     boas_vindas: '<circle cx="7.5" cy="9" r="1.8"/><circle cx="12" cy="6.8" r="1.8"/><circle cx="16.5" cy="9" r="1.8"/><path d="M12 12c-3 0-5.5 3.2-5.5 5.4 0 1.5 1.3 2.3 2.8 1.8l1.4-.5a4 4 0 0 1 2.6 0l1.4.5c1.5.5 2.8-.3 2.8-1.8C17.5 15.2 15 12 12 12z"/>'
   };
@@ -1960,8 +1969,10 @@
   function itemAviso(g) {
     const quem = g.pessoas[0], outros = g.pessoas.length - 1;
     const daOng = g.tipo === "pedido_aceito" || g.tipo === "adocao_concluida";
-    const nomes = `<b>${esc(daOng ? (g.org_nome || quem.de_nome) : quem.de_nome)}</b>${outros ? ` e mais ${outros === 1 ? "1 pessoa" : outros + " pessoas"}` : ""}`;
+    const ehParceria = PARCERIA.test(g.tipo);
+    const nomes = `<b>${esc(ehParceria ? (g.pet_nome || quem.de_nome) : daOng ? (g.org_nome || quem.de_nome) : quem.de_nome)}</b>${outros ? ` e mais ${outros === 1 ? "1 pessoa" : outros + " pessoas"}` : ""}`;
     const link = g.tipo === "seguidor" ? linkPerfil(quem.de_usuario)
+      : ehParceria ? "influencers.html?v=parcerias"
       : g.tipo === "convite_clube" ? linkClube(g.clube || "")
       : g.tipo === "pedido_adocao" ? "ong.html#pedidos"
       : g.tipo === "pedido_aceito" ? "adocao.html?v=pedidos"
@@ -1969,7 +1980,7 @@
       : linkPost(g.post) + (g.tipo === "mencao" ? "&marcado=1" : "") + (g.comentario ? "#comentarios" : "");
     const trecho = g.tipo === "boas_vindas" ? "" : g.tipo === "comentario" || g.tipo === "resposta" ? g.trecho_comentario : g.tipo === "curtida_comentario" ? g.trecho_comentario : g.tipo === "curtida" ? g.trecho_post : g.tipo === "mencao" ? (g.comentario ? g.trecho_comentario : g.trecho_post) : "";
     return `<li><a class="aviso${g.lida ? "" : " novo"}" href="${link}">
-      <span class="aviso-av">${avatar({ nome: quem.de_nome, foto_url: quem.de_foto })}<span class="aviso-ico t-${g.tipo}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_AVISO[g.tipo] || ICONE_AVISO.curtida}</svg></span></span>
+      <span class="aviso-av">${avatar(ehParceria ? { nome: g.pet_nome || quem.de_nome, foto_url: null } : { nome: quem.de_nome, foto_url: quem.de_foto })}<span class="aviso-ico t-${g.tipo}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_AVISO[g.tipo] || ICONE_AVISO.curtida}</svg></span></span>
       <span class="aviso-txt">${nomes} ${(TEXTO_AVISO[g.tipo] || (() => "mandou um aviso"))(g.pessoas.length, g)}${trecho ? `: <span class="aviso-trecho">“${esc(trecho)}”</span>` : g.tipo === "adocao_concluida" ? "" : "."}<small>${tempo(g.criado_em)}</small></span>
     </a></li>`;
   }
@@ -2027,9 +2038,15 @@
     const ul = document.getElementById("conversas");
     if (r.error) { ul.outerHTML = vazio("Mensagens quase prontas", /minhas_conversas/.test(r.error.message || "") ? "Falta ativar as mensagens no banco de dados do Abanô." : erroMsg(r.error)); return; }
     const lista = (r.data || []).filter((c) => !est.bloqueados.has(c.outro));
+    // Conversas que nasceram de uma parceria ganham uma etiqueta
+    const parc = new Set();
+    if (lista.length) {
+      const pr = await sb.from("parcerias").select("conversa").in("conversa", lista.map((c) => c.id));
+      if (!pr.error) (pr.data || []).forEach((x) => parc.add(x.conversa));
+    }
     ul.innerHTML = lista.length ? lista.map((c) => `<li><a class="conversa-item${c.nao_lidas ? " nova" : ""}" href="comunidade/?v=mensagens&conversa=${encodeURIComponent(c.id)}">
         ${avatar({ nome: c.outro_nome, foto_url: c.outro_foto })}
-        <span class="conversa-txt"><b>${esc(c.outro_nome)}${c.silenciada ? `<span class="mudo" title="Conversa silenciada">${ICONE.mudo}</span>` : ""}</b><small>${c.ultima_texto ? (c.ultima_minha ? "Você: " : "") + esc(c.ultima_texto) : "Conversa iniciada"}</small></span>
+        <span class="conversa-txt"><b>${esc(c.outro_nome)}${parc.has(c.id) ? '<span class="etiqueta-parceria">Parceria</span>' : ""}${c.silenciada ? `<span class="mudo" title="Conversa silenciada">${ICONE.mudo}</span>` : ""}</b><small>${c.ultima_texto ? (c.ultima_minha ? "Você: " : "") + esc(c.ultima_texto) : "Conversa iniciada"}</small></span>
         <span class="conversa-meta"><small>${tempo(c.ultima_em)}</small>${c.nao_lidas ? `<b class="menu-num">${c.nao_lidas}</b>` : ""}</span></a></li>`).join("")
       : `<li class="avisos-vazio">${vazio("Nenhuma conversa ainda", "Siga um tutor e toque em Mensagem no perfil dele para começar.", '<a class="btn" href="comunidade/?v=tutores">Encontrar tutores</a>')}</li>`;
   }
@@ -2046,6 +2063,7 @@
       <header class="chat-topo"><a class="chat-voltar" href="comunidade/?v=mensagens" aria-label="Voltar para as mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
         <a class="chat-quem" href="${linkPerfil(o.usuario)}">${avatar(o)}<span><b>${esc(o.nome)}</b><small>@${esc(o.usuario)}<span id="chat-mudo"></span></small></span></a>
         <button type="button" class="post-mais chat-mais" id="chat-mais" aria-label="Opções da conversa: silenciar, marcar como não lida, bloquear ou denunciar">${ICONE.mais}</button></header>
+      <div id="chat-parceria"></div>
       <div class="chat-corpo" id="chat-corpo"><button type="button" class="link-botao chat-antigas" id="chat-antigas" hidden>Carregar mensagens anteriores</button><ol class="chat-lista" id="chat-lista" aria-live="polite"></ol></div>
       ${bloqueado ? '<p class="convite-clube">Você bloqueou este perfil. Desbloqueie para voltar a conversar.</p>' : `<form class="chat-form" id="chat-form">
         <label class="sr" for="chat-texto">Mensagem para ${esc(o.nome)}</label>
@@ -2055,6 +2073,12 @@
       <p class="chat-nota">Nunca envie senhas ou pague nada a quem você não conhece. Viu algo estranho? Bloqueie ou denuncie pelo perfil.</p>
     </section>`;
     const ol = document.getElementById("chat-lista"), corpo = document.getElementById("chat-corpo");
+    // Conversa aberta por uma solicitação de parceria (empresa ↔ Pet Influencer)
+    sb.from("parcerias").select("id,codigo,status").eq("conversa", id).order("criado_em", { ascending: false }).limit(1).then((pr) => {
+      const x = !pr.error && pr.data && pr.data[0]; if (!x) return;
+      const ST = { aceita: "Aceito", negociando: "Em negociação", fechada: "Parceria confirmada", nao_concretizada: "Não concretizada" };
+      document.getElementById("chat-parceria").innerHTML = `<a class="chat-parceria" href="influencers.html?v=parcerias&p=${encodeURIComponent(x.id)}"><b>Parceria ${esc(x.codigo)}</b><span>${esc(ST[x.status] || "")}</span><small>A negociação é livre entre vocês. A Abanô não intermedeia pagamentos nem contratos.</small></a>`;
+    }, () => {});
     // Opções da conversa
     let silenciada = false;
     const sil = await sb.from("conversas_silenciadas").select("conversa").eq("conversa", id).eq("usuario", est.eu.id).maybeSingle();

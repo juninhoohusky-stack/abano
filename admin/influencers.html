@@ -66,6 +66,21 @@
   .aviso{padding:var(--e-3);border-radius:var(--raio-sm);background:var(--marca-clara);color:var(--marca-esc);font-weight:700;margin-bottom:var(--e-3)}
   .aviso.ok{background:var(--lima-clara);color:var(--sobre-lima)}
   .vazio{color:var(--suave);text-align:center;padding:var(--e-8)}
+  .abas-admin{display:flex;gap:var(--e-2);margin:0 0 var(--e-4);flex-wrap:wrap}
+  .abas-admin button{min-height:44px;padding:0 var(--e-5);border:0;border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);font:inherit;font-weight:800;color:var(--tinta);cursor:pointer}
+  .abas-admin button[aria-selected=true]{background:var(--marca);color:var(--sobre-marca)}
+  .emp-logo{flex:none;width:64px;height:64px;border-radius:var(--raio-sm);object-fit:contain;background:#fff;box-shadow:var(--sombra)}
+  .dados{font-size:var(--t-sm);display:grid;gap:3px;margin:0}
+  .dados b{font-weight:800}
+  .funil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 var(--e-4);font-weight:800;color:var(--suave)}
+  .funil b{color:var(--marca)}
+  table.parcs{width:100%;border-collapse:collapse;background:var(--superficie);border-radius:var(--raio);overflow:hidden;box-shadow:var(--sombra);font-size:var(--t-sm)}
+  table.parcs th,table.parcs td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--linha);vertical-align:top}
+  table.parcs th{background:var(--fundo);font-weight:900;color:var(--suave)}
+  table.parcs td small{display:block;color:var(--suave)}
+  .tabela{overflow-x:auto}
+  .conversa-admin{margin-top:8px;padding:10px;border-radius:var(--raio-sm);background:var(--fundo);max-height:320px;overflow:auto}
+  .conversa-admin p{margin:0 0 6px}
   @media (max-width:760px){.cri-corpo,.duas{grid-template-columns:1fr}.painel{padding:var(--e-5) var(--e-4) var(--e-10)}}
 </style>
 <script>if (window.top !== window.self) { document.documentElement.style.visibility = "hidden"; try { window.top.location.href = window.location.href; } catch (e) {} }</script>
@@ -86,7 +101,7 @@
     <a href="influencers.html">Ver a vitrine</a>
   </nav>
   <h1>Pet Influencers</h1>
-  <p class="sub">Todos os criadores cadastrados. Só a administração escolhe Embaixadores Abanô, destaques e quem sai da vitrine. Os seguidores são informados pelo próprio criador.</p>
+  <p class="sub">Criadores, empresas e solicitações de parceria. Só a administração escolhe Embaixadores Abanô, destaques, quem sai da vitrine e quais empresas são verificadas.</p>
 
   <div class="caixa" id="tela-entrar" hidden>
     <h2>Entre para administrar</h2>
@@ -100,6 +115,33 @@
   <div class="caixa" id="tela-erro" hidden><h2>Não deu para carregar</h2><p id="erro-msg"></p></div>
 
   <section id="tela-dados" hidden>
+    <div class="abas-admin" role="tablist" aria-label="Seções">
+      <button type="button" role="tab" aria-selected="true" data-aba="criadores">Criadores</button>
+      <button type="button" role="tab" aria-selected="false" data-aba="empresas">Empresas</button>
+      <button type="button" role="tab" aria-selected="false" data-aba="parcerias">Parcerias</button>
+    </div>
+    <div id="aba-empresas" hidden>
+      <div class="numeros" id="emp-numeros"></div>
+      <div class="barra">
+        <input type="search" id="emp-busca" placeholder="Buscar empresa, CNPJ, responsável ou cidade" aria-label="Buscar empresas">
+        <select id="emp-filtro" aria-label="Situação"><option value="pendente">Aguardando verificação</option><option value="verificada">Verificadas</option><option value="recusada">Recusadas</option><option value="suspensa">Suspensas</option><option value="">Todas</option></select>
+      </div>
+      <p class="aviso" id="emp-aviso" role="status" hidden></p>
+      <div class="lista" id="emp-lista"><p class="vazio">Carregando…</p></div>
+    </div>
+    <div id="aba-parcerias" hidden>
+      <div class="numeros" id="par-numeros"></div>
+      <p class="funil" id="par-funil"></p>
+      <div class="barra">
+        <input type="search" id="par-busca" placeholder="Empresa, criador, @ ou código" aria-label="Buscar parcerias">
+        <select id="par-uf" aria-label="Estado"><option value="">Todos os estados</option></select>
+        <select id="par-periodo" aria-label="Período"><option value="0">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Último ano</option></select>
+        <select id="par-status" aria-label="Situação"><option value="">Todas as situações</option><option value="enviada">Aguardando resposta</option><option value="aceita">Aceito</option><option value="negociando">Em negociação</option><option value="fechada">Parceria confirmada</option><option value="nao_concretizada">Não concretizada</option><option value="recusada">Recusado</option><option value="cancelada">Cancelada</option></select>
+      </div>
+      <p class="aviso" id="par-aviso" role="status" hidden></p>
+      <div class="tabela" id="par-lista"><p class="vazio">Carregando…</p></div>
+    </div>
+    <div id="aba-criadores">
     <div class="numeros" id="numeros"></div>
     <div class="barra">
       <input type="search" id="busca" placeholder="Buscar por nome, pet, @, cidade ou estado" aria-label="Buscar criadores">
@@ -115,6 +157,7 @@
     </div>
     <p class="aviso" id="aviso" role="status" hidden></p>
     <div class="lista" id="lista"></div>
+    </div>
   </section>
 </main>
 
@@ -172,7 +215,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var nome = r.rede === "outra" ? (r.nome_rede || "Outra") : REDES[r.rede];
         return '<li><a href="' + esc(r.link) + '" target="_blank" rel="noopener nofollow">' + esc(nome) + " @" + esc(r.usuario) + "</a><b>" + seguidores(r.seguidores) + "</b></li>";
       }).join("") + "</ul>" : '<p class="apres">Nenhuma rede.</p>') +
-      (ct ? '<p class="contato"><b>Contato comercial</b> (' + (ct.publico ? "público" : "só para a Abanô") + "): " + esc([ct.email, ct.whatsapp, ct.instagram ? "@" + ct.instagram : ""].filter(Boolean).join(" · ") || "não informado") + "</p>" : "") +
+      (ct ? '<p class="contato"><b>Contato comercial</b> (privado, liberado só por parceria aceita): ' + esc([ct.email, ct.whatsapp, ct.instagram ? "@" + ct.instagram : ""].filter(Boolean).join(" · ") || "não informado") + "</p>" : "") +
       "</div></div>" +
       '<div class="acoes">' +
       (abano ? "" : '<button class="btn' + (i.embaixador ? " btn-sec" : "") + '" data-acao="embaixador">' + (i.embaixador ? "Tirar selo de Embaixador" : "Tornar Embaixador") + "</button>" +
@@ -260,6 +303,127 @@ document.addEventListener("DOMContentLoaded", function () {
     if (dados.nome_criador.length < 2 || !dados.nome_pet || dados.cidade.length < 2) { aviso("Preencha nome do criador, nome do pet e cidade."); return; }
     if (dados.apresentacao.length < 20) { aviso("A apresentação precisa ter pelo menos 20 caracteres."); return; }
     salvar(f.dataset.form, dados, "Textos atualizados.");
+  });
+
+  // ---------- Abas ----------
+  var carregou = {};
+  document.querySelector(".abas-admin").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-aba]"); if (!b) return;
+    document.querySelectorAll(".abas-admin [data-aba]").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
+    ["criadores", "empresas", "parcerias"].forEach(function (k) { $("aba-" + k).hidden = k !== b.dataset.aba; });
+    if (b.dataset.aba === "empresas" && !carregou.emp) { carregou.emp = 1; carregarEmpresas(); }
+    if (b.dataset.aba === "parcerias" && !carregou.par) { carregou.par = 1; carregarParcerias(); }
+  });
+  var faltaSql = function (m) { return /empresa|parceria/.test(m || "") && /exist|find|schema/i.test(m || "") ? "Rode o arquivo supabase/parcerias_empresas.sql no Supabase para ativar." : m; };
+  var data = function (d) { return d ? new Date(d).toLocaleDateString("pt-BR") : ""; };
+
+  // ---------- Empresas ----------
+  var SEG = { alimentacao: "Alimentação e rações", acessorios: "Acessórios e brinquedos", higiene: "Higiene e cuidados", saude: "Saúde veterinária", moda: "Moda pet", hospedagem: "Hospedagem pet friendly", passeios: "Passeios e experiências", servicos: "Serviços pet", varejo: "Pet shop e varejo", outros: "Outros" };
+  var STE = { pendente: "Aguardando verificação", verificada: "Verificada", recusada: "Recusada", suspensa: "Suspensa" };
+  var empresas = [];
+  function avisoEmp(t, ok) { var a = $("emp-aviso"); a.textContent = t; a.className = "aviso" + (ok ? " ok" : ""); a.hidden = !t; }
+  function carregarEmpresas() {
+    sb.from("empresas").select("*, dono_perfil:perfis!empresas_dono_fkey(usuario,nome)").order("criado_em", { ascending: false }).then(function (r) {
+      if (r.error) { $("emp-lista").innerHTML = '<p class="vazio">' + esc(faltaSql(r.error.message)) + "</p>"; return; }
+      empresas = r.data || []; desenharEmpresas();
+    });
+  }
+  function desenharEmpresas() {
+    var c = function (st) { return empresas.filter(function (e) { return e.status === st; }).length; };
+    $("emp-numeros").innerHTML = [[empresas.length, "Empresas"], [c("pendente"), "Aguardando"], [c("verificada"), "Verificadas"], [c("recusada"), "Recusadas"], [c("suspensa"), "Suspensas"]]
+      .map(function (n) { return '<div class="num"><b>' + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("");
+    var f = $("emp-filtro").value, q = sem($("emp-busca").value.trim());
+    var lista = empresas.filter(function (e) {
+      if (f && e.status !== f) return false;
+      return !q || sem([e.nome, e.razao_social, e.cnpj, e.responsavel, e.cidade, e.estado, e.email].join(" ")).indexOf(q) >= 0;
+    });
+    $("emp-lista").innerHTML = lista.length ? lista.map(function (e) {
+      var tag = e.status === "verificada" ? '<span class="tag dest">Verificada</span>' : e.status === "pendente" ? '<span class="tag">Aguardando verificação</span>' : '<span class="tag perigo">' + STE[e.status] + "</span>";
+      var cnpj = e.cnpj ? e.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : "não informado";
+      return '<article class="cri" data-emp="' + esc(e.id) + '"><div class="cri-topo">' + (e.logo ? '<img class="emp-logo" src="' + esc(e.logo) + '" alt="">' : '<span class="ini">' + esc(e.nome.charAt(0).toUpperCase()) + "</span>") +
+        '<div class="cri-quem"><b>' + esc(e.nome) + "</b><small>" + esc(SEG[e.segmento] || e.segmento) + " · " + esc(e.cidade) + " - " + esc(e.estado) + "</small><small>Cadastro em " + data(e.criado_em) + (e.verificada_em ? " · verificada em " + data(e.verificada_em) : "") + (e.dono_perfil ? " · conta @" + esc(e.dono_perfil.usuario) : "") + '</small><div class="tags">' + tag + "</div></div></div>" +
+        (e.motivo && e.status !== "verificada" ? '<p class="motivo"><b>Motivo:</b> ' + esc(e.motivo) + "</p>" : "") +
+        '<div class="cri-corpo"><div><h3>Apresentação</h3><p class="apres">' + esc(e.apresentacao) + "</p></div>" +
+        '<div><h3>Dados para verificação</h3><p class="dados"><span><b>Razão social:</b> ' + esc(e.razao_social || "não informada") + "</span><span><b>CNPJ:</b> " + esc(cnpj) + "</span><span><b>Responsável:</b> " + esc(e.responsavel) + (e.mostrar_responsavel ? " (visível aos criadores)" : "") + "</span><span><b>E-mail:</b> " + esc(e.email) + "</span><span><b>WhatsApp:</b> " + esc(e.whatsapp) + "</span>" +
+        (e.site ? '<span><b>Site:</b> <a href="' + esc(e.site) + '" target="_blank" rel="noopener nofollow">' + esc(e.site) + "</a></span>" : "") + (e.instagram ? '<span><b>Instagram:</b> <a href="https://instagram.com/' + esc(e.instagram) + '" target="_blank" rel="noopener nofollow">@' + esc(e.instagram) + "</a></span>" : "") + "</p></div></div>" +
+        '<div class="acoes">' + (e.status !== "verificada" ? '<button class="btn" data-emp-acao="verificar">' + (e.status === "suspensa" ? "Reativar" : "Verificar empresa") + "</button>" : "") +
+        (e.status === "pendente" ? '<button class="btn btn-sec" data-emp-acao="recusar">Recusar</button>' : "") +
+        (e.status === "verificada" ? '<button class="btn btn-perigo" data-emp-acao="suspender">Suspender</button>' : "") + "</div></article>";
+    }).join("") : '<p class="vazio">' + (empresas.length ? "Nenhuma empresa com esse filtro." : "Nenhuma empresa cadastrada ainda.") + "</p>";
+  }
+  $("emp-busca").addEventListener("input", desenharEmpresas);
+  $("emp-filtro").addEventListener("change", desenharEmpresas);
+  $("emp-lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-emp-acao]"); if (!b) return;
+    var id = b.closest("[data-emp]").dataset.emp, e = empresas.find(function (x) { return x.id === id; }), a = b.dataset.empAcao, dados;
+    if (a === "verificar") dados = { status: "verificada", motivo: null };
+    else {
+      var m = prompt((a === "recusar" ? "Motivo da recusa de " : "Motivo da suspensão de ") + e.nome + " (a empresa vê este texto):", "");
+      if (m === null) return;
+      if (m.trim().length < 5) { avisoEmp("Escreva o motivo (pelo menos 5 letras)."); return; }
+      dados = { status: a === "recusar" ? "recusada" : "suspensa", motivo: m.trim().slice(0, 300) };
+    }
+    b.disabled = true;
+    sb.from("empresas").update(dados).eq("id", id).select("*, dono_perfil:perfis!empresas_dono_fkey(usuario,nome)").single().then(function (r) {
+      b.disabled = false;
+      if (r.error) { avisoEmp("Não deu para salvar: " + r.error.message); return; }
+      empresas = empresas.map(function (x) { return x.id === id ? r.data : x; });
+      desenharEmpresas(); avisoEmp(e.nome + ": " + STE[r.data.status].toLowerCase() + ".", true);
+    });
+  });
+
+  // ---------- Parcerias ----------
+  var STP = { enviada: "Aguardando resposta", aceita: "Aceito", recusada: "Recusado", cancelada: "Cancelada", negociando: "Em negociação", fechada: "Parceria confirmada", nao_concretizada: "Não concretizada" };
+  var RESP = { fechada: "Sim", nao: "Não", conversando: "Conversando" };
+  var parcs = [];
+  function carregarParcerias() {
+    sb.rpc("parcerias_admin").then(function (r) {
+      if (r.error) { $("par-lista").innerHTML = '<p class="vazio">' + esc(faltaSql(r.error.message)) + "</p>"; return; }
+      parcs = r.data || [];
+      var ufs = {}; parcs.forEach(function (p) { ufs[p.empresa_estado] = 1; ufs[p.criador_estado] = 1; });
+      $("par-uf").innerHTML = '<option value="">Todos os estados</option>' + Object.keys(ufs).filter(Boolean).sort().map(function (u) { return "<option>" + esc(u) + "</option>"; }).join("");
+      desenharParcerias();
+    });
+  }
+  function desenharParcerias() {
+    var q = sem($("par-busca").value.trim()).replace(/^@/, ""), uf = $("par-uf").value, dias = Number($("par-periodo").value), st = $("par-status").value;
+    var desde = dias ? Date.now() - dias * 864e5 : 0;
+    var base = parcs.filter(function (p) {
+      if (uf && p.empresa_estado !== uf && p.criador_estado !== uf) return false;
+      if (desde && new Date(p.criado_em).getTime() < desde) return false;
+      return !q || sem([p.codigo, p.empresa_nome, p.criador_nome, p.criador_usuario].join(" ")).indexOf(q) >= 0;
+    });
+    var c = function (f) { return base.filter(f).length; };
+    var aceitas = c(function (p) { return ["aceita", "negociando", "fechada", "nao_concretizada"].indexOf(p.status) >= 0; });
+    var respondidas = aceitas + c(function (p) { return p.status === "recusada"; });
+    var fechadas = c(function (p) { return p.status === "fechada"; });
+    var pct = function (a, b) { return b ? Math.round(a / b * 100) + "%" : "—"; };
+    $("par-numeros").innerHTML = [[base.length, "Enviadas"], [c(function (p) { return p.status === "enviada"; }), "Aguardando"], [aceitas, "Aceitas"], [c(function (p) { return p.status === "recusada"; }), "Recusadas"], [c(function (p) { return p.status === "negociando"; }), "Em negociação"], [fechadas, "Confirmadas"], [c(function (p) { return p.contato_liberado_em; }), "Contatos liberados"]]
+      .map(function (n) { return '<div class="num"><b>' + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("");
+    $("par-funil").innerHTML = "Taxa de aceite: <b>" + pct(aceitas, respondidas) + "</b> · Aceitas que viraram parceria: <b>" + pct(fechadas, aceitas) + "</b> · Conversão total (enviadas → confirmadas): <b>" + pct(fechadas, base.length) + "</b>";
+    var lista = st ? base.filter(function (p) { return p.status === st; }) : base;
+    $("par-lista").innerHTML = lista.length ? '<table class="parcs"><thead><tr><th>Código</th><th>Empresa</th><th>Pet Influencer</th><th>Situação</th><th>Contato</th><th>Denúncias</th></tr></thead><tbody>' + lista.map(function (p) {
+      return '<tr data-par="' + esc(p.id) + '"><td><b>' + esc(p.codigo) + "</b><small>" + data(p.criado_em) + (p.respondido_em ? " · resp. " + data(p.respondido_em) : "") + "</small></td>" +
+        "<td>" + esc(p.empresa_nome) + "<small>" + esc(p.empresa_cidade) + " - " + esc(p.empresa_estado) + "</small></td>" +
+        '<td><a href="influencers.html?u=' + encodeURIComponent(p.criador_usuario) + '" target="_blank" rel="noopener">' + esc(p.criador_nome) + "</a><small>@" + esc(p.criador_usuario) + " · " + esc(p.criador_cidade) + " - " + esc(p.criador_estado) + "</small></td>" +
+        "<td>" + esc(STP[p.status] || p.status) + ((p.resposta_empresa || p.resposta_criador) ? "<small>Empresa: " + esc(RESP[p.resposta_empresa] || "—") + " · Criador: " + esc(RESP[p.resposta_criador] || "—") + "</small>" : "") + (p.encerrado_em ? "<small>Encerrada em " + data(p.encerrado_em) + "</small>" : "") + "</td>" +
+        "<td>" + (p.contato_autorizado ? "Liberado" : p.contato_liberado_em ? "Revogado" : "Não liberado") + "<small>" + p.acessos + " consulta" + (p.acessos === 1 ? "" : "s") + "</small></td>" +
+        "<td>" + (p.denuncias ? '<b style="color:#B4232A">' + p.denuncias + "</b>" + (p.conversa ? '<br><button class="btn btn-sec" style="min-height:36px;padding:0 12px;margin-top:6px;font-size:var(--t-xs)" data-ver-conversa="' + esc(p.conversa) + '">Ver mensagens</button><div class="conversa-admin" hidden></div>' : "") : "0") + "</td></tr>";
+    }).join("") + "</tbody></table>" : '<p class="vazio">' + (parcs.length ? "Nenhuma solicitação com esses filtros." : "Nenhuma solicitação de parceria ainda.") + "</p>";
+  }
+  ["par-busca", "par-uf", "par-periodo", "par-status"].forEach(function (id) { $(id).addEventListener(id === "par-busca" ? "input" : "change", desenharParcerias); });
+  $("par-lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-ver-conversa]"); if (!b) return;
+    var j = prompt("Ler mensagens privadas só é permitido para apurar denúncia. Escreva a justificativa (fica registrada):", "");
+    if (j === null) return;
+    if (j.trim().length < 10) { alert("A justificativa precisa ter pelo menos 10 letras."); return; }
+    b.disabled = true;
+    sb.rpc("admin_ver_conversa", { p_conversa: b.dataset.verConversa, p_justificativa: j.trim() }).then(function (r) {
+      b.disabled = false;
+      var box = b.parentNode.querySelector(".conversa-admin"); box.hidden = false;
+      if (r.error) { box.textContent = r.error.message; return; }
+      box.innerHTML = (r.data || []).length ? r.data.map(function (m) { return "<p><b>" + esc(m.autor_nome) + "</b> <small>" + new Date(m.criado_em).toLocaleString("pt-BR") + "</small><br>" + esc(m.texto) + "</p>"; }).join("") : "<p>Sem mensagens.</p>";
+    });
   });
 
   $("entrar").addEventListener("click", function () {
