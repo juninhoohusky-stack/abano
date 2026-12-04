@@ -510,6 +510,17 @@
         try { if (ehAdmin) localStorage.setItem("abano-admin", "1"); else localStorage.removeItem("abano-admin"); } catch (e) {}
         if ($("conta-admin")) $("conta-admin").hidden = !ehAdmin;
       });
+      sb.rpc("minhas_advertencias").then(function (a) {
+        var l = !a.error && Array.isArray(a.data) ? a.data : [];
+        if (!l.length || !$("avisos-moderacao")) return;
+        $("avisos-mod-lista").innerHTML = l.map(function (x) {
+          var li = document.createElement("li"); li.textContent = x.mensagem;
+          var sm = document.createElement("small"); sm.textContent = new Date(x.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+          li.appendChild(sm); return li.outerHTML;
+        }).join("");
+        $("avisos-moderacao").hidden = false;
+        if (location.hash === "#avisos-moderacao") setTimeout(function () { $("avisos-moderacao").scrollIntoView({ block: "start" }); }, 300);
+      });
       sb.rpc("minha_conta").then(function (r) {
         $("conta-carregando").hidden = true;
         if (r.error) { aviso($("aviso-geral"), traduzir(r.error)); return; }

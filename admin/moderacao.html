@@ -108,6 +108,12 @@
   .acoes-mod .manter{background:var(--lima-clara);color:var(--sobre-lima);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sobre-lima) 35%,transparent)}
   .acoes-mod .perigo{background:color-mix(in srgb,var(--perigo) 10%,var(--superficie));color:var(--perigo);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--perigo) 30%,transparent)}
   .acoes-mod button:disabled{opacity:.5;cursor:wait}
+  .acoes-mod .perigo-leve{color:var(--perigo)}
+  .obs-mod{display:grid;gap:6px;margin-top:16px;font-size:var(--t-sm);font-weight:800}
+  .obs-mod textarea{width:100%;min-height:84px;padding:10px 12px;border:0;border-radius:var(--raio-sm);box-shadow:inset 0 0 0 1.5px var(--linha);font:inherit;font-weight:400;color:var(--tinta);resize:vertical;background:var(--superficie)}
+  .obs-mod textarea:focus{outline:none;box-shadow:inset 0 0 0 2px var(--marca)}
+  .obs-mod small{justify-self:end;color:var(--suave);font-weight:600;font-variant-numeric:tabular-nums}
+  .link-obs{border:0;background:none;color:var(--marca);font:inherit;font-weight:800;cursor:pointer;min-height:40px;padding:0}
   .nota-mod{margin:12px 0 0;font-size:var(--t-xs);color:var(--suave)}
   .det-vazio{text-align:center;color:var(--suave);padding:40px 10px}
   @media (max-width:1280px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.den-grade{grid-template-columns:1fr}.detalhe-den{position:static}}
@@ -425,7 +431,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function mostrar(id) { telas.forEach(function (t) { $(t).hidden = t !== id; }); }
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var MOTIVOS = { spam: "Spam", venda: "Venda de animais", ofensa: "Ofensa ou assédio", golpe: "Golpe", improprio: "Impróprio ou maus-tratos", dados_pessoais: "Dados pessoais", saude: "Saúde perigosa", outro: "Outro" };
-  var ACOES = { remover: "Conteúdo removido", restaurar: "Conteúdo restaurado", descartar: "Denúncia descartada", suspender: "Autor suspenso", reativar: "Autor reativado" };
+  var ACOES = { remover: "Conteúdo tirado do ar", restaurar: "Conteúdo restaurado", descartar: "Mantido no ar", suspender: "Autor suspenso", reativar: "Autor reativado", advertir: "Autor advertido", advertir_remover: "Advertido e tirado do ar", banir: "Autor banido", excluir: "Conteúdo excluído" };
   var status = "aberta";
 
   // ---------- Denúncias: agrupadas por conteúdo, lista à esquerda e detalhe à direita ----------
@@ -443,7 +449,10 @@ document.addEventListener("DOMContentLoaded", function () {
     olho: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2.4 0 4.4 1 6 2.2M22 12s-3.6 7-10 7c-2.4 0-4.4-1-6-2.2"/><path d="M3 3l18 18"/></svg>',
     pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
     abrir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
-    volta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5"/></svg>'
+    volta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5"/></svg>',
+    lixo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+    alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    proibido: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>'
   };
   var TIPO = { post: "Publicação na comunidade", comentario: "Comentário em publicação", perfil: "Perfil de usuário" };
   function haQuanto(d) {
@@ -519,23 +528,27 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".item").forEach(function (b) { b.setAttribute("aria-current", b.dataset.grupo === g.chave ? "true" : "false"); });
     var d = g.d, a = alvo(d), au = autorDe(d);
     var link = d.post ? "comunidade/?p=" + encodeURIComponent(d.post.id) : d.comentario ? "comunidade/?p=" + encodeURIComponent(d.comentario.post) + "#comentarios" : d.perfil ? "comunidade/?u=" + encodeURIComponent(d.perfil.usuario) : "";
-    var texto = d.post ? (d.post.texto || "(sem texto)") + (d.post.video_url ? "\nVídeo: " + d.post.video_url : "") : d.comentario ? d.comentario.texto : d.perfil ? (d.perfil.bio || "(sem bio)") : "O conteúdo denunciado já foi apagado.";
+    var texto = d.post ? (d.post.texto || "(sem texto)") + (d.post.video_url ? "\nVídeo: " + d.post.video_url : "") : d.comentario ? d.comentario.texto : d.perfil ? (d.perfil.bio || "(sem bio)") : d.conteudo_apagado ? "Excluído. Cópia guardada" + (d.conteudo_apagado.autor ? " (autor @" + d.conteudo_apagado.autor + ")" : "") + ":\n" + (d.conteudo_apagado.texto || "(sem texto)") : "O conteúdo denunciado já foi apagado.";
     var fotos = d.post ? (d.post.fotos || []).filter(fotoOk) : [];
-    var acoes;
+    var acoes, ehConteudo = !!(d.post || d.comentario);
+    function bt(acao, cls, ic, txt) { return '<button type="button"' + (cls ? ' class="' + cls + '"' : "") + ' data-acao="' + acao + '" data-id="' + d.id + '">' + ic + txt + "</button>"; }
     if (d.status === "aberta") {
-      acoes = '<button type="button" class="manter" data-acao="descartar" data-id="' + d.id + '">' + IC.ok + "Manter" + (d.alvo_tipo === "perfil" ? " perfil" : " publicação") + "</button>" +
-        (d.post || d.comentario ? '<button type="button" class="perigo" data-acao="remover" data-id="' + d.id + '">' + IC.olho + (g.fora ? "Manter fora do ar" : "Tirar do ar") + "</button>" : "") +
-        (au ? '<button type="button" class="perigo" data-acao="suspender" data-id="' + d.id + '">' + IC.pausa + "Suspender autor</button>" : "") +
-        (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + IC.abrir + "Abrir na Comunidade</a>" : "");
+      acoes = bt("descartar", "manter", IC.ok, "Manter" + (d.alvo_tipo === "perfil" ? " perfil" : " publicação")) +
+        (ehConteudo ? bt("remover", "", IC.olho, g.fora ? "Manter oculto" : "Ocultar") : "") +
+        (ehConteudo ? bt("excluir", "perigo", IC.lixo, "Excluir") : "") +
+        (au ? bt("advertir", "perigo-leve", IC.alerta, "Advertir usuário") : "") +
+        (au && !au.suspenso ? bt("suspender", "", IC.pausa, "Suspender usuário") : "") +
+        (au && !au.banido ? bt("banir", "perigo", IC.proibido, "Banir usuário") : "");
     } else {
-      acoes = (g.fora ? '<button type="button" data-acao="restaurar" data-id="' + d.id + '">' + IC.volta + "Restaurar conteúdo</button>" : "") +
-        (au && au.suspenso ? '<button type="button" data-acao="reativar" data-id="' + d.id + '">' + IC.volta + "Reativar autor</button>" : "") +
-        (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + IC.abrir + "Abrir na Comunidade</a>" : "");
+      acoes = (g.fora && ehConteudo ? bt("restaurar", "", IC.volta, "Restaurar conteúdo") : "") +
+        (au && (au.suspenso || au.banido) ? bt("reativar", "", IC.volta, au.banido ? "Desfazer banimento" : "Reativar usuário") : "") +
+        (au ? bt("advertir", "perigo-leve", IC.alerta, "Advertir usuário") : "");
     }
+    if (link) acoes += '<a href="' + link + '" target="_blank" rel="noopener">' + IC.abrir + "Abrir na Comunidade</a>";
     box.innerHTML = '<div class="cab"><h2>Denúncia #' + d.id + "</h2>" + seloDe(g) + "</div>" +
       '<div class="det-topo">' + imagemDe(g, "det-foto") + '<ul class="det-dados">' +
         "<li>" + (a ? IC[d.alvo_tipo] : IC.apagado) + "<span><b>Tipo:</b> " + esc(a ? TIPO[d.alvo_tipo] : "Conteúdo apagado") + "</span></li>" +
-        (au ? "<li>" + IC.perfil + '<span><b>Autor:</b> <a href="comunidade/?u=' + encodeURIComponent(au.usuario) + '" target="_blank" rel="noopener">@' + esc(au.usuario) + "</a>" + (au.suspenso ? " (suspenso)" : "") + "</span></li>" : "") +
+        (au ? "<li>" + IC.perfil + '<span><b>Autor:</b> <a href="comunidade/?u=' + encodeURIComponent(au.usuario) + '" target="_blank" rel="noopener">@' + esc(au.usuario) + "</a>" + (au.banido ? ' <span class="selo alta">Banido</span>' : au.suspenso ? ' <span class="selo fora">Suspenso</span>' : "") + (au.advertencias ? " · " + au.advertencias + (au.advertencias === 1 ? " advertência" : " advertências") : "") + "</span></li>" : "") +
         "<li>" + IC.cal + "<span><b>Data:</b> " + new Date(d.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + "</span></li>" +
         "<li>" + IC.gente + "<span><b>Denúncias:</b> " + g.todas.length + " (" + g.pessoas + (g.pessoas === 1 ? " usuário" : " usuários diferentes") + ")</span></li>" +
         "<li>" + IC.escudo + "<span><b>Motivo informado:</b> " + esc(g.motivos.join(", ")) + "</span></li>" +
@@ -548,7 +561,9 @@ document.addEventListener("DOMContentLoaded", function () {
       "<h3>Ações de moderação</h3>" +
       (d.status !== "aberta" ? '<p class="nota-mod" style="margin:0 0 10px">' + esc(ACOES[d.acao] || d.status) + (d.resolvida_por ? " por " + esc(d.resolvida_por) : "") + ".</p>" : "") +
       '<div class="acoes-mod">' + acoes + "</div>" +
-      (d.status === "aberta" ? '<p class="nota-mod">Qualquer ação fecha todas as denúncias sobre este conteúdo. Suspender: o autor continua vendo a comunidade, mas não publica, comenta nem curte até ser reativado.</p>' : "");
+      '<label class="obs-mod"><span>Registrar observação (opcional, só a equipe vê)</span><textarea id="den-obs" maxlength="500" rows="3" placeholder="Adicione uma observação sobre esta análise...">' + esc(d.observacao || "") + '</textarea><small><span id="den-obs-n">' + (d.observacao || "").length + '</span>/500</small></label>' +
+      (d.status !== "aberta" ? '<button type="button" class="link-obs" data-salvar-obs="' + d.id + '">Salvar observação</button>' : "") +
+      (d.status === "aberta" ? '<p class="nota-mod">Qualquer ação fecha todas as denúncias sobre este conteúdo e guarda a observação. Ocultar: sai do ar e pode voltar. Excluir: apaga para sempre (fica só uma cópia do texto aqui). Suspender: a pessoa vê a comunidade, mas não publica, comenta nem curte. Banir: suspende de vez e tira do ar tudo o que ela publicou.</p>' : "");
   }
   function contarAbertas() {
     var gs = agrupar(denuncias.filter(function (d) { return d.status === "aberta"; }));
@@ -653,14 +668,54 @@ document.addEventListener("DOMContentLoaded", function () {
     selecionado = b.dataset.grupo; detalhar();
     if (window.innerWidth <= 1280) $("den-detalhe").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  var MSG_ADV = {
+    spam: "Sua publicação foi denunciada como spam. Na Comunidade do Abanô não é permitido divulgar repetidamente links, produtos ou serviços. Se acontecer de novo, sua conta pode ser suspensa.",
+    venda: "Sua publicação foi denunciada por venda de animais. No Abanô não é permitido vender ou cobrar por animais. Se acontecer de novo, sua conta pode ser suspensa.",
+    ofensa: "Recebemos denúncias de ofensa ou assédio no seu conteúdo. Trate todos com respeito na Comunidade. Se acontecer de novo, sua conta pode ser suspensa.",
+    golpe: "Seu conteúdo foi denunciado como possível golpe. Não peça dinheiro, Pix ou dados de outras pessoas na Comunidade. Se acontecer de novo, sua conta pode ser suspensa.",
+    improprio: "Seu conteúdo foi denunciado como impróprio. Siga as regras da Comunidade do Abanô. Se acontecer de novo, sua conta pode ser suspensa.",
+    dados_pessoais: "Seu conteúdo expôs dados pessoais. Não publique telefone, endereço ou documentos de outras pessoas. Se acontecer de novo, sua conta pode ser suspensa.",
+    saude: "Seu conteúdo foi denunciado por orientação de saúde perigosa para os animais. Em caso de dúvida, indique sempre um veterinário. Se acontecer de novo, sua conta pode ser suspensa.",
+    outro: "Seu conteúdo foi denunciado por não seguir as regras da Comunidade do Abanô. Se acontecer de novo, sua conta pode ser suspensa."
+  };
+  var CONFIRMA = {
+    remover: "Ocultar este conteúdo? Ele sai do ar para todos, mas pode ser restaurado depois.",
+    excluir: "Excluir este conteúdo para sempre? Não dá para desfazer. Uma cópia do texto fica guardada aqui no histórico.",
+    suspender: "Suspender este usuário? Ele continua vendo a comunidade, mas não publica, comenta nem curte até ser reativado.",
+    banir: "Banir este usuário? A conta fica suspensa de vez e TUDO o que ele publicou e comentou sai do ar. Dá para desfazer pelo Histórico."
+  };
+  function faltaSql(r) { return r.error && /moderar_acao|moderacao_observar|could not find|does not exist/i.test(r.error.message || ""); }
+  $("den-detalhe").addEventListener("input", function (e) {
+    if (e.target.id === "den-obs") $("den-obs-n").textContent = e.target.value.length;
+  });
   $("den-detalhe").addEventListener("click", function (e) {
+    var so = e.target.closest("[data-salvar-obs]");
+    if (so) {
+      so.disabled = true;
+      sb.rpc("moderacao_observar", { p_denuncia: Number(so.dataset.salvarObs), p_obs: $("den-obs").value }).then(function (r) {
+        so.disabled = false;
+        if (r.error) { alert(faltaSql(r) ? "Rode o arquivo supabase/moderacao_acoes.sql no Supabase para salvar observações." : r.error.message); return; }
+        so.textContent = "Observação salva ✓";
+      });
+      return;
+    }
     var b = e.target.closest("button[data-acao]"); if (!b) return;
-    var acao = b.dataset.acao;
-    if (acao === "suspender" && !confirm("Suspender este autor? Ele continua vendo a comunidade, mas não publica, comenta nem curte até ser reativado.")) return;
-    if (acao === "remover" && !confirm("Tirar este conteúdo do ar? Ele deixa de aparecer para todos.")) return;
+    var acao = b.dataset.acao, id = Number(b.dataset.id), msg = null;
+    var g = grupos.filter(function (x) { return x.chave === selecionado; })[0];
+    if (acao === "advertir") {
+      msg = prompt("Mensagem da advertência (o usuário recebe no sininho e lê em Minha conta):", MSG_ADV[g && g.d.motivo] || MSG_ADV.outro);
+      if (msg === null) return;
+      if (msg.trim().length < 10) { alert("Escreva uma mensagem com pelo menos 10 letras."); return; }
+      if (g && g.d.status === "aberta" && (g.d.post || g.d.comentario) && !g.fora && confirm("Também ocultar o conteúdo denunciado?\n\nOK = advertir e ocultar · Cancelar = só advertir")) acao = "advertir_remover";
+    } else if (CONFIRMA[acao] && !confirm(CONFIRMA[acao])) return;
+    var obs = $("den-obs") ? $("den-obs").value : "";
     b.disabled = true;
-    sb.rpc("moderar", { p_denuncia: Number(b.dataset.id), p_acao: acao }).then(function (r) {
-      if (r.error) { alert(r.error.message); b.disabled = false; return; }
+    sb.rpc("moderar_acao", { p_denuncia: id, p_acao: acao, p_obs: obs, p_mensagem: msg }).then(function (r) {
+      // Antes de rodar o SQL novo, as ações antigas continuam funcionando pela função de antes
+      if (faltaSql(r) && ["descartar", "remover", "restaurar", "suspender", "reativar"].indexOf(acao) >= 0) return sb.rpc("moderar", { p_denuncia: id, p_acao: acao });
+      return r;
+    }).then(function (r) {
+      if (r.error) { alert(faltaSql(r) ? "Para advertir, banir, excluir e salvar observações, rode o arquivo supabase/moderacao_acoes.sql no Supabase." : r.error.message); b.disabled = false; return; }
       selecionado = null; carregar(); contarResolvidas();
       if (status !== "aberta") sb.rpc("moderacao_lista", { p_status: "aberta" }).then(function (x) { if (!x.error) { denuncias = x.data || []; contarAbertas(); } });
     });

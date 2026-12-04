@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261204a" defer></script>
+<script src="conta.js?v=20261204b" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
   .conta-grade{display:grid;grid-template-columns:1fr minmax(0,480px);gap:var(--e-16);align-items:start}
@@ -64,6 +64,12 @@
   .conta-topo h1{font-size:var(--t-h3);line-height:1.1;margin:0 0 var(--e-1)}
   .conta-topo p{color:var(--suave);font-size:var(--t-ui);word-break:break-word}
   .conta-topo > div{flex:1;min-width:0}
+  .conta-avisos{margin:0 0 var(--e-6);padding:var(--e-5);border-radius:var(--raio-md);background:#fff3c4;color:#4a3200}
+  .conta-avisos h2{font-size:var(--t-lg);margin:0 0 var(--e-1)}
+  .conta-avisos p{font-size:var(--t-ui);margin:0 0 var(--e-3)}
+  .conta-avisos ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--e-2)}
+  .conta-avisos li{padding:var(--e-3);border-radius:var(--raio-sm);background:var(--superficie);color:var(--tinta);font-size:var(--t-ui);line-height:1.5}
+  .conta-avisos li small{display:block;margin-top:4px;color:var(--suave)}
   .conta-admin{margin:0 0 var(--e-6);padding:var(--e-5);border-radius:var(--raio-md);background:var(--marca-clara)}
   .conta-admin h2{font-size:var(--t-lg);margin:0 0 var(--e-1)}
   .conta-admin p{color:var(--suave);font-size:var(--t-ui);margin:0 0 var(--e-3)}
@@ -240,6 +246,12 @@
           </div>
           <button type="button" class="btn btn-sec" id="btn-sair">Sair</button>
         </header>
+
+        <section class="conta-avisos" id="avisos-moderacao" aria-labelledby="avisos-mod-titulo" hidden>
+          <h2 id="avisos-mod-titulo">Avisos da moderação</h2>
+          <p>A equipe do Abanô revisou denúncias sobre o seu conteúdo. Leia com atenção: novas violações das regras podem levar à suspensão da conta.</p>
+          <ul id="avisos-mod-lista"></ul>
+        </section>
 
         <section class="conta-admin" id="conta-admin" aria-labelledby="conta-admin-titulo" hidden>
           <h2 id="conta-admin-titulo">Área de administração</h2>
