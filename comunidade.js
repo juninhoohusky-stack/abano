@@ -177,6 +177,7 @@
     (sg.data || []).forEach((x) => est.seguindo.add(x.seguido));
     const adm = await sb.rpc("eh_admin");
     est.admin = !adm.error && adm.data === true;
+    try { if (est.admin) localStorage.setItem("abano-admin", "1"); else if (!adm.error) localStorage.removeItem("abano-admin"); } catch (e) {}
   }
   async function carregarMeusEstados(posts) {
     if (!est.eu || !posts.length) return;

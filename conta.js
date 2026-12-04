@@ -505,6 +505,11 @@
     sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") ir("/entrar.html"); });
 
     function carregar() {
+      sb.rpc("eh_admin").then(function (a) {
+        var ehAdmin = !a.error && a.data === true;
+        try { if (ehAdmin) localStorage.setItem("abano-admin", "1"); else localStorage.removeItem("abano-admin"); } catch (e) {}
+        if ($("conta-admin")) $("conta-admin").hidden = !ehAdmin;
+      });
       sb.rpc("minha_conta").then(function (r) {
         $("conta-carregando").hidden = true;
         if (r.error) { aviso($("aviso-geral"), traduzir(r.error)); return; }
@@ -884,7 +889,7 @@
       });
     });
 
-    $("btn-sair").addEventListener("click", function () { (window.abanoApp ? window.abanoApp.desligar() : Promise.resolve()).then(function () { return sb.auth.signOut(); }).then(function () { ir("/index.html"); }); });
+    $("btn-sair").addEventListener("click", function () { try { localStorage.removeItem("abano-admin"); } catch (e) {} (window.abanoApp ? window.abanoApp.desligar() : Promise.resolve()).then(function () { return sb.auth.signOut(); }).then(function () { ir("/index.html"); }); });
 
     var dExcluir = $("dialogo-excluir"), fx = $("form-excluir");
     $("btn-excluir").addEventListener("click", function () { fx.reset(); aviso($("aviso-excluir"), ""); dExcluir.showModal(); fx.confirmar.focus(); });

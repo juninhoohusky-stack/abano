@@ -257,6 +257,20 @@
     cta.textContent = "Minha conta";
     cta.href = "conta.html";
     if (pagina === "conta.html") cta.setAttribute("aria-current", "page"); else cta.removeAttribute("aria-current");
+    // Atalho para a área de administração: só aparece para quem o site já confirmou como admin
+    // (a marca é gravada por Minha conta, Comunidade e painel admin após checar eh_admin no Supabase;
+    //  as páginas de admin continuam protegidas no servidor).
+    var admin = false;
+    try { admin = localStorage.getItem("abano-admin") === "1"; } catch (e) {}
+    if (admin && !document.querySelector(".topo-admin-link")) {
+      var adm = document.createElement("a");
+      adm.href = "/admin/moderacao.html";
+      adm.className = "topo-entrar topo-admin-link";
+      adm.textContent = "Admin";
+      adm.title = "Área de administração";
+      if (/^\/admin\//.test(location.pathname)) adm.setAttribute("aria-current", "page");
+      cta.parentNode.insertBefore(adm, cta);
+    }
     return;
   }
   if (pagina === "entrar.html") return;

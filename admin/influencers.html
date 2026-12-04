@@ -532,6 +532,7 @@ document.addEventListener("DOMContentLoaded", function () {
     $("quem-email").textContent = s.user.email;
     sb.rpc("eh_admin").then(function (a) {
       if (a.error || !a.data) { mostrar("tela-negado"); return; }
+      try { localStorage.setItem("abano-admin", "1"); } catch (e) {}
       carregar();
     });
   });
