@@ -362,7 +362,7 @@
 @media (hover:hover){.inf-abas a:not([aria-current]):hover{background:color-mix(in srgb,var(--areia) 100%,var(--marca) 6%)}}
 
 /* Filtros: títulos escuros com ícone magenta */
-@media (min-width:1001px){.inf-vitrine{grid-template-columns:220px minmax(0,1fr);gap:var(--e-5)}.inf-filtros .inf-duas{grid-template-columns:1fr}}
+@media (min-width:1001px){.inf-vitrine{grid-template-columns:220px minmax(0,1fr);gap:var(--e-5)}.inf-filtros .inf-duas{grid-template-columns:1fr}.inf .inf-filtros select{font-size:14px;padding-inline:10px}}
 .inf-filtros legend,.inf-filtros h2{color:var(--tinta)}
 .inf-filtros legend svg,.inf-filtros h2 svg{color:var(--marca)}
 
@@ -388,28 +388,35 @@
 .inf-card .inf-ver{align-self:auto;margin:0;flex:none;min-height:38px;padding:0 14px;gap:6px}
 .inf-card .inf-ver svg{width:16px;height:16px}
 
-/* Menu lateral */
-.inf-lateral{position:sticky;top:90px;display:grid;gap:var(--e-4)}
-.inf-lat-caixa{padding:var(--e-4) var(--e-2) var(--e-2);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
-.inf-lat-eu{position:relative;display:flex;align-items:center;gap:var(--e-3);padding:0 var(--e-2) var(--e-4)}
-.inf-lat-eu b{display:block;font-size:var(--t-ui);line-height:1.2;overflow-wrap:anywhere}
-.inf-lat-eu small{display:block;color:var(--suave);font-size:var(--t-xs);font-weight:700}
-.inf-lat-av{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--marca-clara);color:var(--marca);font-weight:900;font-size:22px;text-decoration:none;box-shadow:0 0 0 3px var(--superficie),0 0 0 5px color-mix(in srgb,var(--marca) 30%,transparent)}
-.inf-lat-av img{width:100%;height:100%;object-fit:cover}
-.inf-lat-editar{position:absolute;right:0;top:-6px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--marca)}
-.inf-lat-editar svg{width:18px;height:18px}
-.inf-lat-editar:hover{background:var(--marca-clara)}
-.inf-lat-eu > div{min-width:0;padding-right:28px}
-.inf-lat-visitante{display:grid;gap:4px}
-.inf-lat-botoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--e-2)}
-.inf-lat-menu{margin:0;padding:var(--e-2) 0 0;list-style:none;border-top:1px solid var(--linha)}
-.inf-lat-menu a{display:flex;align-items:center;gap:var(--e-3);min-height:44px;padding:0 var(--e-3);border-radius:var(--raio-sm);color:var(--tinta);font-weight:700;font-size:var(--t-sm);text-decoration:none;position:relative}
-.inf-lat-menu a svg{width:20px;height:20px;flex:none}
-.inf-lat-menu a span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Menu lateral recolhível (só ícones; abre ao tocar) */
+.inf .wrap.inf-layout{grid-template-columns:76px minmax(0,1fr);transition:grid-template-columns .25s cubic-bezier(.2,0,0,1)}
+.inf.menu-aberto .wrap.inf-layout{grid-template-columns:248px minmax(0,1fr)}
+.inf-lateral{position:sticky;top:84px;display:grid;gap:var(--e-4);max-height:calc(100dvh - 100px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.inf-lateral::-webkit-scrollbar{display:none}
+.inf-lat-caixa{padding:var(--e-2);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+.inf-lat-cab{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 0 var(--e-1) var(--e-3)}
+.inf-lat-titulo{font-weight:900;color:var(--marca);font-size:var(--t-lg)}
+.inf-lat-alternar{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:var(--fundo);color:var(--tinta);cursor:pointer;box-shadow:var(--sombra)}
+.inf-lat-alternar svg{width:20px;height:20px;transition:rotate .25s cubic-bezier(.2,0,0,1)}
+.inf-lateral.aberta .inf-lat-alternar svg{rotate:180deg}
+.inf-lat-menu{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.inf-lat-sep{margin-top:var(--e-2);padding-top:var(--e-2);border-top:1px solid var(--linha)}
+.inf-lat-menu a{position:relative;display:flex;align-items:center;gap:var(--e-3);min-height:48px;padding:0 14px;border-radius:var(--raio-sm);color:var(--tinta);font-weight:800;font-size:var(--t-ui);text-decoration:none;white-space:nowrap}
+.inf-lat-menu a > svg{width:24px;height:24px;flex:none}
+.inf-lat-menu a > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.inf-lat-menu a span small{display:block;font-size:var(--t-xs);font-weight:700;color:var(--suave)}
 .inf-lat-menu a[aria-current=page]{background:var(--marca-clara);color:var(--marca);font-weight:900}
-.inf-lat-menu a[aria-current=page]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--marca)}
 @media (hover:hover){.inf-lat-menu a:not([aria-current]):hover{background:var(--hover)}}
+.inf-lat-av{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-left:-3px;border-radius:50%;overflow:hidden;background:var(--marca-clara);color:var(--marca);font-weight:900;font-size:14px}
+.inf-lat-av img{width:100%;height:100%;object-fit:cover}
 .inf-lat-novo{padding:2px 8px;border-radius:var(--raio-pill);background:var(--marca);color:var(--sobre-marca);font-size:11px;font-weight:900}
+/* Recolhido: só ícones, com o nome no title e para leitores de tela */
+.inf-lateral:not(.aberta) .inf-lat-cab{justify-content:center;padding:0 0 var(--e-1)}
+.inf-lateral:not(.aberta) .inf-lat-titulo,.inf-lateral:not(.aberta) .inf-lat-novo,.inf-lateral:not(.aberta) .inf-lat-promo{display:none}
+.inf-lateral:not(.aberta) .inf-lat-menu a{justify-content:center;padding:0}
+.inf-lateral:not(.aberta) .inf-lat-menu a > span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.inf-lateral:not(.aberta) .inf-lat-av{margin:0}
+/* Cartão Seja um Embaixador (com o menu aberto) */
 .inf-lat-promo{position:relative;display:grid;align-content:start;gap:var(--e-2);justify-items:start;min-height:340px;padding:var(--e-5) var(--e-4) 150px;border-radius:var(--raio);overflow:hidden;isolation:isolate;text-decoration:none;color:var(--tinta);
   background:radial-gradient(70% 45% at 0% 100%,color-mix(in srgb,var(--lima) 55%,transparent),transparent 70%),linear-gradient(160deg,var(--inf-creme),color-mix(in srgb,var(--marca) 7%,var(--superficie)));box-shadow:var(--sombra)}
 .inf-lat-promo > svg{width:30px;height:30px;color:#F5A623}
@@ -418,17 +425,42 @@
 .inf-lat-promo .btn{position:absolute;left:var(--e-4);bottom:var(--e-4);z-index:2;gap:6px}
 .inf-lat-promo .btn svg{width:16px;height:16px}
 .inf-lat-promo img{position:absolute;right:-14px;bottom:0;width:128px;height:auto;z-index:-1}
+.inf-hamburguer{display:none}
 
-@media (max-width:1100px){
-  .inf .wrap.inf-layout{grid-template-columns:1fr}
-  .inf-lateral{position:static;min-width:0}
-  .inf-lat-av{width:44px;height:44px;font-size:18px}
-  .inf-lat-promo{display:none}
-  .inf-lat-caixa{padding:var(--e-3)}
-  .inf-lat-eu{padding-bottom:var(--e-3)}
-  .inf-lat-menu{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:var(--e-3)}
-  .inf-lat-menu::-webkit-scrollbar{display:none}
-  .inf-lat-menu a{white-space:nowrap;background:var(--inf-bege);border-radius:var(--raio-pill)}
-  .inf-lat-menu a[aria-current=page]::before{display:none}
+/* Banner: dois botões lado a lado */
+.inf-banner-botoes{display:flex;flex-wrap:wrap;gap:var(--e-3)}
+.inf-banner-botoes .btn{min-height:52px;padding:0 var(--e-5);gap:10px}
+.inf-banner-botoes .btn-sec{background:var(--superficie)}
+
+/* Cards como na referência */
+.inf-card-selos{display:flex;flex-wrap:wrap;gap:6px;right:60px}
+.inf-selo-emb{background:var(--lima-clara);color:var(--sobre-lima);box-shadow:0 2px 10px rgba(60,10,30,.12)}
+.inf-cats li{background:var(--marca-clara);color:var(--marca);font-weight:800}
+.inf-cats li:nth-child(4n+2){background:color-mix(in srgb,var(--laranja) 16%,var(--superficie));color:#B95A00}
+.inf-cats li:nth-child(4n+3){background:var(--lima-clara);color:var(--sobre-lima)}
+.inf-cats li:nth-child(4n+4){background:color-mix(in srgb,#8B5CF6 13%,var(--superficie));color:#6D3FD6}
+.inf-card .inf-redes{display:flex;flex-wrap:wrap;gap:6px 16px;margin:var(--e-1) 0 0;padding:0;border:0}
+.inf-card .inf-redes li{gap:6px;font-size:var(--t-sm)}
+.inf-card .inf-redes li svg{width:20px;height:20px}
+.inf-card .inf-redes li b{font-weight:800}
+.inf-card .inf-ver{align-self:stretch;width:100%;margin-top:auto;min-height:46px;font-size:var(--t-ui)}
+.inf-card-corpo{gap:var(--e-3)}
+.inf-contagem-linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e-2);margin-bottom:var(--e-3)}
+.inf-contagem-linha .inf-contagem{margin:0;color:var(--tinta)}
+.inf-ordenar{display:inline-flex;align-items:center;gap:var(--e-2);font-size:var(--t-sm);color:var(--suave);font-weight:700}
+.inf .inf-ordenar select{width:auto;min-height:40px;padding:0 var(--e-3);background:transparent;font-weight:800;color:var(--tinta)}
+.inf-ver-mais{display:inline-flex;align-items:center;gap:4px;margin-top:var(--e-1);padding:6px 0;border:0;background:none;color:var(--marca);font:inherit;font-weight:900;cursor:pointer}
+.inf-ver-mais svg{width:18px;height:18px}
+.inf-filtros-botoes{display:grid;gap:var(--e-2)}
+
+@media (max-width:760px){
+  .inf .wrap.inf-layout,.inf.menu-aberto .wrap.inf-layout{grid-template-columns:1fr}
+  .inf-hamburguer{display:inline-flex;align-items:center;gap:var(--e-2);min-height:44px;margin:0 0 var(--e-3);padding:0 var(--e-4) 0 var(--e-3);border:0;border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);color:var(--tinta);font:inherit;font-weight:900;cursor:pointer}
+  .inf-hamburguer svg{width:24px;height:24px}
+  .inf-lateral{position:fixed;inset:0 auto 0 0;z-index:2600;width:min(300px,86vw);max-height:none;padding:var(--e-3);background:var(--fundo);translate:-105% 0;transition:translate .28s cubic-bezier(.2,0,0,1);visibility:hidden}
+  .inf-lateral.aberta{translate:0 0;visibility:visible;box-shadow:var(--sombra-alta)}
+  body.inf-menu-cel{overflow:hidden}
+  body.inf-menu-cel::after{content:"";position:fixed;inset:0;z-index:2500;background:rgba(20,6,14,.45)}
+  .inf-banner-botoes .btn{flex:1 1 100%}
 }
-@media (max-width:560px){.inf-card-pe{flex-wrap:wrap}.inf-card .inf-ver{width:100%}}
+@media (prefers-reduced-motion:reduce){.inf .wrap.inf-layout,.inf-lateral,.inf-lat-alternar svg{transition:none}}

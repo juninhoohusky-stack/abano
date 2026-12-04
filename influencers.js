@@ -137,6 +137,12 @@
     favoritos: ICL('<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>'),
     empresa: ICL('<path d="M4 20.5V9l8-5 8 5v11.5"/><path d="M9.5 20.5v-6h5v6M2.5 20.5h19"/>'),
     config: ICL('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    inicio: ICL('<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/>'),
+    eventos: ICL('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    achadinhos: ICL('<path d="M3.5 12.6V5a1.5 1.5 0 0 1 1.5-1.5h7.6l8.4 8.4a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>'),
+    pata: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6.6" cy="9.4" r="2.1"/><circle cx="10.6" cy="6.2" r="2.1"/><circle cx="15.4" cy="6.4" r="2.1"/><circle cx="18.8" cy="10.2" r="1.9"/><path d="M12 11.6c2.8 0 5.4 3.1 5.4 5.3 0 1.7-1.3 2.6-2.8 2.6-1.1 0-1.7-.5-2.6-.5s-1.6.5-2.6.5c-1.5 0-2.8-.9-2.8-2.6 0-2.2 2.6-5.3 5.4-5.3z"/></g></svg>',
+    ajuda: ICL('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17" r=".5" fill="currentColor"/>'),
+    criar: ICL('<circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.6-3.6 3.2-6 6.5-6 1.4 0 2.6.4 3.6 1.1"/><path d="M18 14v6M15 17h6"/>'),
     lapis: ICL('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     vitrine: ICL('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>')
   };
@@ -144,36 +150,67 @@
     const lat = $("inf-lateral"); if (!lat) return;
     const eu = est.sessao && est.eu;
     const naArea = ["vitrine", "embaixadores", "sobre", "cadastro", "perfil"].indexOf(v) >= 0;
-    const item = (href, ico, txt, ativo, extra, ir) => `<li><a href="${href}"${ir ? ` data-ir="${ir}"` : ""}${ativo ? ' aria-current="page"' : ""}>${ICO_MENU[ico]}<span>${txt}</span>${extra || ""}</a></li>`;
-    const av = eu && fotoOk(eu.foto_url);
-    const topo = eu
-      ? `<div class="inf-lat-eu"><a class="inf-lat-av" href="comunidade/?u=${esc(eu.usuario)}">${av ? `<img src="${esc(av)}" alt="">` : esc((eu.nome || "?").charAt(0).toUpperCase())}</a><div><b>${esc(eu.nome)}</b><small>@${esc(eu.usuario)}</small></div><a class="inf-lat-editar" href="conta.html" aria-label="Editar meu perfil">${ICO_MENU.lapis}</a></div>`
-      : `<div class="inf-lat-eu inf-lat-visitante"><b>Faça parte da Abanô</b><small>Entre para ver seu perfil, suas conquistas e seus contatos.</small><div class="inf-lat-botoes"><a class="btn btn-peq" href="entrar.html?volta=${encodeURIComponent(location.pathname + location.search)}">Entrar</a><a class="btn btn-sec btn-peq" href="cadastro.html?volta=%2Finfluencers.html">Criar conta</a></div></div>`;
+    const item = (href, ico, txt, ativo, extra, ir) => `<li><a href="${href}"${ir ? ` data-ir="${ir}"` : ""}${ativo ? ' aria-current="page"' : ""} title="${txt}">${ICO_MENU[ico]}<span>${txt}</span>${extra || ""}</a></li>`;
     const novo = '<small class="inf-lat-novo">Novo</small>';
-    const lista = eu ? [
-      item("comunidade/?u=" + encodeURIComponent(eu.usuario), "perfil", "Meu perfil"),
+    const av = eu && fotoOk(eu.foto_url);
+    const site = [
+      item("index.html", "inicio", "Início"),
+      item("comunidade/", "comunidade", "Comunidade"),
+      item("eventos.html", "eventos", "Eventos"),
+      item("loja.html", "achadinhos", "Achadinhos"),
+      item("influencers.html", "pata", "Pet Influencers", naArea, "", "vitrine")
+    ];
+    const minha = eu ? [
+      `<li><a href="comunidade/?u=${esc(eu.usuario)}" title="Meu perfil" class="inf-lat-eu-link"><span class="inf-lat-av">${av ? `<img src="${esc(av)}" alt="">` : esc((eu.nome || "?").charAt(0).toUpperCase())}</span><span>Meu perfil<small>@${esc(eu.usuario)}</small></span></a></li>`,
       item("comunidade/?u=" + encodeURIComponent(eu.usuario) + "#conquistas", "conquistas", "Minhas conquistas"),
-      item("influencers.html?v=cadastro", "estrela", "Sou Pet Influencer", naArea, novo, "cadastro"),
+      item("influencers.html?v=cadastro", "estrela", "Sou Pet Influencer", v === "cadastro", novo, "cadastro"),
       item("influencers.html?v=parcerias", "contatos", "Contatos e parcerias", v === "parcerias", "", "parcerias"),
       item("comunidade/?v=mensagens", "mensagens", "Mensagens"),
-      item("comunidade/", "comunidade", "Minha comunidade"),
       item("conta.html#pets", "pets", "Meus pets"),
       item("influencers.html?v=favoritos", "favoritos", "Favoritos", v === "favoritos", "", "favoritos"),
-      item("influencers.html?v=empresa", "empresa", est.empresa ? "Minha empresa" : "Sou empresa", v === "empresa", "", "empresa"),
-      item("conta.html", "config", "Configurações")
+      item("influencers.html?v=empresa", "empresa", est.empresa ? "Minha empresa" : "Sou uma empresa", v === "empresa", "", "empresa")
+    ] : [];
+    const volta = encodeURIComponent(location.pathname + location.search);
+    const fim = eu ? [
+      item("conta.html", "config", "Configurações"),
+      item("influencers.html?v=sobre", "ajuda", "Ajuda", v === "sobre", "", "sobre")
     ] : [
-      item("influencers.html", "vitrine", "Vitrine de Influencers", naArea, "", "vitrine"),
-      item("influencers.html?v=cadastro", "estrela", "Sou Pet Influencer", v === "cadastro", novo, "cadastro"),
-      item("influencers.html?v=empresa", "empresa", "Sou empresa", v === "empresa", "", "empresa"),
-      item("comunidade/", "comunidade", "Comunidade")
+      item("entrar.html?volta=" + volta, "perfil", "Entrar"),
+      item("cadastro.html?volta=%2Finfluencers.html", "criar", "Criar conta grátis"),
+      item("influencers.html?v=sobre", "ajuda", "Ajuda", v === "sobre", "", "sobre")
     ];
-    lat.innerHTML = `<div class="inf-lat-caixa">${topo}<nav aria-label="Meu menu"><ul class="inf-lat-menu">${lista.join("")}</ul></nav></div>
+    const aberta = lat.classList.contains("aberta");
+    lat.innerHTML = `<div class="inf-lat-caixa">
+        <div class="inf-lat-cab"><span class="inf-lat-titulo">Menu</span><button type="button" class="inf-lat-alternar" data-menu-alternar aria-expanded="${aberta}" aria-controls="inf-lateral" aria-label="${aberta ? "Recolher menu" : "Abrir menu"}">${ICL('<path d="m10 6 6 6-6 6"/>')}</button></div>
+        <nav aria-label="Navegação"><ul class="inf-lat-menu">${site.join("")}</ul>
+        ${minha.length ? `<ul class="inf-lat-menu inf-lat-sep">${minha.join("")}</ul>` : ""}
+        <ul class="inf-lat-menu inf-lat-sep inf-lat-fim">${fim.join("")}</ul></nav>
+      </div>
       <a class="inf-lat-promo" href="influencers.html?v=embaixadores" data-ir="embaixadores">
         ${ICO.coroa}<b>Seja um Embaixador Abanô!</b><span>Represente nossa comunidade e ganhe ainda mais visibilidade.</span>
         <span class="btn btn-peq">Saiba mais${ICO.seta}</span>
         <img src="imagens/cartao-husky.webp" alt="" width="520" height="591" loading="lazy" decoding="async">
       </a>`;
   }
+  // Menu recolhido por padrão (só ícones). No computador lembra a escolha; no celular abre por cima da página.
+  const ehCelular = () => matchMedia("(max-width:760px)").matches;
+  function abrirMenu(abrir) {
+    const lat = $("inf-lateral"), app = $("inf-app"); if (!lat) return;
+    lat.classList.toggle("aberta", abrir);
+    app.classList.toggle("menu-aberto", abrir);
+    document.body.classList.toggle("inf-menu-cel", abrir && ehCelular());
+    lat.querySelectorAll("[data-menu-alternar]").forEach((b) => { b.setAttribute("aria-expanded", String(abrir)); b.setAttribute("aria-label", abrir ? "Recolher menu" : "Abrir menu"); });
+    const h = $("inf-hamburguer"); if (h) h.setAttribute("aria-expanded", String(abrir));
+    if (!ehCelular()) { try { localStorage.setItem("abano-inf-menu", abrir ? "aberto" : "recolhido"); } catch (e) {} }
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-menu-alternar]")) { abrirMenu(!$("inf-lateral").classList.contains("aberta")); return; }
+    if (ehCelular() && document.body.classList.contains("inf-menu-cel")) {
+      if (e.target.closest(".inf-lateral a") || !e.target.closest(".inf-lateral")) abrirMenu(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("inf-menu-cel")) { abrirMenu(false); $("inf-hamburguer").focus(); } });
+  try { if (!ehCelular() && localStorage.getItem("abano-inf-menu") === "aberto") { $("inf-lateral").classList.add("aberta"); app.classList.add("menu-aberto"); } } catch (e) {}
 
   async function desenhar(rolar) {
     const r = rota();
@@ -203,12 +240,11 @@
     const foto = fotoCard(i), d = i.dono || {}, fav = est.favs.has(i.perfil);
     const av = fotoOk(d.foto_url) || fotoOk(i.pet_info && i.pet_info.foto_url);
     const redes = redesOrdem(i);
-    const principal = redes.slice().sort((a, b) => (Number(b.seguidores) || 0) - (Number(a.seguidores) || 0))[0];
     return `<article class="inf-card${i.embaixador ? " emb" : ""}">
       <a class="inf-card-foto" href="influencers.html?u=${esc(d.usuario)}" data-ir="perfil" data-u="${esc(d.usuario)}" tabindex="-1" aria-hidden="true">
         ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" decoding="async">` : `<span class="inf-sem-foto">${ICO.pata}</span>`}
       </a>
-      <div class="inf-card-selos">${i.embaixador ? seloEmbaixador() : seloInfluencer()}</div>
+      <div class="inf-card-selos">${seloInfluencer()}${i.embaixador ? seloEmbaixador() : ""}</div>
       ${est.sessao ? `<button type="button" class="inf-fav${fav ? " on" : ""}" data-fav="${esc(i.perfil)}" aria-pressed="${fav}" aria-label="${fav ? "Tirar dos favoritos" : "Favoritar"} ${esc(i.nome_criador)}">${ICO.coracao}</button>` : ""}
       <div class="inf-card-corpo">
         <div class="inf-card-quem">
@@ -219,15 +255,12 @@
             <p class="inf-local">${ICO.local}${esc(i.cidade)} - ${esc(i.estado)}</p>
           </div>
         </div>
-        <ul class="inf-redes" aria-label="Seguidores por rede social">
-          ${redes.map((r) => `<li class="r-${esc(r.rede)}" title="${esc(nomeRede(r))}: ${Number(r.seguidores).toLocaleString("pt-BR")} seguidores">${svgRede(r.rede)}<span class="sr">${esc(nomeRede(r))}: ${seguidores(r.seguidores)} seguidores</span></li>`).join("")}
-        </ul>
         <p class="inf-desc">${esc(i.apresentacao)}</p>
         <ul class="inf-cats">${(i.categorias || []).slice(0, 3).map((c) => `<li>${esc(CAT_CURTA[c] || c)}</li>`).join("")}${(i.categorias || []).length > 3 ? `<li>+${i.categorias.length - 3}</li>` : ""}</ul>
-        <div class="inf-card-pe">
-          ${principal ? `<span class="inf-seg" title="Maior rede: ${esc(nomeRede(principal))}. Os números de cada rede ficam no perfil.">${ICO.pessoas}<span><b>${seguidores(principal.seguidores)}</b> no ${esc(nomeRede(principal))}</span></span>` : "<span></span>"}
-          <a class="btn btn-peq inf-ver" href="influencers.html?u=${esc(d.usuario)}" data-ir="perfil" data-u="${esc(d.usuario)}">Ver perfil${ICO.seta}</a>
-        </div>
+        <ul class="inf-redes" aria-label="Seguidores por rede social">
+          ${redes.slice(0, 3).map((r) => `<li class="r-${esc(r.rede)}" title="${esc(nomeRede(r))}: ${Number(r.seguidores).toLocaleString("pt-BR")} seguidores">${svgRede(r.rede)}<b>${seguidores(r.seguidores)}</b><span class="sr"> seguidores no ${esc(nomeRede(r))}</span></li>`).join("")}
+        </ul>
+        <a class="btn btn-peq inf-ver" href="influencers.html?u=${esc(d.usuario)}" data-ir="perfil" data-u="${esc(d.usuario)}">Ver perfil</a>
       </div>
     </article>`;
   }
@@ -256,7 +289,7 @@
       if (f.cats.length && !f.cats.some((c) => (i.categorias || []).indexOf(c) >= 0)) return false;
       if (f.redes.length && !(i.redes || []).some((r) => f.redes.indexOf(r.rede) >= 0)) return false;
       if (termos.length) {
-        const t = semAcento([i.nome_criador, i.nome_pet, i.dono && i.dono.usuario, i.dono && i.dono.nome].concat(redesOrdem(i).map((r) => r.usuario)).join(" "));
+        const t = semAcento([i.nome_criador, i.nome_pet, i.dono && i.dono.usuario, i.dono && i.dono.nome, i.cidade, i.estado].concat(redesOrdem(i).map((r) => r.usuario)).join(" "));
         if (!termos.every((p) => t.indexOf(p) >= 0)) return false;
       }
       return true;
@@ -275,9 +308,9 @@
           <fieldset><legend>${ICO.local}Localização</legend>
             <div class="inf-duas">
               <label class="sr" for="inf-f-uf">Estado</label>
-              <select id="inf-f-uf" name="uf"><option value="">Estado</option>${ufs.map((u) => `<option${u === f.uf ? " selected" : ""}>${u}</option>`).join("")}</select>
+              <select id="inf-f-uf" name="uf"><option value="">Selecione o estado</option>${ufs.map((u) => `<option${u === f.uf ? " selected" : ""}>${u}</option>`).join("")}</select>
               <label class="sr" for="inf-f-cidade">Cidade</label>
-              <select id="inf-f-cidade" name="cidade"><option value="">Cidade</option>${cidadesDe(f.uf).map((c) => `<option${c === f.cidade ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+              <select id="inf-f-cidade" name="cidade"><option value="">Selecione a cidade</option>${cidadesDe(f.uf).map((c) => `<option${c === f.cidade ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
             </div>
           </fieldset>
           <fieldset><legend>${ICO.pata}Espécie do pet</legend>${checks("especie", ESPECIES, f.especies)}</fieldset>
@@ -290,18 +323,24 @@
         <header class="inf-res-topo">
           <div><h2>Encontre Pet Influencers</h2><p>Descubra criadores por região, rede social, tipo de conteúdo e muito mais.</p></div>
           <div class="inf-res-acoes">
-            <label class="inf-busca">${ICO.lupa}<span class="sr">Buscar por nome, pet ou @</span><input type="search" id="inf-busca" placeholder="Buscar por nome, pet ou @..." value="${esc(f.busca)}" autocomplete="off" enterkeyhint="search"></label>
+            <label class="inf-busca">${ICO.lupa}<span class="sr">Buscar por nome, pet, @ ou localização</span><input type="search" id="inf-busca" placeholder="Buscar por nome, pet, @ ou localização..." value="${esc(f.busca)}" autocomplete="off" enterkeyhint="search"></label>
             <button type="button" class="btn btn-sec inf-abrir-filtros" id="inf-abrir-filtros" aria-controls="inf-filtros" aria-expanded="false">${ICO.filtro}Filtros<span id="inf-n-filtros"></span></button>
           </div>
         </header>
-        <p class="inf-contagem" id="inf-contagem"></p>
+        <div class="inf-contagem-linha"><p class="inf-contagem" id="inf-contagem"></p>
+          <label class="inf-ordenar">Ordenar por:<select id="inf-ordem"><option value="relevantes">Mais relevantes</option><option value="seguidores">Mais seguidores</option><option value="recentes">Mais recentes</option><option value="nome">Nome (A a Z)</option></select></label></div>
         <div class="inf-grade" id="inf-grade"></div>
         <p class="inf-nota">Os números de seguidores são informados pelos próprios criadores e mostrados separadamente em cada rede.</p>
       </section>
     </div>`;
     const grade = $("inf-grade"), cont = $("inf-contagem"), form = $("inf-form-filtros");
     const pintar = () => {
-      const res = filtrar(lista);
+      const maior = (i) => Math.max(0, ...(i.redes || []).map((r) => Number(r.seguidores) || 0));
+      const ord = $("inf-ordem").value;
+      const res = filtrar(lista).slice();
+      if (ord === "seguidores") res.sort((a, b) => maior(b) - maior(a));
+      else if (ord === "recentes") res.sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+      else if (ord === "nome") res.sort((a, b) => a.nome_criador.localeCompare(b.nome_criador, "pt-BR"));
       const n = f.especies.length + f.cats.length + f.redes.length + (f.uf ? 1 : 0) + (f.cidade ? 1 : 0);
       $("inf-n-filtros").textContent = n ? " (" + n + ")" : "";
       if (!lista.length) {
@@ -309,7 +348,7 @@
         grade.innerHTML = `<div class="inf-vazio inf-vazio-grande">${ICO.pata}<h3>Seja o primeiro Pet Influencer da Abanô</h3><p>A vitrine está começando agora. Cadastre o seu perfil de criador e apareça aqui para toda a comunidade.</p><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Quero ser Pet Influencer</a></div>`;
         return;
       }
-      cont.textContent = res.length === 1 ? "1 criador encontrado" : res.length.toLocaleString("pt-BR") + " criadores encontrados";
+      cont.textContent = res.length === 1 ? "1 influenciador encontrado" : res.length.toLocaleString("pt-BR") + " influenciadores encontrados";
       grade.innerHTML = res.length ? res.map(cartao).join("") : `<div class="inf-vazio"><h3>Nenhum criador com esses filtros</h3><p>Tente outra cidade ou tire alguns filtros.</p><button type="button" class="btn btn-sec" data-limpar>Limpar filtros</button></div>`;
     };
     const lerForm = () => {
@@ -320,11 +359,21 @@
     };
     const fecharGaveta = () => { $("inf-filtros").classList.remove("aberto"); $("inf-abrir-filtros").setAttribute("aria-expanded", "false"); document.body.classList.remove("inf-travado"); };
     form.uf.addEventListener("change", () => {
-      form.cidade.innerHTML = '<option value="">Cidade</option>' + cidadesDe(form.uf.value).map((c) => `<option>${esc(c)}</option>`).join("");
+      form.cidade.innerHTML = '<option value="">Selecione a cidade</option>' + cidadesDe(form.uf.value).map((c) => `<option>${esc(c)}</option>`).join("");
     });
     form.addEventListener("submit", (e) => { e.preventDefault(); lerForm(); pintar(); fecharGaveta(); $("inf-grade").scrollIntoView({ block: "start", behavior: "smooth" }); });
     const limpar = () => { est.filtros = { uf: "", cidade: "", especies: [], cats: [], redes: [], busca: f.busca }; telaVitrine(); };
     $("inf-limpar").addEventListener("click", limpar);
+    $("inf-ordem").value = f.ordem || "relevantes";
+    $("inf-ordem").addEventListener("change", (e) => { f.ordem = e.target.value; pintar(); });
+    // "Ver mais" nos tipos de conteúdo: mostra 5 e abre o resto
+    const fsCat = form.querySelector('input[name="cat"]').closest("fieldset");
+    const extras = [...fsCat.querySelectorAll(".inf-check")].slice(5);
+    if (extras.length && !extras.some((x) => x.querySelector("input").checked)) {
+      extras.forEach((x) => { x.hidden = true; });
+      fsCat.insertAdjacentHTML("beforeend", `<button type="button" class="inf-ver-mais" aria-expanded="false">Ver mais <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`);
+      fsCat.querySelector(".inf-ver-mais").addEventListener("click", (e) => { extras.forEach((x) => { x.hidden = false; }); e.currentTarget.remove(); });
+    }
     grade.addEventListener("click", (e) => { if (e.target.closest("[data-limpar]")) { est.filtros.busca = ""; limpar(); } });
     let pausa;
     $("inf-busca").addEventListener("input", (e) => { clearTimeout(pausa); pausa = setTimeout(() => { f.busca = e.target.value.trim(); pintar(); }, 200); });
