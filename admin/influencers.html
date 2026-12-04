@@ -85,6 +85,19 @@
   .tabela{overflow-x:auto}
   .conversa-admin{margin-top:8px;padding:10px;border-radius:var(--raio-sm);background:var(--fundo);max-height:320px;overflow:auto}
   .conversa-admin p{margin:0 0 6px}
+  .emb-mapa{margin:0 0 var(--e-4);padding:var(--e-4);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+  .emb-mapa h2{margin:0 0 4px;font-size:var(--t-ui);font-weight:900}
+  .emb-mapa p{margin:0 0 var(--e-2);color:var(--suave);font-size:var(--t-sm)}
+  .emb-mapa h3{margin:0 0 4px;font-size:var(--t-xs);font-weight:900;color:var(--suave)}
+  .emb-mapa .tags{margin:0 0 var(--e-3)}
+  .emb-mapa .tags:last-child{margin-bottom:0}
+  .tag.zero{background:var(--areia);color:var(--suave)}
+  .tag.nova{background:var(--lima-clara);color:var(--sobre-lima)}
+  .emb-pet{display:flex;gap:var(--e-2);align-items:center;margin:0 0 var(--e-2)}
+  .emb-pet img,.emb-pet .ini{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--degrade-forte);color:#fff;display:grid;place-items:center;font-weight:900}
+  .emb-pet b{display:block}
+  .emb-pet small{display:block;color:var(--suave);font-size:var(--t-sm)}
+  #emb-csv{width:auto;margin:0;min-height:44px}
   @media (max-width:760px){.cri-corpo,.duas{grid-template-columns:1fr}.painel{padding:var(--e-5) var(--e-4) var(--e-10)}}
 </style>
 <script>if (window.top !== window.self) { document.documentElement.style.visibility = "hidden"; try { window.top.location.href = window.location.href; } catch (e) {} }</script>
@@ -125,6 +138,19 @@
       <button type="button" role="tab" aria-selected="false" data-aba="empresas">Empresas</button>
       <button type="button" role="tab" aria-selected="false" data-aba="parcerias">Parcerias</button>
       <button type="button" role="tab" aria-selected="false" data-aba="oportunidades">Oportunidades</button>
+      <button type="button" role="tab" aria-selected="false" data-aba="embaixadores">Embaixadores</button>
+    </div>
+    <div id="aba-embaixadores" hidden>
+      <div class="numeros" id="emb-numeros"></div>
+      <div class="emb-mapa" id="emb-mapa"></div>
+      <div class="barra">
+        <input type="search" id="emb-busca" placeholder="Buscar nome, @, pet, raça, cidade ou estado" aria-label="Buscar candidaturas">
+        <select id="emb-filtro" aria-label="Situação"><option value="analise">Em análise</option><option value="aprovado">Aprovados</option><option value="recusado">Não aprovados</option><option value="">Todas</option></select>
+        <select id="emb-com" aria-label="Comunidade"><option value="">Todas as comunidades</option></select>
+        <button type="button" class="btn btn-sec" id="emb-csv">Baixar lista dos embaixadores</button>
+      </div>
+      <p class="aviso" id="emb-aviso" role="status" hidden></p>
+      <div class="lista" id="emb-lista"><p class="vazio">Carregando…</p></div>
     </div>
     <div id="aba-empresas" hidden>
       <div class="numeros" id="emp-numeros"></div>
@@ -327,13 +353,123 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelector(".abas-admin").addEventListener("click", function (e) {
     var b = e.target.closest("[data-aba]"); if (!b) return;
     document.querySelectorAll(".abas-admin [data-aba]").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
-    ["criadores", "empresas", "parcerias", "oportunidades"].forEach(function (k) { $("aba-" + k).hidden = k !== b.dataset.aba; });
+    ["criadores", "empresas", "parcerias", "oportunidades", "embaixadores"].forEach(function (k) { $("aba-" + k).hidden = k !== b.dataset.aba; });
+    if (b.dataset.aba === "embaixadores" && !carregou.emb) { carregou.emb = 1; carregarCandidaturas(); }
     if (b.dataset.aba === "oportunidades" && !carregou.op) { carregou.op = 1; carregarOportunidades(); }
     if (b.dataset.aba === "empresas" && !carregou.emp) { carregou.emp = 1; carregarEmpresas(); }
     if (b.dataset.aba === "parcerias" && !carregou.par) { carregou.par = 1; carregarParcerias(); }
   });
   var faltaSql = function (m) { return /oportunidade/.test(m || "") && /exist|find|schema/i.test(m || "") ? "Rode o arquivo supabase/oportunidades.sql no Supabase para ativar." : /empresa|parceria/.test(m || "") && /exist|find|schema/i.test(m || "") ? "Rode o arquivo supabase/parcerias_empresas.sql no Supabase para ativar." : m; };
   var data = function (d) { return d ? new Date(d).toLocaleDateString("pt-BR") : ""; };
+
+  // ---------- Embaixadores: candidaturas ----------
+  var COMUN = { huskies: "Huskies", golden: "Golden Retrievers", spitz: "Spitz Alemão", srd: "Vira-lata (SRD)", border_collie: "Border Collies", bulldog_frances: "Bulldog Francês", outras_racas: "Outras raças de cães", gatos: "Gatos", outros_animais: "Outros animais" };
+  var CANAL = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", grupos: "Grupos e comunidades pet", eventos: "Eventos e encontros pet" };
+  var ESP_PET = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
+  var STC = { analise: "Em análise", aprovado: "Aprovado", recusado: "Não aprovado" };
+  var cands = [];
+  Object.keys(COMUN).forEach(function (k) { $("emb-com").insertAdjacentHTML("beforeend", '<option value="' + k + '">' + esc(COMUN[k]) + "</option>"); });
+  function avisoEmb(t, ok) { var a = $("emb-aviso"); a.textContent = t; a.className = "aviso" + (ok ? " ok" : ""); a.hidden = !t; if (t) a.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  function carregarCandidaturas() {
+    sb.rpc("embaixador_candidaturas_lista").then(function (r) {
+      if (r.error) { $("emb-lista").innerHTML = '<p class="vazio">' + esc(/embaixador/.test(r.error.message || "") && /exist|find|schema/i.test(r.error.message || "") ? "Rode o arquivo supabase/embaixadores_candidaturas.sql no Supabase para ativar." : r.error.message) + "</p>"; return; }
+      cands = r.data || []; desenharCandidaturas();
+    });
+  }
+  // Quantos embaixadores aprovados já cobrem cada comunidade, espécie e estado
+  function cobertura() {
+    var ap = cands.filter(function (c) { return c.status === "aprovado"; }), com = {}, esp = {}, uf = {};
+    ap.forEach(function (c) {
+      (c.comunidades || []).forEach(function (k) { com[k] = (com[k] || 0) + 1; });
+      if (c.pet_especie) esp[c.pet_especie] = (esp[c.pet_especie] || 0) + 1;
+      if (c.estado) uf[c.estado] = (uf[c.estado] || 0) + 1;
+    });
+    return { total: ap.length, com: com, esp: esp, uf: uf };
+  }
+  function desenharCandidaturas() {
+    var c = function (st) { return cands.filter(function (x) { return x.status === st; }).length; }, cob = cobertura();
+    $("emb-numeros").innerHTML = [[cands.length, "Candidaturas"], [c("analise"), "Em análise"], [c("aprovado"), "Aprovados"], [c("recusado"), "Não aprovados"], [Object.keys(cob.uf).length, "Estados com embaixador"]]
+      .map(function (n) { return '<div class="num"><b>' + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("");
+    var chips = function (mapa, cont) { return Object.keys(mapa).map(function (k) { var n = cont[k] || 0; return '<span class="tag' + (n ? " dest" : " zero") + '">' + esc(mapa[k]) + ": " + n + "</span>"; }).join(""); };
+    var ufs = Object.keys(cob.uf).sort();
+    $("emb-mapa").innerHTML = "<h2>Comunidades representadas pelos embaixadores aprovados</h2><p>Use para escolher candidaturas que levem a Abanô a comunidades, espécies e regiões que ainda não temos.</p>" +
+      "<h3>Raças e comunidades</h3>" + '<div class="tags">' + chips(COMUN, cob.com) + "</div>" +
+      "<h3>Espécies dos pets</h3>" + '<div class="tags">' + chips(ESP_PET, cob.esp) + "</div>" +
+      "<h3>Estados</h3>" + '<div class="tags">' + (ufs.length ? ufs.map(function (u) { return '<span class="tag dest">' + esc(u) + ": " + cob.uf[u] + "</span>"; }).join("") : '<span class="tag zero">Nenhum estado ainda</span>') + "</div>";
+    var f = $("emb-filtro").value, com = $("emb-com").value, q = sem($("emb-busca").value.trim());
+    var lista = cands.filter(function (x) {
+      if (f && x.status !== f) return false;
+      if (com && (x.comunidades || []).indexOf(com) < 0) return false;
+      return !q || sem([x.nome, x.nome_criador, x.usuario, x.pet_nome, x.pet_raca, x.cidade, x.estado, x.outras_comunidades].join(" ")).indexOf(q) >= 0;
+    });
+    $("emb-lista").innerHTML = lista.length ? lista.map(function (x) {
+      var tag = x.status === "aprovado" ? '<span class="tag emb">Aprovado</span>' : x.status === "recusado" ? '<span class="tag off">Não aprovado</span>' : '<span class="tag dest">Em análise</span>';
+      var comTags = (x.comunidades || []).map(function (k) {
+        var n = cob.com[k] || 0, ja = x.status === "aprovado" ? n - 1 : n;
+        return '<span class="tag' + (ja > 0 ? "" : " nova") + '" title="' + (ja > 0 ? ja + " embaixador(es) aprovado(s) já cobrem" : "Nenhum embaixador aprovado nesta comunidade ainda") + '">' + esc(COMUN[k] || k) + (ja > 0 ? " · " + ja : " · nova") + "</span>";
+      }).join("") + (x.outras_comunidades ? '<span class="tag ugc">' + esc(x.outras_comunidades) + "</span>" : "");
+      var ufNova = x.estado && !(cob.uf[x.estado] - (x.status === "aprovado" ? 1 : 0) > 0);
+      var redes = (x.redes || []).map(function (r) {
+        var nome = r.rede === "outra" ? (r.nome_rede || "Outra") : REDES[r.rede] || r.rede;
+        return '<li><a href="' + esc(r.link) + '" target="_blank" rel="noopener nofollow">' + esc(nome) + " @" + esc(r.usuario) + "</a><b>" + seguidores(r.seguidores) + "</b></li>";
+      }).join("");
+      var pet = '<div class="emb-pet">' + (x.pet_foto ? '<img src="' + esc(x.pet_foto) + '" alt="">' : '<span class="ini">' + esc((x.pet_nome || "?").charAt(0).toUpperCase()) + "</span>") +
+        "<div><b>" + esc(x.pet_nome || "Pet removido") + "</b><small>" + esc([ESP_PET[x.pet_especie], x.pet_raca].filter(Boolean).join(" · ")) + "</small></div></div>";
+      return '<article class="cri" data-cand="' + esc(x.id) + '"><div class="cri-topo">' + (x.foto_url ? '<img src="' + esc(x.foto_url) + '" alt="">' : '<span class="ini">' + esc((x.nome || "?").charAt(0).toUpperCase()) + "</span>") +
+        '<div class="cri-quem"><b>' + esc(x.nome || x.nome_criador) + '</b><small><a href="influencers.html?u=' + encodeURIComponent(x.usuario) + '" target="_blank" rel="noopener">@' + esc(x.usuario) + "</a>" + (x.nome_criador && x.nome_criador !== x.nome ? " · " + esc(x.nome_criador) : "") + " · " + esc(x.cidade || "") + " - " + esc(x.estado || "") + "</small>" +
+        "<small>Candidatura em " + data(x.criado_em) + (x.decidido_em ? " · decidida em " + data(x.decidido_em) : "") + "</small>" +
+        '<div class="tags">' + tag + (x.tipo_criador === "ambos" ? '<span class="tag ugc">Influencer e UGC</span>' : "") + (ufNova ? '<span class="tag nova">Primeiro embaixador do estado (' + esc(x.estado) + ")</span>" : "") + "</div></div></div>" +
+        '<div class="cri-corpo"><div>' + pet +
+        "<h3>Comunidades que alcança</h3><div class=\"tags\" style=\"margin:0 0 10px\">" + comTags + "</div>" +
+        "<h3>Onde divulga</h3><p class=\"apres\">" + esc((x.canais || []).map(function (k) { return CANAL[k] || k; }).join(", ")) + "</p>" +
+        '<h3 style="margin-top:10px">Por que quer ser Embaixador</h3><p class="apres">' + esc(x.motivo) + "</p>" +
+        '<h3 style="margin-top:10px">Como pretende divulgar</h3><p class="apres">' + esc(x.como_ajudar) + "</p></div>" +
+        "<div><h3>Redes e seguidores (informado pelo criador)</h3>" + (redes ? '<ul class="redes">' + redes + "</ul>" : '<p class="apres">Nenhuma rede.</p>') +
+        ((x.email || x.whatsapp) ? '<p class="contato"><b>Contato para campanhas</b> (privado): ' + esc([x.email, x.whatsapp].filter(Boolean).join(" · ")) + "</p>" : '<p class="contato">Sem contato comercial cadastrado. Use as mensagens da Comunidade.</p>') +
+        "</div></div>" +
+        '<div class="acoes">' +
+        (x.status !== "aprovado" ? '<button class="btn" data-emb-acao="aprovado">Aprovar</button>' : "") +
+        (x.status !== "recusado" ? '<button class="btn btn-perigo" data-emb-acao="recusado">Recusar</button>' : "") +
+        (x.status !== "analise" ? '<button class="btn btn-sec" data-emb-acao="analise">Manter em análise</button>' : "") +
+        '<a class="btn btn-sec" href="comunidade/?u=' + encodeURIComponent(x.usuario) + '" target="_blank" rel="noopener">Ver na Comunidade</a>' +
+        "</div></article>";
+    }).join("") : '<p class="vazio">' + (cands.length ? "Nenhuma candidatura com esse filtro." : "Nenhuma candidatura recebida ainda.") + "</p>";
+  }
+  $("emb-busca").addEventListener("input", desenharCandidaturas);
+  $("emb-filtro").addEventListener("change", desenharCandidaturas);
+  $("emb-com").addEventListener("change", desenharCandidaturas);
+  $("emb-lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-emb-acao]"); if (!b) return;
+    var id = b.closest("[data-cand]").dataset.cand, x = cands.find(function (y) { return y.id === id; }), para = b.dataset.embAcao;
+    var nome = x.nome || x.nome_criador;
+    var pergunta = para === "aprovado" ? "Aprovar " + nome + "? O selo de Embaixador Abanô aparece no perfil e a pessoa recebe um aviso no sininho."
+      : para === "recusado" ? "Recusar a candidatura de " + nome + "?" + (x.status === "aprovado" ? " O selo de Embaixador sai do perfil." : "") + " A pessoa recebe um aviso no sininho."
+      : "Voltar a candidatura de " + nome + " para análise?" + (x.status === "aprovado" ? " O selo de Embaixador sai do perfil até nova decisão." : "");
+    if (!confirm(pergunta)) return;
+    b.disabled = true;
+    sb.rpc("embaixador_decidir", { p_id: id, p_status: para }).then(function (r) {
+      b.disabled = false;
+      if (r.error) { avisoEmb("Não deu para salvar: " + r.error.message); return; }
+      x.status = para; x.decidido_em = para === "analise" ? null : new Date().toISOString(); x.embaixador = para === "aprovado";
+      var cri = todos.find(function (i) { return i.perfil === x.perfil; });
+      if (cri) { cri.embaixador = x.embaixador; numeros(); }
+      desenharCandidaturas();
+      avisoEmb(para === "aprovado" ? nome + " agora é Embaixador Abanô." : para === "recusado" ? "Candidatura de " + nome + " marcada como não aprovada." : "Candidatura de " + nome + " voltou para análise.", true);
+    });
+  });
+  $("emb-csv").addEventListener("click", function () {
+    var ap = cands.filter(function (x) { return x.status === "aprovado"; });
+    if (!ap.length) { avisoEmb("Ainda não há embaixadores aprovados."); return; }
+    var cel = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var linhas = [["Nome", "Usuário", "E-mail", "WhatsApp", "Cidade", "Estado", "Pet", "Espécie", "Raça", "Comunidades", "Onde divulga", "Aprovado em"]].concat(ap.map(function (x) {
+      return [x.nome || x.nome_criador, x.usuario, x.email, x.whatsapp, x.cidade, x.estado, x.pet_nome, ESP_PET[x.pet_especie] || "", x.pet_raca,
+        (x.comunidades || []).map(function (k) { return COMUN[k] || k; }).concat(x.outras_comunidades ? [x.outras_comunidades] : []).join(", "),
+        (x.canais || []).map(function (k) { return CANAL[k] || k; }).join(", "), data(x.decidido_em)];
+    }));
+    var blob = new Blob(["\ufeff" + linhas.map(function (l) { return l.map(cel).join(";"); }).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "embaixadores-abano.csv"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
 
   // ---------- Empresas ----------
   var SEG = { alimentacao: "Alimentação e rações", acessorios: "Acessórios e brinquedos", higiene: "Higiene e cuidados", saude: "Saúde veterinária", moda: "Moda pet", hospedagem: "Hospedagem pet friendly", passeios: "Passeios e experiências", servicos: "Serviços pet", varejo: "Pet shop e varejo", outros: "Outros" };

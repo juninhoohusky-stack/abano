@@ -1936,7 +1936,8 @@
     parceria_recusada: () => "recusou sua solicitação de parceria",
     parceria_confirmar: () => ": vocês fecharam uma parceria através da Abanô? Toque para responder",
     oportunidade_interesse: () => "tem interesse em uma oportunidade da sua empresa. Toque para ver os interessados",
-    advertencia: () => "enviou um aviso da moderação sobre a sua conta. Toque para ler"
+    advertencia: () => "enviou um aviso da moderação sobre a sua conta. Toque para ler",
+    embaixador: () => "respondeu a sua candidatura ao Programa de Embaixadores. Toque para ver"
   };
   const PARCERIA = /^(parceria_|oportunidade_)/;
   const ICONE_AVISO = {
@@ -1955,6 +1956,7 @@
     parceria_confirmar: '<path d="M4 12.5 8 8.5l3 2 3-2.5 6 4.5-5.5 5a1.6 1.6 0 0 1-2.3 0L4 12.5z"/>',
     oportunidade_interesse: '<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18"/>',
     advertencia: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+    embaixador: '<path d="M3.5 8.5 7.5 12 12 5l4.5 7 4-3.5-1.8 9.5H5.3z"/><path d="M5.5 20.5h13"/>',
     mencao: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.5 7"/>',
     boas_vindas: '<circle cx="7.5" cy="9" r="1.8"/><circle cx="12" cy="6.8" r="1.8"/><circle cx="16.5" cy="9" r="1.8"/><path d="M12 12c-3 0-5.5 3.2-5.5 5.4 0 1.5 1.3 2.3 2.8 1.8l1.4-.5a4 4 0 0 1 2.6 0l1.4.5c1.5.5 2.8-.3 2.8-1.8C17.5 15.2 15 12 12 12z"/>'
   };
@@ -1979,6 +1981,7 @@
     const link = g.tipo === "seguidor" ? linkPerfil(quem.de_usuario)
       : g.tipo === "oportunidade_interesse" ? "influencers.html?v=oportunidades"
       : g.tipo === "advertencia" ? "conta.html#avisos-moderacao"
+      : g.tipo === "embaixador" ? "influencers.html?v=candidatura"
       : ehParceria ? "influencers.html?v=parcerias"
       : g.tipo === "convite_clube" ? linkClube(g.clube || "")
       : g.tipo === "pedido_adocao" ? "ong.html#pedidos"

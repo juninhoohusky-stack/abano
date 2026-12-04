@@ -90,7 +90,7 @@
   };
   const erroMsg = (e) => {
     const m = (e && e.message) || "";
-    if (/influenciador|empresa|parceria|oportunidade/.test(m) && /does not exist|schema cache|Could not find/.test(m)) return "Esta área está sendo ativada. Tente de novo em instantes.";
+    if (/influenciador|empresa|parceria|oportunidade|embaixador/.test(m) && /does not exist|schema cache|Could not find/.test(m)) return "Esta área está sendo ativada. Tente de novo em instantes.";
     if (/P0001/.test((e && e.code) || "") || /^[A-ZÁÉÍÓÚ]/.test(m)) return m;
     return "Algo deu errado. Tente de novo.";
   };
@@ -146,7 +146,7 @@
   function rota() {
     const q = new URLSearchParams(location.search);
     if (q.get("u")) return { v: "perfil", u: q.get("u").toLowerCase() };
-    return { v: ["embaixadores", "sobre", "cadastro", "empresa", "parcerias", "favoritos", "conquistas", "oportunidades"].indexOf(q.get("v")) >= 0 ? q.get("v") : "vitrine" };
+    return { v: ["embaixadores", "candidatura", "sobre", "cadastro", "empresa", "parcerias", "favoritos", "conquistas", "oportunidades"].indexOf(q.get("v")) >= 0 ? q.get("v") : "vitrine" };
   }
   function ir(v, extra) {
     const url = v === "perfil" ? "influencers.html?u=" + encodeURIComponent(extra) : v === "vitrine" ? "influencers.html" : "influencers.html?v=" + v;
@@ -183,6 +183,7 @@
     oportunidades: ICL('<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18M10.5 12.5v1.5h3v-1.5"/>'),
     ugc: ICL('<rect x="3" y="6.5" width="13" height="11" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3"/>'),
     cadeado: ICL('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>'),
+    coroa: ICL('<path d="M3.5 8.5 7.5 12 12 5l4.5 7 4-3.5-1.8 9.5H5.3z"/><path d="M5.5 20.5h13"/>'),
     lapis: ICL('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     vitrine: ICL('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>')
   };
@@ -208,7 +209,8 @@
           item("conta.html#pets", "pets", "Meus pets"),
           item("influencers.html?v=cadastro", "lapis", "Editar meu cadastro", v === "cadastro", "", "cadastro")],
         [item("influencers.html", "vitrine", "Vitrine de Influencers", v === "vitrine", "", "vitrine"),
-          item("influencers.html?v=embaixadores", "estrela", "Embaixadores Abanô", v === "embaixadores", "", "embaixadores")],
+          item("influencers.html?v=embaixadores", "estrela", "Embaixadores Abanô", v === "embaixadores", "", "embaixadores"),
+          c.embaixador || c.tipo_criador === "ugc" ? "" : item("influencers.html?v=candidatura", "coroa", "Quero ser Embaixador", v === "candidatura", "", "candidatura")].filter(Boolean),
         est.empresa ? [item("influencers.html?v=empresa", "empresa", "Minha empresa", v === "empresa", "", "empresa")] : []
       ];
       promo = !c.embaixador;
@@ -251,7 +253,7 @@
         <nav aria-label="${titulo}">${grupos.filter((g) => g.length).map((g, n) => `<ul class="inf-lat-menu${n ? " inf-lat-sep" : ""}">${g.join("")}</ul>`).join("")}
         <ul class="inf-lat-menu inf-lat-sep inf-lat-fim">${fim.join("")}</ul></nav>
       </div>
-      ${promo ? `<a class="inf-lat-promo" href="influencers.html?v=embaixadores" data-ir="embaixadores">
+      ${promo ? `<a class="inf-lat-promo" href="influencers.html?v=${quem === "influencer" && est.criador.tipo_criador !== "ugc" ? "candidatura" : "embaixadores"}" data-ir="${quem === "influencer" && est.criador.tipo_criador !== "ugc" ? "candidatura" : "embaixadores"}">
         ${ICO.coroa}<b>Seja um Embaixador Abanô!</b><span>Represente nossa comunidade e ganhe ainda mais visibilidade.</span>
         <span class="btn btn-peq">Saiba mais${ICO.seta}</span>
         <img src="imagens/cartao-husky.webp" alt="" width="520" height="591" loading="lazy" decoding="async">
@@ -317,6 +319,7 @@
     try {
       if (r.v === "vitrine") await telaVitrine();
       else if (r.v === "embaixadores") await telaEmbaixadores();
+      else if (r.v === "candidatura") await telaCandidatura();
       else if (r.v === "sobre") telaSobre();
       else if (r.v === "perfil") await telaPerfil(r.u);
       else if (r.v === "cadastro") await telaCadastro();
@@ -532,13 +535,102 @@
       <div class="inf-emb-intro">
         <span class="inf-emb-ico">${ICO.coroa}</span>
         <div><h2>Embaixadores Abanô</h2>
-        <p>Os embaixadores são criadores escolhidos pela equipe da Abanô para representar a nossa comunidade. Não existe inscrição para embaixador: a equipe acompanha os Pet Influencers cadastrados e faz o convite.</p></div>
+        <p>Os embaixadores ajudam a levar a Abanô para novas comunidades pet. Buscamos tutores de raças, espécies e regiões diferentes: o que conta é a sua ligação com a comunidade, não só o número de seguidores.</p>
+        <p class="inf-emb-cta">${est.criador && est.criador.embaixador ? `<span class="inf-selo inf-selo-emb">${ICO.coroa}Você é Embaixador Abanô</span>` : `<a class="btn" href="influencers.html?v=candidatura" data-ir="candidatura">${ICO.coroa}Quero ser Embaixador</a><small>Para Pet Influencers cadastrados na Abanô.</small>`}</p></div>
       </div>
       <h3 class="inf-sub">Benefícios do programa</h3>
       <ul class="inf-beneficios">${BENEFICIOS.map(([t, d]) => `<li><span>${ICO.ok}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join("")}</ul>
       <h3 class="inf-sub">Nossos embaixadores</h3>
-      ${lista.length ? `<div class="inf-grade">${lista.map(cartao).join("")}</div>` : `<div class="inf-vazio">${ICO.coroa}<h3>Os primeiros embaixadores serão anunciados em breve</h3><p>Cadastre-se como Pet Influencer para ficar no radar da equipe da Abanô.</p><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Quero ser Pet Influencer</a></div>`}
+      ${lista.length ? `<div class="inf-grade">${lista.map(cartao).join("")}</div>` : `<div class="inf-vazio">${ICO.coroa}<h3>Os primeiros embaixadores serão anunciados em breve</h3><p>Pet Influencers cadastrados podem enviar a candidatura ao programa.</p><a class="btn" href="influencers.html?v=candidatura" data-ir="candidatura">Quero ser Embaixador</a></div>`}
     </section>`;
+  }
+
+  // ---------- Candidatura ao Programa de Embaixadores ----------
+  const COMUNIDADES = { huskies: "Huskies", golden: "Golden Retrievers", spitz: "Spitz Alemão", srd: "Vira-lata (SRD)", border_collie: "Border Collies", bulldog_frances: "Bulldog Francês", outras_racas: "Outras raças de cães", gatos: "Gatos", outros_animais: "Outros animais" };
+  const CANAIS = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", grupos: "Grupos e comunidades pet", eventos: "Eventos e encontros pet" };
+  const ESP_PET = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
+  const ST_CAND = { analise: ["Em análise", "A equipe da Abanô está avaliando a sua candidatura. Você recebe um aviso no sininho quando houver resposta."], aprovado: ["Aprovado", "Bem-vindo ao Programa de Embaixadores! O selo já aparece no seu perfil e a equipe vai entrar em contato sobre as próximas campanhas."], recusado: ["Não aprovado", "Desta vez a sua candidatura não foi aprovada. Continue criando e participando da comunidade: o programa vai abrir novas vagas."] };
+  async function telaCandidatura() {
+    document.title = "Quero ser Embaixador | Pet Influencers Abanô";
+    const voltar = `<a class="inf-voltar" href="influencers.html?v=embaixadores" data-ir="embaixadores">${ICO.voltar}Embaixadores Abanô</a>`;
+    const topo = `<header class="inf-cad-topo"><h1>Quero ser Embaixador Abanô</h1><p>Ajude a levar a Abanô para novas comunidades pet e faça parte do nosso programa de embaixadores.</p></header>`;
+    const aviso = (titulo, texto, botao) => { tela.innerHTML = `${voltar}<section class="inf-cad inf-cand">${topo}<div class="inf-vazio">${ICO.coroa}<h2>${titulo}</h2><p>${texto}</p>${botao || ""}</div></section>`; };
+    if (!est.sessao) return aviso("Entre para se candidatar", "A candidatura é feita com a sua conta da Abanô.", `<a class="btn" href="entrar.html?volta=${encodeURIComponent("/influencers.html?v=candidatura")}">Entrar</a>`);
+    const c = est.criador;
+    if (!c) return aviso("Primeiro faça o seu cadastro de Pet Influencer", "O programa é para Pet Influencers cadastrados na Abanô. Leva poucos minutos, e depois você volta aqui para se candidatar.", `<a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Fazer meu cadastro</a>`);
+    const uid = est.sessao.user.id;
+    const cand = await sb.from("embaixador_candidaturas").select("*").eq("perfil", uid).maybeSingle();
+    if (cand.error && !/does not exist|schema cache/i.test(cand.error.message || "")) throw cand.error;
+    const ja = cand.data;
+    if (ja) {
+      const st = ST_CAND[ja.status] || ST_CAND.analise, dt = (d) => d ? new Date(d).toLocaleDateString("pt-BR") : "";
+      const lista = (arr, mapa) => (arr || []).map((k) => `<li>${esc(mapa[k] || k)}</li>`).join("");
+      tela.innerHTML = `${voltar}<section class="inf-cad inf-cand">${topo}
+        <div class="inf-cand-status st-${esc(ja.status)}">
+          <span class="inf-cand-selo">${ja.status === "aprovado" ? ICO.coroa : ja.status === "recusado" ? ICO.pata : ICO_MENU.estrela}${esc(st[0])}</span>
+          <p>${esc(st[1])}</p>
+          <small>Candidatura enviada em ${dt(ja.criado_em)}${ja.decidido_em && ja.status !== "analise" ? ` · respondida em ${dt(ja.decidido_em)}` : ""}</small>
+        </div>
+        <div class="inf-cand-resumo">
+          <h2 class="inf-sub primeiro">Suas respostas</h2>
+          <dl>
+            <dt>Pet que representa você</dt><dd>${esc(ja.pet_nome || "-")}</dd>
+            <dt>Comunidades</dt><dd><ul class="inf-cand-tags">${lista(ja.comunidades, COMUNIDADES)}${ja.outras_comunidades ? `<li>${esc(ja.outras_comunidades)}</li>` : ""}</ul></dd>
+            <dt>Onde divulga</dt><dd><ul class="inf-cand-tags">${lista(ja.canais, CANAIS)}</ul></dd>
+            <dt>Por que quer ser Embaixador</dt><dd>${esc(ja.motivo)}</dd>
+            <dt>Como pretende divulgar</dt><dd>${esc(ja.como_ajudar)}</dd>
+          </dl>
+        </div>
+      </section>`;
+      return;
+    }
+    if (c.embaixador) return aviso("Você já é Embaixador Abanô", "O selo já aparece no seu perfil e na vitrine. Obrigado por representar a nossa comunidade!", `<a class="btn" href="influencers.html?v=embaixadores" data-ir="embaixadores">Ver os embaixadores</a>`);
+    if (c.tipo_criador === "ugc") return aviso("O programa é para Pet Influencers", "Seu cadastro hoje é só de UGC Creator. Para se candidatar, atualize o cadastro para Pet Influencer ou \"Os dois\".", `<a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Atualizar meu cadastro</a>`);
+    const pets = await sb.from("pets").select("id,nome,especie,raca,foto_url").eq("dono", uid).order("criado_em");
+    if (pets.error) throw pets.error;
+    const meus = pets.data || [];
+    if (!meus.length) return aviso("Cadastre o seu pet primeiro", "Na candidatura você escolhe qual pet representa você na Abanô. Cadastre pelo menos um pet em Minha conta e volte aqui.", `<a class="btn" href="conta.html#pets">Cadastrar meu pet</a>`);
+    const opcao = (nome, mapa) => Object.keys(mapa).map((k) => `<label class="inf-op"><input type="checkbox" name="${nome}" value="${k}"><span>${esc(mapa[k])}</span></label>`).join("");
+    tela.innerHTML = `${voltar}<section class="inf-cad inf-cand">${topo}
+      <form id="inf-cand-form" class="inf-passo" novalidate>
+        <fieldset><legend>Qual pet representa você na Abanô?</legend>
+          <div class="inf-cand-pets">${meus.map((x, n) => `<label class="inf-cand-pet"><input type="radio" name="pet" value="${esc(x.id)}"${meus.length === 1 || n === 0 ? " checked" : ""}>
+            ${fotoOk(x.foto_url) ? `<img src="${esc(x.foto_url)}" alt="" loading="lazy">` : `<span class="inf-sem-foto">${ICO.pata}</span>`}
+            <span><b>${esc(x.nome)}</b><small>${esc([ESP_PET[x.especie], x.raca].filter(Boolean).join(" · "))}</small></span></label>`).join("")}</div>
+        </fieldset>
+        <fieldset><legend>Qual comunidade você tem mais facilidade de alcançar? <small>(marque quantas quiser)</small></legend>
+          <div class="inf-ops">${opcao("comunidade", COMUNIDADES)}</div>
+          <label class="inf-cand-outras"><span>Outras raças ou comunidades <small>(opcional)</small></span><input name="outras" maxlength="150" placeholder="Ex.: Shih Tzu, Pug, gatos persas, coelhos"></label>
+        </fieldset>
+        <fieldset><legend>Onde você consegue divulgar a Abanô?</legend>
+          <div class="inf-ops">${opcao("canal", CANAIS)}</div>
+        </fieldset>
+        <div class="inf-campos">
+          <label class="inf-col2">Por que gostaria de ser Embaixador Abanô?<textarea name="motivo" rows="3" minlength="15" maxlength="500" required></textarea><small><span data-conta="motivo">0</span>/500 · mínimo de 15 letras</small></label>
+          <label class="inf-col2">Como pretende ajudar a divulgar a Abanô?<textarea name="como" rows="3" minlength="15" maxlength="500" required placeholder="Ex.: posts e stories com o meu pet, falar da Abanô no grupo da raça, levar a Abanô aos encontros da cidade"></textarea><small><span data-conta="como">0</span>/500 · mínimo de 15 letras</small></label>
+        </div>
+        <p class="inf-ajuda inf-cand-nota">Nome, foto, cidade e redes sociais vêm do seu cadastro de Pet Influencer, não precisa preencher de novo.</p>
+        <p class="inf-erro" id="inf-cand-erro" role="alert" hidden></p>
+        <div class="inf-cad-botoes"><button type="submit" class="btn">Enviar candidatura</button></div>
+      </form>
+    </section>`;
+    const f = $("inf-cand-form"), erro = $("inf-cand-erro");
+    f.addEventListener("input", (e) => { const t = e.target; if (t.tagName === "TEXTAREA") f.querySelector(`[data-conta="${t.name}"]`).textContent = t.value.trim().length; });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const marcados = (n) => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
+      const pet = (f.querySelector('input[name="pet"]:checked') || {}).value, coms = marcados("comunidade"), canais = marcados("canal");
+      const outras = f.outras.value.trim(), motivo = f.motivo.value.trim(), como = f.como.value.trim();
+      const falha = !pet ? "Escolha o pet que representa você." : !coms.length && outras.length < 2 ? "Marque pelo menos uma comunidade ou escreva outra." : !canais.length ? "Marque pelo menos um lugar onde você divulga." : motivo.length < 15 ? "Conte um pouco mais por que quer ser Embaixador (mínimo de 15 letras)." : como.length < 15 ? "Conte um pouco mais como pretende divulgar (mínimo de 15 letras)." : "";
+      erro.hidden = !falha; erro.textContent = falha;
+      if (falha) { erro.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      const b = f.querySelector('button[type="submit"]'); b.disabled = true; b.textContent = "Enviando…";
+      const r = await sb.rpc("embaixador_candidatar", { p_pet: pet, p_comunidades: coms, p_outras: outras, p_canais: canais, p_motivo: motivo, p_como: como });
+      if (r.error) { erro.hidden = false; erro.textContent = erroMsg(r.error); b.disabled = false; b.textContent = "Enviar candidatura"; return; }
+      toast("Candidatura enviada! Avisaremos no sininho quando houver resposta.");
+      window.scrollTo({ top: 0 });
+      telaCandidatura();
+    });
   }
 
   // ---------- Sobre ----------
@@ -607,7 +699,7 @@
           <div class="inf-perfil-selos">${selosCriador(i)}</div>
         </div>
         <div class="inf-perfil-acoes">
-          ${meu ? `<a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Editar meu cadastro</a>` : `<button type="button" class="btn" id="inf-pedir">${ICO.pessoas}Tenho interesse em parceria</button>`}
+          ${meu ? `<a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Editar meu cadastro</a>${!i.embaixador && i.tipo_criador !== "ugc" ? `<a class="btn btn-sec" href="influencers.html?v=candidatura" data-ir="candidatura">${ICO.coroa}Quero ser Embaixador</a>` : ""}` : `<button type="button" class="btn" id="inf-pedir">${ICO.pessoas}Tenho interesse em parceria</button>`}
           ${!meu && est.sessao ? `<button type="button" class="btn btn-sec inf-fav-perfil${fav ? " on" : ""}" data-fav="${esc(i.perfil)}" aria-pressed="${fav}">${ICO.coracao}<span>Favoritar</span></button>` : ""}
           <a class="btn btn-sec" href="comunidade/?u=${esc(p.data.usuario)}">Ver na Comunidade</a>
         </div>
