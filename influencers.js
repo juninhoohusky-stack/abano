@@ -383,34 +383,36 @@
     const ufs = [...new Set(lista.map((i) => i.estado))].sort();
     const cidadesDe = (uf) => [...new Set(lista.filter((i) => !uf || i.estado === uf).map((i) => i.cidade))].sort((a, b) => a.localeCompare(b, "pt-BR"));
     tela.innerHTML = `<div class="inf-vitrine">
-      <aside class="inf-filtros" id="inf-filtros" aria-label="Filtrar influenciadores">
-        <div class="inf-filtros-topo"><h2>${ICO.filtro}Filtrar influenciadores</h2><button type="button" class="inf-fechar-filtros" id="inf-fechar-filtros" aria-label="Fechar filtros">×</button></div>
-        <form id="inf-form-filtros">
-          <fieldset><legend>${ICO.local}Localização</legend>
-            <div class="inf-duas">
-              <label class="sr" for="inf-f-uf">Estado</label>
-              <select id="inf-f-uf" name="uf"><option value="">Selecione o estado</option>${ufs.map((u) => `<option${u === f.uf ? " selected" : ""}>${u}</option>`).join("")}</select>
-              <label class="sr" for="inf-f-cidade">Cidade</label>
-              <select id="inf-f-cidade" name="cidade"><option value="">Selecione a cidade</option>${cidadesDe(f.uf).map((c) => `<option${c === f.cidade ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
-            </div>
-          </fieldset>
-          <fieldset><legend>${ICO.pessoas}Tipo de criador</legend>${checks("tipoc", { influencer: "Pet Influencer", ugc: "UGC Creator" }, f.tipos)}</fieldset>
-          <fieldset><legend>${ICO.pata}Espécie do pet</legend>${checks("especie", ESPECIES, f.especies)}</fieldset>
-          <fieldset><legend>${ICO.pessoas}Rede social</legend>${checks("redef", { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", kwai: "Kwai", outra: "Outras redes" }, f.redes)}</fieldset>
-          <fieldset><legend>${ICO.filtro}Tipo de conteúdo</legend>${checks("cat", { rotina: "Rotina e cotidiano", dicas: "Dicas e cuidados", humor: "Humor e entretenimento", adestramento: "Adestramento", viagens: "Viagens e passeios", resenhas: "Resenhas de produtos", moda: "Moda e acessórios", alimentacao: "Alimentação", saude: "Saúde e bem-estar", outros: "Outros" }, f.cats)}</fieldset>
-          <div class="inf-filtros-botoes"><button type="submit" class="btn">Aplicar filtros</button><button type="button" class="btn btn-sec" id="inf-limpar">Limpar filtros</button></div>
-        </form>
-      </aside>
       <section class="inf-resultados">
         <header class="inf-res-topo">
           <div><h2>Encontre Pet Influencers e UGC Creators</h2><p>Descubra criadores por região, rede social, tipo de conteúdo e muito mais.</p></div>
           <div class="inf-res-acoes">
             <label class="inf-busca">${ICO.lupa}<span class="sr">Buscar por nome, pet, @ ou localização</span><input type="search" id="inf-busca" placeholder="Buscar por nome, pet, @ ou localização..." value="${esc(f.busca)}" autocomplete="off" enterkeyhint="search"></label>
-            <button type="button" class="btn btn-sec inf-abrir-filtros" id="inf-abrir-filtros" aria-controls="inf-filtros" aria-expanded="false">${ICO.filtro}Filtros<span id="inf-n-filtros"></span></button>
+            <button type="button" class="btn btn-sec inf-abrir-filtros" id="inf-abrir-filtros" aria-controls="inf-filtros" aria-expanded="false">${ICO.filtro}Filtros<span class="inf-n-filtros" id="inf-n-filtros"></span></button>
+            <label class="inf-ordenar"><span class="inf-ordenar-rot">Ordenar por:</span><select id="inf-ordem"><option value="relevantes">Mais relevantes</option><option value="seguidores">Mais seguidores</option><option value="recentes">Mais recentes</option><option value="nome">Nome (A a Z)</option></select></label>
           </div>
         </header>
-        <div class="inf-contagem-linha"><p class="inf-contagem" id="inf-contagem"></p>
-          <label class="inf-ordenar">Ordenar por:<select id="inf-ordem"><option value="relevantes">Mais relevantes</option><option value="seguidores">Mais seguidores</option><option value="recentes">Mais recentes</option><option value="nome">Nome (A a Z)</option></select></label></div>
+        <div class="inf-ativos" id="inf-ativos" hidden></div>
+      <aside class="inf-filtros" id="inf-filtros" aria-label="Filtrar criadores">
+          <div class="inf-filtros-topo"><h2>${ICO.filtro}Filtrar criadores</h2><button type="button" class="inf-fechar-filtros" id="inf-fechar-filtros" aria-label="Fechar filtros">×</button></div>
+          <form id="inf-form-filtros"><div class="inf-filtros-campos">
+            <fieldset><legend>${ICO.local}Localização</legend>
+              <div class="inf-duas">
+                <label class="sr" for="inf-f-uf">Estado</label>
+                <select id="inf-f-uf" name="uf"><option value="">Selecione o estado</option>${ufs.map((u) => `<option${u === f.uf ? " selected" : ""}>${u}</option>`).join("")}</select>
+                <label class="sr" for="inf-f-cidade">Cidade</label>
+                <select id="inf-f-cidade" name="cidade"><option value="">Selecione a cidade</option>${cidadesDe(f.uf).map((c) => `<option${c === f.cidade ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+              </div>
+            </fieldset>
+            <fieldset><legend>${ICO.pessoas}Tipo de criador</legend>${checks("tipoc", { influencer: "Pet Influencer", ugc: "UGC Creator" }, f.tipos)}</fieldset>
+            <fieldset><legend>${ICO.pata}Espécie do pet</legend>${checks("especie", ESPECIES, f.especies)}</fieldset>
+            <fieldset><legend>${ICO.pessoas}Rede social</legend>${checks("redef", { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", kwai: "Kwai", outra: "Outras redes" }, f.redes)}</fieldset>
+            <fieldset><legend>${ICO.filtro}Tipo de conteúdo</legend>${checks("cat", { rotina: "Rotina e cotidiano", dicas: "Dicas e cuidados", humor: "Humor e entretenimento", adestramento: "Adestramento", viagens: "Viagens e passeios", resenhas: "Resenhas de produtos", moda: "Moda e acessórios", alimentacao: "Alimentação", saude: "Saúde e bem-estar", outros: "Outros" }, f.cats)}</fieldset>
+            </div>
+            <div class="inf-filtros-botoes"><button type="submit" class="btn">Aplicar filtros</button><button type="button" class="btn btn-sec" id="inf-limpar">Limpar filtros</button></div>
+          </form>
+        </aside>
+        <p class="inf-contagem" id="inf-contagem"></p>
         <div class="inf-grade" id="inf-grade"></div>
         <p class="inf-nota">Os números de seguidores são informados pelos próprios criadores e mostrados separadamente em cada rede.</p>
       </section>
@@ -424,7 +426,18 @@
       else if (ord === "recentes") res.sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
       else if (ord === "nome") res.sort((a, b) => a.nome_criador.localeCompare(b.nome_criador, "pt-BR"));
       const n = f.tipos.length + f.especies.length + f.cats.length + f.redes.length + (f.uf ? 1 : 0) + (f.cidade ? 1 : 0);
-      $("inf-n-filtros").textContent = n ? " (" + n + ")" : "";
+      $("inf-n-filtros").textContent = n || "";
+      const chips = [];
+      const chip = (grupo, val, txt) => chips.push(`<button type="button" class="inf-ativo" data-tirar="${grupo}" data-val="${esc(val)}" aria-label="Tirar o filtro ${esc(txt)}">${esc(txt)}<span aria-hidden="true">×</span></button>`);
+      if (f.uf) chip("uf", f.uf, f.uf);
+      if (f.cidade) chip("cidade", f.cidade, f.cidade);
+      f.tipos.forEach((k) => chip("tipos", k, k === "ugc" ? "UGC Creator" : "Pet Influencer"));
+      f.especies.forEach((k) => chip("especies", k, ESPECIES[k] || k));
+      f.redes.forEach((k) => chip("redes", k, k === "outra" ? "Outras redes" : (REDES[k] || REDES.outra).nome));
+      f.cats.forEach((k) => chip("cats", k, CATEGORIAS[k] || k));
+      const at = $("inf-ativos");
+      at.hidden = !chips.length;
+      at.innerHTML = chips.join("") + (chips.length ? `<button type="button" class="inf-ativo-limpar" data-limpar-tudo><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>Limpar filtros</button>` : "");
       if (!lista.length) {
         cont.textContent = "";
         grade.innerHTML = `<div class="inf-vazio inf-vazio-grande">${ICO.pata}<h3>Seja o primeiro Pet Influencer da Abanô</h3><p>A vitrine está começando agora. Cadastre o seu perfil de criador e apareça aqui para toda a comunidade.</p><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Quero ser Pet Influencer</a></div>`;
@@ -441,10 +454,17 @@
       f.redes = [...form.querySelectorAll('input[name="redef"]:checked')].map((x) => x.value);
     };
     const fecharGaveta = () => { $("inf-filtros").classList.remove("aberto"); $("inf-abrir-filtros").setAttribute("aria-expanded", "false"); document.body.classList.remove("inf-travado"); };
+    $("inf-ativos").addEventListener("click", (e) => {
+      if (e.target.closest("[data-limpar-tudo]")) { limpar(); return; }
+      const b = e.target.closest("[data-tirar]"); if (!b) return;
+      const g = b.dataset.tirar, val = b.dataset.val;
+      if (g === "uf") { f.uf = ""; f.cidade = ""; } else if (g === "cidade") f.cidade = ""; else f[g] = f[g].filter((x) => x !== val);
+      telaVitrine();
+    });
     form.uf.addEventListener("change", () => {
       form.cidade.innerHTML = '<option value="">Selecione a cidade</option>' + cidadesDe(form.uf.value).map((c) => `<option>${esc(c)}</option>`).join("");
     });
-    form.addEventListener("submit", (e) => { e.preventDefault(); lerForm(); pintar(); fecharGaveta(); $("inf-grade").scrollIntoView({ block: "start", behavior: "smooth" }); });
+    form.addEventListener("submit", (e) => { e.preventDefault(); lerForm(); pintar(); fecharGaveta(); });
     const limpar = () => { est.filtros = { uf: "", cidade: "", especies: [], cats: [], redes: [], tipos: [], busca: f.busca }; telaVitrine(); };
     $("inf-limpar").addEventListener("click", limpar);
     $("inf-ordem").value = f.ordem || "relevantes";
@@ -460,7 +480,11 @@
     grade.addEventListener("click", (e) => { if (e.target.closest("[data-limpar]")) { est.filtros.busca = ""; limpar(); } });
     let pausa;
     $("inf-busca").addEventListener("input", (e) => { clearTimeout(pausa); pausa = setTimeout(() => { f.busca = e.target.value.trim(); pintar(); }, 200); });
-    $("inf-abrir-filtros").addEventListener("click", () => { $("inf-filtros").classList.add("aberto"); $("inf-abrir-filtros").setAttribute("aria-expanded", "true"); document.body.classList.add("inf-travado"); });
+    $("inf-abrir-filtros").addEventListener("click", () => {
+      if ($("inf-filtros").classList.contains("aberto")) { fecharGaveta(); return; }
+      $("inf-filtros").classList.add("aberto"); $("inf-abrir-filtros").setAttribute("aria-expanded", "true");
+      if (matchMedia("(max-width:760px)").matches) document.body.classList.add("inf-travado");
+    });
     $("inf-fechar-filtros").addEventListener("click", fecharGaveta);
     pintar();
   }

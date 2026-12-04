@@ -43,6 +43,10 @@
   .tag{display:inline-flex;align-items:center;min-height:26px;padding:0 var(--e-2);border-radius:var(--raio-pill);background:var(--marca-clara);color:var(--marca);font-weight:800;font-size:var(--t-xs)}
   .tag.emb{background:linear-gradient(135deg,#FF8A1F,#FF5DA2);color:#fff}
   .tag.dest{background:var(--lima-clara);color:var(--sobre-lima)}
+  .tag.ugc{background:#EEE8FF;color:#5B2FD6}
+  .op-chips{display:flex;flex-wrap:wrap;gap:6px;margin:var(--e-2) 0}
+  .op-inter{margin-top:var(--e-3);padding:var(--e-3);border-radius:var(--raio-sm);background:var(--areia)}
+  .op-inter p{margin:0 0 var(--e-2)}
   .tag.off{background:var(--areia);color:var(--suave)}
   .tag.perigo{background:#FDE7E8;color:#B4232A}
   .cri-corpo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--e-4);margin-top:var(--e-3)}
@@ -119,6 +123,7 @@
       <button type="button" role="tab" aria-selected="true" data-aba="criadores">Criadores</button>
       <button type="button" role="tab" aria-selected="false" data-aba="empresas">Empresas</button>
       <button type="button" role="tab" aria-selected="false" data-aba="parcerias">Parcerias</button>
+      <button type="button" role="tab" aria-selected="false" data-aba="oportunidades">Oportunidades</button>
     </div>
     <div id="aba-empresas" hidden>
       <div class="numeros" id="emp-numeros"></div>
@@ -140,6 +145,15 @@
       </div>
       <p class="aviso" id="par-aviso" role="status" hidden></p>
       <div class="tabela" id="par-lista"><p class="vazio">Carregando…</p></div>
+    </div>
+    <div id="aba-oportunidades" hidden>
+      <div class="numeros" id="op-numeros"></div>
+      <div class="barra">
+        <input type="search" id="op-busca" placeholder="Buscar título, descrição ou empresa" aria-label="Buscar oportunidades">
+        <select id="op-filtro" aria-label="Situação"><option value="aberta">Abertas</option><option value="encerrada">Encerradas</option><option value="removida">Removidas</option><option value="">Todas</option></select>
+      </div>
+      <p class="aviso" id="op-aviso" role="status" hidden></p>
+      <div class="lista" id="op-lista"><p class="vazio">Carregando…</p></div>
     </div>
     <div id="aba-criadores">
     <div class="numeros" id="numeros"></div>
@@ -193,6 +207,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var d = i.dono || {}, ct = contatoDe(i), redes = (i.redes || []).slice().sort(function (a, b) { return a.ordem - b.ordem; });
     var foto = i.foto_destaque || d.foto_url;
     var tags = [];
+    if (i.tipo_criador === "ugc") tags.push('<span class="tag ugc">UGC Creator</span>');
+    if (i.tipo_criador === "ambos") tags.push('<span class="tag ugc">Influencer e UGC</span>');
     if (i.embaixador) tags.push('<span class="tag emb">Embaixador Abanô</span>');
     if (i.destaque) tags.push('<span class="tag dest">Em destaque</span>');
     if (i.retirado) tags.push('<span class="tag perigo">Retirado da vitrine</span>');
@@ -310,11 +326,12 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelector(".abas-admin").addEventListener("click", function (e) {
     var b = e.target.closest("[data-aba]"); if (!b) return;
     document.querySelectorAll(".abas-admin [data-aba]").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
-    ["criadores", "empresas", "parcerias"].forEach(function (k) { $("aba-" + k).hidden = k !== b.dataset.aba; });
+    ["criadores", "empresas", "parcerias", "oportunidades"].forEach(function (k) { $("aba-" + k).hidden = k !== b.dataset.aba; });
+    if (b.dataset.aba === "oportunidades" && !carregou.op) { carregou.op = 1; carregarOportunidades(); }
     if (b.dataset.aba === "empresas" && !carregou.emp) { carregou.emp = 1; carregarEmpresas(); }
     if (b.dataset.aba === "parcerias" && !carregou.par) { carregou.par = 1; carregarParcerias(); }
   });
-  var faltaSql = function (m) { return /empresa|parceria/.test(m || "") && /exist|find|schema/i.test(m || "") ? "Rode o arquivo supabase/parcerias_empresas.sql no Supabase para ativar." : m; };
+  var faltaSql = function (m) { return /oportunidade/.test(m || "") && /exist|find|schema/i.test(m || "") ? "Rode o arquivo supabase/oportunidades.sql no Supabase para ativar." : /empresa|parceria/.test(m || "") && /exist|find|schema/i.test(m || "") ? "Rode o arquivo supabase/parcerias_empresas.sql no Supabase para ativar." : m; };
   var data = function (d) { return d ? new Date(d).toLocaleDateString("pt-BR") : ""; };
 
   // ---------- Empresas ----------
@@ -423,6 +440,84 @@ document.addEventListener("DOMContentLoaded", function () {
       var box = b.parentNode.querySelector(".conversa-admin"); box.hidden = false;
       if (r.error) { box.textContent = r.error.message; return; }
       box.innerHTML = (r.data || []).length ? r.data.map(function (m) { return "<p><b>" + esc(m.autor_nome) + "</b> <small>" + new Date(m.criado_em).toLocaleString("pt-BR") + "</small><br>" + esc(m.texto) + "</p>"; }).join("") : "<p>Sem mensagens.</p>";
+    });
+  });
+
+  // ---------- Oportunidades (moderação) ----------
+  var STO = { aberta: "Aberta", encerrada: "Encerrada", removida: "Removida pela equipe" };
+  var TIPO_O = { paga: "Parceria paga", permuta: "Permuta", ambas: "Paga ou permuta", a_combinar: "A combinar" };
+  var PUB_O = { todos: "Influencer ou UGC", influencer: "Só Pet Influencers", ugc: "Só UGC Creators" };
+  var TIPO_C = { influencer: "Pet Influencer", ugc: "UGC Creator", ambos: "Influencer e UGC" };
+  var ops = [];
+  function avisoOp(t, ok) { var a = $("op-aviso"); a.textContent = t; a.className = "aviso" + (ok ? " ok" : ""); a.hidden = !t; }
+  function carregarOportunidades() {
+    sb.from("oportunidades").select("*, emp:empresas(nome,cidade,estado,status), interesses:oportunidade_interesses(count)").order("criado_em", { ascending: false }).then(function (r) {
+      if (r.error) { $("op-lista").innerHTML = '<p class="vazio">' + esc(faltaSql(r.error.message)) + "</p>"; return; }
+      ops = r.data || []; desenharOportunidades();
+    });
+  }
+  var nInter = function (o) { return o.interesses && o.interesses[0] ? o.interesses[0].count : 0; };
+  function desenharOportunidades() {
+    var c = function (st) { return ops.filter(function (o) { return o.status === st; }).length; };
+    var totalInt = ops.reduce(function (a, o) { return a + nInter(o); }, 0);
+    $("op-numeros").innerHTML = [[ops.length, "Publicadas"], [c("aberta"), "Abertas"], [c("encerrada"), "Encerradas"], [c("removida"), "Removidas"], [totalInt, "Interesses"]]
+      .map(function (n) { return '<div class="num"><b>' + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("");
+    var f = $("op-filtro").value, q = sem($("op-busca").value.trim());
+    var lista = ops.filter(function (o) {
+      if (f && o.status !== f) return false;
+      return !q || sem([o.titulo, o.descricao, o.emp && o.emp.nome].join(" ")).indexOf(q) >= 0;
+    });
+    $("op-lista").innerHTML = lista.length ? lista.map(function (o) {
+      var e = o.emp || {}, n = nInter(o);
+      var tag = o.status === "aberta" ? '<span class="tag dest">Aberta</span>' : o.status === "removida" ? '<span class="tag perigo">Removida</span>' : '<span class="tag off">Encerrada</span>';
+      var vencida = o.status === "aberta" && o.prazo && o.prazo < new Date().toISOString().slice(0, 10);
+      return '<article class="cri" data-op="' + esc(o.id) + '"><div class="cri-topo"><span class="ini">' + esc((e.nome || "?").charAt(0).toUpperCase()) + "</span>" +
+        '<div class="cri-quem"><b>' + esc(o.titulo) + "</b><small>" + esc(e.nome || "") + " · " + esc(e.cidade || "") + " - " + esc(e.estado || "") + (e.status && e.status !== "verificada" ? " · empresa " + esc(STE[e.status] || e.status).toLowerCase() : "") + "</small><small>Publicada em " + data(o.criado_em) + (o.prazo ? " · inscrições até " + new Date(o.prazo + "T12:00:00").toLocaleDateString("pt-BR") : "") + '</small><div class="tags">' + tag + (vencida ? '<span class="tag off">Prazo vencido</span>' : "") + "</div></div></div>" +
+        '<div class="op-chips"><span class="tag ugc">' + esc(PUB_O[o.publico] || "") + '</span><span class="tag">' + esc(TIPO_O[o.tipo] || o.tipo) + '</span><span class="tag off">' + esc(o.estados && o.estados.length ? o.estados.join(", ") : "Todo o Brasil") + "</span></div>" +
+        (o.status === "removida" && o.motivo ? '<p class="motivo"><b>Motivo:</b> ' + esc(o.motivo) + "</p>" : "") +
+        '<p class="apres" style="white-space:pre-line">' + esc(o.descricao) + "</p>" +
+        '<div class="acoes"><button class="btn btn-sec" data-op-acao="interessados"' + (n ? "" : " disabled") + ">" + n + (n === 1 ? " interessado" : " interessados") + "</button>" +
+        (o.status !== "removida" ? '<button class="btn btn-perigo" data-op-acao="remover">Remover</button>' : '<button class="btn" data-op-acao="devolver">Devolver para a empresa</button>') +
+        (o.status === "aberta" ? '<button class="btn btn-sec" data-op-acao="encerrar">Encerrar</button>' : "") +
+        '</div><div class="op-inter" hidden></div></article>';
+    }).join("") : '<p class="vazio">' + (ops.length ? "Nenhuma oportunidade com esse filtro." : "Nenhuma oportunidade publicada ainda.") + "</p>";
+  }
+  $("op-busca").addEventListener("input", desenharOportunidades);
+  $("op-filtro").addEventListener("change", desenharOportunidades);
+  $("op-lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-op-acao]"); if (!b) return;
+    var art = b.closest("[data-op]"), id = art.dataset.op, o = ops.find(function (x) { return x.id === id; }), a = b.dataset.opAcao;
+    if (a === "interessados") {
+      var box = art.querySelector(".op-inter");
+      if (!box.hidden) { box.hidden = true; return; }
+      box.hidden = false; box.textContent = "Carregando…";
+      sb.rpc("oportunidade_interessados", { p_id: id }).then(function (r) {
+        if (r.error) { box.textContent = r.error.message; return; }
+        box.innerHTML = (r.data || []).map(function (g) {
+          return '<p><a href="influencers.html?u=' + encodeURIComponent(g.usuario) + '" target="_blank" rel="noopener"><b>' + esc(g.nome_criador) + "</b></a> <small>@" + esc(g.usuario) + " · " + esc(TIPO_C[g.tipo_criador] || "") + " · " + esc(g.cidade) + " - " + esc(g.estado) + " · " + data(g.criado_em) + "</small>" + (g.mensagem ? "<br>" + esc(g.mensagem) : "") + "</p>";
+        }).join("") || "<p>Ninguém ainda.</p>";
+      });
+      return;
+    }
+    var para, motivo = null;
+    if (a === "remover") {
+      motivo = prompt("Motivo da remoção de “" + o.titulo + "” (a empresa vê este texto):", "");
+      if (motivo === null) return;
+      if (motivo.trim().length < 5) { avisoOp("Escreva o motivo (pelo menos 5 letras)."); return; }
+      para = "removida"; motivo = motivo.trim().slice(0, 300);
+    } else if (a === "devolver") {
+      if (!confirm("Devolver esta oportunidade? Ela volta como encerrada e a empresa decide se reabre.")) return;
+      para = "encerrada";
+    } else {
+      if (!confirm("Encerrar esta oportunidade? Ela sai da lista dos criadores.")) return;
+      para = "encerrada";
+    }
+    b.disabled = true;
+    sb.rpc("oportunidade_status", { p_id: id, p_status: para, p_motivo: motivo }).then(function (r) {
+      b.disabled = false;
+      if (r.error) { avisoOp("Não deu para salvar: " + r.error.message); return; }
+      o.status = para; o.motivo = para === "removida" ? motivo : null;
+      desenharOportunidades(); avisoOp("“" + o.titulo + "”: " + STO[para].toLowerCase() + ".", true);
     });
   });
 
