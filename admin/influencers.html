@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<base href="/">
+<title>Pet Influencers (admin) | Abanô</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=20261130">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="lista.js?v=20261121" defer></script>
+<style>
+  .painel{max-width:1080px;margin:0 auto;padding:var(--e-6) var(--e-5) var(--e-12)}
+  .topo-admin{display:flex;align-items:center;justify-content:space-between;gap:var(--e-4);max-width:1080px;margin:0 auto;padding:var(--e-3) var(--e-5)}
+  .topo-admin .quem{font-size:var(--t-sm);color:var(--suave);display:flex;align-items:center;gap:var(--e-3);flex-wrap:wrap;justify-content:flex-end}
+  .nav-admin{display:flex;gap:var(--e-2);margin-bottom:var(--e-4);flex-wrap:wrap}
+  .nav-admin a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);font-weight:800;text-decoration:none;color:var(--tinta)}
+  .nav-admin a[aria-current=page]{background:var(--marca);color:var(--sobre-marca)}
+  h1{font-size:var(--t-h2);margin:var(--e-1) 0 var(--e-1)}
+  .sub{color:var(--suave);margin-bottom:var(--e-5)}
+  .caixa{padding:var(--e-8) var(--e-6);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra);text-align:center;max-width:520px;margin:var(--e-8) auto}
+  .caixa p{color:var(--suave);margin:var(--e-2) 0 var(--e-5)}
+  [hidden]{display:none !important}
+  .numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+  .num{padding:14px 16px;border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+  .num b{display:block;font-size:30px;line-height:1.1;font-weight:900;color:var(--marca);font-variant-numeric:tabular-nums}
+  .num span{font-size:var(--t-sm);font-weight:700;color:var(--suave)}
+  .barra{display:flex;flex-wrap:wrap;gap:var(--e-2);align-items:center;margin-bottom:var(--e-4)}
+  .barra input,.barra select{min-height:44px;padding:0 14px;border:1.5px solid transparent;border-radius:999px;background:var(--superficie);box-shadow:var(--sombra);font:inherit;color:var(--tinta)}
+  .barra input{flex:1;min-width:240px}
+  .barra input:focus,.barra select:focus{outline:none;border-color:var(--marca)}
+  .lista{display:grid;gap:var(--e-3)}
+  .cri{padding:var(--e-4);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+  .cri-topo{display:flex;gap:var(--e-3);align-items:flex-start}
+  .cri-topo img,.cri-topo .ini{flex:none;width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--degrade-forte);color:#fff;display:grid;place-items:center;font-weight:900;font-size:24px}
+  .cri-quem{flex:1;min-width:0}
+  .cri-quem b{font-size:var(--t-lg);display:block}
+  .cri-quem small{display:block;color:var(--suave);font-size:var(--t-sm)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .tag{display:inline-flex;align-items:center;min-height:26px;padding:0 var(--e-2);border-radius:var(--raio-pill);background:var(--marca-clara);color:var(--marca);font-weight:800;font-size:var(--t-xs)}
+  .tag.emb{background:linear-gradient(135deg,#FF8A1F,#FF5DA2);color:#fff}
+  .tag.dest{background:var(--lima-clara);color:var(--sobre-lima)}
+  .tag.off{background:var(--areia);color:var(--suave)}
+  .tag.perigo{background:#FDE7E8;color:#B4232A}
+  .cri-corpo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--e-4);margin-top:var(--e-3)}
+  .cri-corpo h3{font-size:var(--t-sm);font-weight:900;color:var(--suave);margin:0 0 6px}
+  .apres{font-size:var(--t-ui);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+  .redes{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:var(--t-sm)}
+  .redes li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:var(--raio-sm);background:var(--fundo)}
+  .redes b{font-variant-numeric:tabular-nums}
+  .contato{font-size:var(--t-sm);margin-top:8px;color:var(--suave);overflow-wrap:anywhere}
+  .motivo{margin-top:8px;padding:8px 10px;border-radius:var(--raio-sm);background:#FDE7E8;color:#8A1C22;font-size:var(--t-sm)}
+  .acoes{display:flex;flex-wrap:wrap;gap:var(--e-2);margin-top:var(--e-3)}
+  .acoes .btn{width:auto;min-height:42px;margin:0;padding:0 var(--e-4);font-size:var(--t-sm)}
+  .btn-perigo{background:var(--perigo)}
+  .btn-perigo:hover{background:var(--perigo-esc)}
+  form.editar{display:grid;gap:var(--e-2);margin-top:var(--e-3);padding:var(--e-3);border-radius:var(--raio-sm);background:var(--fundo)}
+  form.editar label{display:grid;gap:4px;font-weight:800;font-size:var(--t-sm)}
+  form.editar input,form.editar textarea{min-height:44px;padding:var(--e-2) var(--e-3);border:1.5px solid transparent;border-radius:var(--raio-sm);background:var(--superficie);font:inherit;color:var(--tinta)}
+  form.editar textarea{min-height:110px;resize:vertical}
+  form.editar input:focus,form.editar textarea:focus{outline:none;border-color:var(--marca)}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:var(--e-2)}
+  .aviso{padding:var(--e-3);border-radius:var(--raio-sm);background:var(--marca-clara);color:var(--marca-esc);font-weight:700;margin-bottom:var(--e-3)}
+  .aviso.ok{background:var(--lima-clara);color:var(--sobre-lima)}
+  .vazio{color:var(--suave);text-align:center;padding:var(--e-8)}
+  @media (max-width:760px){.cri-corpo,.duas{grid-template-columns:1fr}.painel{padding:var(--e-5) var(--e-4) var(--e-10)}}
+</style>
+<script>if (window.top !== window.self) { document.documentElement.style.visibility = "hidden"; try { window.top.location.href = window.location.href; } catch (e) {} }</script>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-admin">
+    <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span></a>
+    <div class="quem" id="quem" hidden><span id="quem-email"></span><button class="btn btn-sec" id="sair" type="button">Sair</button></div>
+  </div>
+</header>
+
+<main class="painel">
+  <nav class="nav-admin" aria-label="Área administrativa">
+    <a href="admin/moderacao.html">Moderação</a>
+    <a href="admin/pesquisa.html">Pesquisa dos Huskies</a>
+    <a href="admin/influencers.html" aria-current="page">Pet Influencers</a>
+    <a href="influencers.html">Ver a vitrine</a>
+  </nav>
+  <h1>Pet Influencers</h1>
+  <p class="sub">Todos os criadores cadastrados. Só a administração escolhe Embaixadores Abanô, destaques e quem sai da vitrine. Os seguidores são informados pelo próprio criador.</p>
+
+  <div class="caixa" id="tela-entrar" hidden>
+    <h2>Entre para administrar</h2>
+    <p>Só administradores do Abanô têm acesso.</p>
+    <button class="btn" id="entrar" type="button">Entrar com o Google</button>
+  </div>
+  <div class="caixa" id="tela-negado" hidden>
+    <h2>Acesso restrito</h2>
+    <p>Esta conta não está na lista de administradores.</p>
+  </div>
+  <div class="caixa" id="tela-erro" hidden><h2>Não deu para carregar</h2><p id="erro-msg"></p></div>
+
+  <section id="tela-dados" hidden>
+    <div class="numeros" id="numeros"></div>
+    <div class="barra">
+      <input type="search" id="busca" placeholder="Buscar por nome, pet, @, cidade ou estado" aria-label="Buscar criadores">
+      <select id="filtro" aria-label="Mostrar">
+        <option value="todos">Todos</option>
+        <option value="vitrine">Na vitrine</option>
+        <option value="embaixador">Embaixadores</option>
+        <option value="destaque">Em destaque</option>
+        <option value="pausado">Pausados</option>
+        <option value="oculto">Não autorizaram a vitrine</option>
+        <option value="retirado">Retirados pela administração</option>
+      </select>
+    </div>
+    <p class="aviso" id="aviso" role="status" hidden></p>
+    <div class="lista" id="lista"></div>
+  </section>
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, { auth: { flowType: "pkce", persistSession: true, detectSessionInUrl: true } });
+  var $ = function (id) { return document.getElementById(id); };
+  var telas = ["tela-entrar", "tela-negado", "tela-erro", "tela-dados"];
+  function mostrar(id) { telas.forEach(function (t) { $(t).hidden = t !== id; }); }
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var sem = function (s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
+  var ESPECIES = { cachorro: "Cachorro", gato: "Gato", cachorro_gato: "Cachorro e gato", outro: "Outro pet" };
+  var REDES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", kwai: "Kwai", outra: "Outra" };
+  var CATS = { rotina: "Rotina", dicas: "Dicas", humor: "Humor", adestramento: "Adestramento", viagens: "Viagens e passeios", alimentacao: "Alimentação", saude: "Saúde e cuidados", moda: "Moda pet", resenhas: "Resenhas", outros: "Outros" };
+  var SEL = "*, dono:perfis!influenciadores_perfil_fkey(id,usuario,nome,foto_url,suspenso), redes:influenciador_redes(rede,nome_rede,usuario,link,seguidores,ordem), contato:influenciador_contatos(email,whatsapp,instagram,publico)";
+  var todos = [], editando = null;
+
+  // No painel o número aparece exato (12.500), sem arredondar
+  function seguidores(n) { return (Number(n) || 0).toLocaleString("pt-BR"); }
+  function aviso(t, ok) { var a = $("aviso"); a.textContent = t; a.className = "aviso" + (ok ? " ok" : ""); a.hidden = !t; if (t) a.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  function naVitrine(i) { return i.vitrine && !i.pausado && !i.retirado && !(i.dono && i.dono.suspenso) && !(i.dono && i.dono.usuario === "abano"); }
+  function contatoDe(i) { return Array.isArray(i.contato) ? i.contato[0] : i.contato; }
+
+  function numeros() {
+    var c = function (f) { return todos.filter(f).length; };
+    $("numeros").innerHTML = [
+      [todos.length, "Cadastros"], [c(naVitrine), "Na vitrine"], [c(function (i) { return i.embaixador; }), "Embaixadores"],
+      [c(function (i) { return i.pausado; }), "Pausados"], [c(function (i) { return i.retirado; }), "Retirados"]
+    ].map(function (n) { return '<div class="num"><b>' + n[0] + "</b><span>" + n[1] + "</span></div>"; }).join("");
+  }
+
+  function cartao(i) {
+    var d = i.dono || {}, ct = contatoDe(i), redes = (i.redes || []).slice().sort(function (a, b) { return a.ordem - b.ordem; });
+    var foto = i.foto_destaque || d.foto_url;
+    var tags = [];
+    if (i.embaixador) tags.push('<span class="tag emb">Embaixador Abanô</span>');
+    if (i.destaque) tags.push('<span class="tag dest">Em destaque</span>');
+    if (i.retirado) tags.push('<span class="tag perigo">Retirado da vitrine</span>');
+    else if (naVitrine(i)) tags.push('<span class="tag">Na vitrine</span>');
+    if (i.pausado) tags.push('<span class="tag off">Pausado pelo criador</span>');
+    if (!i.vitrine) tags.push('<span class="tag off">Não autorizou a vitrine</span>');
+    if (d.suspenso) tags.push('<span class="tag perigo">Conta suspensa</span>');
+    if (d.usuario === "abano") tags.push('<span class="tag off">Perfil oficial (neutro)</span>');
+    var abano = d.usuario === "abano";
+    return '<article class="cri" data-id="' + esc(i.perfil) + '">' +
+      '<div class="cri-topo">' + (foto ? '<img src="' + esc(foto) + '" alt="">' : '<span class="ini">' + esc((i.nome_criador || "?").charAt(0).toUpperCase()) + "</span>") +
+      '<div class="cri-quem"><b>' + esc(i.nome_criador) + "</b><small>@" + esc(d.usuario) + " · " + esc(i.nome_pet) + " (" + esc(ESPECIES[i.especie] || i.especie) + ") · " + esc(i.cidade) + " - " + esc(i.estado) + "</small>" +
+      "<small>Cadastro em " + new Date(i.criado_em).toLocaleDateString("pt-BR") + " · atualizado em " + new Date(i.atualizado_em).toLocaleDateString("pt-BR") + "</small>" +
+      '<div class="tags">' + tags.join("") + "</div></div></div>" +
+      (i.retirado && i.motivo_retirada ? '<p class="motivo"><b>Motivo:</b> ' + esc(i.motivo_retirada) + "</p>" : "") +
+      '<div class="cri-corpo"><div><h3>Apresentação</h3><p class="apres">' + esc(i.apresentacao) + "</p>" +
+      '<h3 style="margin-top:10px">Conteúdo</h3><p class="apres">' + esc((i.categorias || []).map(function (k) { return CATS[k] || k; }).join(", ")) + "</p></div>" +
+      "<div><h3>Redes e seguidores (informado pelo criador)</h3>" +
+      (redes.length ? '<ul class="redes">' + redes.map(function (r) {
+        var nome = r.rede === "outra" ? (r.nome_rede || "Outra") : REDES[r.rede];
+        return '<li><a href="' + esc(r.link) + '" target="_blank" rel="noopener nofollow">' + esc(nome) + " @" + esc(r.usuario) + "</a><b>" + seguidores(r.seguidores) + "</b></li>";
+      }).join("") + "</ul>" : '<p class="apres">Nenhuma rede.</p>') +
+      (ct ? '<p class="contato"><b>Contato comercial</b> (' + (ct.publico ? "público" : "só para a Abanô") + "): " + esc([ct.email, ct.whatsapp, ct.instagram ? "@" + ct.instagram : ""].filter(Boolean).join(" · ") || "não informado") + "</p>" : "") +
+      "</div></div>" +
+      '<div class="acoes">' +
+      (abano ? "" : '<button class="btn' + (i.embaixador ? " btn-sec" : "") + '" data-acao="embaixador">' + (i.embaixador ? "Tirar selo de Embaixador" : "Tornar Embaixador") + "</button>" +
+        '<button class="btn btn-sec" data-acao="destaque">' + (i.destaque ? "Tirar do destaque" : "Destacar") + "</button>") +
+      (i.retirado ? '<button class="btn btn-sec" data-acao="devolver">Devolver à vitrine</button>' : '<button class="btn btn-perigo" data-acao="retirar">Retirar da vitrine</button>') +
+      '<button class="btn btn-sec" data-acao="editar">Editar textos</button>' +
+      '<a class="btn btn-sec" href="influencers.html?u=' + encodeURIComponent(d.usuario || "") + '" target="_blank" rel="noopener">Ver perfil</a>' +
+      "</div>" +
+      (editando === i.perfil ? formEditar(i) : "") +
+      "</article>";
+  }
+
+  function formEditar(i) {
+    return '<form class="editar" data-form="' + esc(i.perfil) + '" novalidate>' +
+      '<div class="duas"><label>Nome do criador<input name="nome_criador" maxlength="60" value="' + esc(i.nome_criador) + '"></label>' +
+      '<label>Nome do pet<input name="nome_pet" maxlength="80" value="' + esc(i.nome_pet) + '"></label></div>' +
+      '<label>Cidade<input name="cidade" maxlength="80" value="' + esc(i.cidade) + '"></label>' +
+      '<label>Apresentação<textarea name="apresentacao" maxlength="600">' + esc(i.apresentacao) + "</textarea></label>" +
+      '<div class="acoes" style="margin-top:0"><button class="btn" type="submit">Salvar textos</button><button class="btn btn-sec" type="button" data-acao="cancelar">Cancelar</button></div></form>';
+  }
+
+  function desenhar() {
+    var q = sem($("busca").value.trim()).replace(/^@/, ""), f = $("filtro").value;
+    var lista = todos.filter(function (i) {
+      if (f === "vitrine" && !naVitrine(i)) return false;
+      if (f === "embaixador" && !i.embaixador) return false;
+      if (f === "destaque" && !i.destaque) return false;
+      if (f === "pausado" && !i.pausado) return false;
+      if (f === "oculto" && i.vitrine) return false;
+      if (f === "retirado" && !i.retirado) return false;
+      if (!q) return true;
+      var d = i.dono || {};
+      return sem([i.nome_criador, i.nome_pet, d.usuario, d.nome, i.cidade, i.estado].concat((i.redes || []).map(function (r) { return r.usuario; })).join(" ")).indexOf(q) >= 0;
+    });
+    $("lista").innerHTML = lista.length ? lista.map(cartao).join("") : '<p class="vazio">' + (todos.length ? "Ninguém encontrado com esse filtro." : "Ainda não há Pet Influencers cadastrados.") + "</p>";
+  }
+
+  function carregar() {
+    sb.from("influenciadores").select(SEL).order("criado_em", { ascending: false }).then(function (r) {
+      if (r.error) {
+        mostrar("tela-erro");
+        $("erro-msg").textContent = /influenciador/.test(r.error.message) && /exist|find|schema/i.test(r.error.message) ? "Rode o arquivo supabase/pet_influencers.sql no Supabase para ativar o Pet Influencers." : r.error.message;
+        return;
+      }
+      todos = r.data || [];
+      mostrar("tela-dados"); numeros(); desenhar();
+    });
+  }
+
+  function salvar(id, dados, ok) {
+    aviso("");
+    return sb.from("influenciadores").update(dados).eq("perfil", id).select(SEL).single().then(function (r) {
+      if (r.error) { aviso("Não deu para salvar: " + r.error.message); return false; }
+      todos = todos.map(function (i) { return i.perfil === id ? r.data : i; });
+      editando = null; numeros(); desenhar(); aviso(ok, true); return true;
+    });
+  }
+
+  $("busca").addEventListener("input", desenhar);
+  $("filtro").addEventListener("change", desenhar);
+
+  $("lista").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-acao]"); if (!b) return;
+    var card = b.closest(".cri"), id = card.dataset.id, i = todos.find(function (x) { return x.perfil === id; });
+    if (!i) return;
+    var acao = b.dataset.acao;
+    if (acao === "editar") { editando = editando === id ? null : id; desenhar(); return; }
+    if (acao === "cancelar") { editando = null; desenhar(); return; }
+    b.disabled = true;
+    var feito;
+    if (acao === "embaixador") feito = salvar(id, { embaixador: !i.embaixador }, i.embaixador ? "Selo de Embaixador retirado." : i.nome_criador + " agora é Embaixador Abanô.");
+    else if (acao === "destaque") feito = salvar(id, { destaque: !i.destaque }, i.destaque ? "Saiu do destaque." : "Criador em destaque.");
+    else if (acao === "retirar") {
+      var motivo = prompt("Motivo para retirar " + i.nome_criador + " da vitrine (fica registrado e aparece para o criador como aviso):", "");
+      if (motivo === null) { b.disabled = false; return; }
+      feito = salvar(id, { retirado: true, motivo_retirada: motivo.trim().slice(0, 300) || null, embaixador: false, destaque: false }, "Retirado da vitrine.");
+    } else if (acao === "devolver") feito = salvar(id, { retirado: false, motivo_retirada: null }, "Devolvido à vitrine (aparece se o criador autorizou e não pausou).");
+    if (feito) feito.then(function () { b.disabled = false; });
+  });
+
+  $("lista").addEventListener("submit", function (e) {
+    var f = e.target.closest("form.editar"); if (!f) return;
+    e.preventDefault();
+    var dados = { nome_criador: f.nome_criador.value.trim(), nome_pet: f.nome_pet.value.trim(), cidade: f.cidade.value.trim(), apresentacao: f.apresentacao.value.trim() };
+    if (dados.nome_criador.length < 2 || !dados.nome_pet || dados.cidade.length < 2) { aviso("Preencha nome do criador, nome do pet e cidade."); return; }
+    if (dados.apresentacao.length < 20) { aviso("A apresentação precisa ter pelo menos 20 caracteres."); return; }
+    salvar(f.dataset.form, dados, "Textos atualizados.");
+  });
+
+  $("entrar").addEventListener("click", function () {
+    sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/admin/influencers.html", queryParams: { prompt: "select_account" } } });
+  });
+  $("sair").addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); });
+  sb.auth.getSession().then(function (r) {
+    var s = r.data.session;
+    if (!s) { mostrar("tela-entrar"); return; }
+    $("quem").hidden = false;
+    $("quem-email").textContent = s.user.email;
+    sb.rpc("eh_admin").then(function (a) {
+      if (a.error || !a.data) { mostrar("tela-negado"); return; }
+      carregar();
+    });
+  });
+});
+</script>
+</body>
+</html>

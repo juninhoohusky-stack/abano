@@ -522,6 +522,17 @@
           if (o.data.status === "aprovada") { l.textContent = "Painel da ONG e pedidos de adoção"; l.href = "ong.html#pedidos"; l.className = "btn"; }
           else l.textContent = "Painel da ONG ou protetor";
         });
+        // Pet Influencer: mostra a situação do cadastro, se houver
+        sb.from("influenciadores").select("vitrine,pausado,retirado,embaixador").eq("perfil", conta.id).maybeSingle().then(function (r) {
+          var st = $("inf-status"), l = $("link-inf");
+          if (!st || !l || r.error || !r.data) return;
+          var d = r.data;
+          st.textContent = d.retirado ? "Seu perfil de Pet Influencer foi retirado da vitrine pela equipe Abanô. Fale com a gente se tiver dúvidas."
+            : d.pausado ? "Seu perfil de Pet Influencer está pausado e não aparece na vitrine."
+            : d.vitrine ? (d.embaixador ? "Você é Embaixador Abanô! Seu perfil aparece na vitrine." : "Seu perfil aparece na vitrine de Pet Influencers.")
+            : "Seu cadastro de Pet Influencer está salvo, mas você escolheu não aparecer na vitrine.";
+          l.textContent = "Editar meu perfil de influencer"; l.className = "btn";
+        });
         if (busca.get("bemvindo") || veioComCodigo) $("conta-boasvindas").hidden = false;
         });
       });

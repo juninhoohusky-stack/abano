@@ -1750,7 +1750,7 @@
       pedidosNovos = pn.count || 0;
     }
     const seloOrg = org && org.tipo !== "pessoa" ? `<a class="selo-ong" href="adocao.html" title="${esc(org.nome)}: verificada pela equipe do Abanô">${ICONE.verificado}<span>${org.tipo === "ong" ? "ONG verificada" : "Protetor verificado"}</span></a>` : "";
-    const botoesEu = `<div class="perfil-botoes">${org ? `<a class="btn" href="ong.html#pedidos">Pedidos de adoção${pedidosNovos ? ` <b class="menu-num">${pedidosNovos > 99 ? "99+" : pedidosNovos}</b>` : ""}</a>` : ""}<a class="btn btn-sec" href="conta.html">Editar perfil</a></div>`;
+    const botoesEu = `<div class="perfil-botoes">${org ? `<a class="btn" href="ong.html#pedidos">Pedidos de adoção${pedidosNovos ? ` <b class="menu-num">${pedidosNovos > 99 ? "99+" : pedidosNovos}</b>` : ""}</a>` : ""}<a class="btn btn-sec" href="conta.html">Editar perfil</a><a class="btn btn-sec" href="influencers.html?v=cadastro">Sou Pet Influencer</a></div>`;
     const local = [u.cidade, u.estado].filter(Boolean).join(" / ");
     const listaPets = pets.data || [], listaClubes = (clubes.data || []).filter((x) => x.clubes);
     const doadorFamilia = listaPets.some((p) => p.doador_sangue) ? (listaPets.some((p) => p.doador_sangue === "doador") ? "Família doadora de sangue" : "Família que quer doar sangue") : "";
