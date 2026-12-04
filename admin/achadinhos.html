@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<base href="/">
+<title>Achadinhos: visitas e cliques | Abanô</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=20261130">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="lista.js?v=20261121" defer></script>
+<style>
+  .painel{max-width:1120px;margin:0 auto;padding:var(--e-8) var(--e-6) var(--e-10)}
+  .topo-admin{display:flex;align-items:center;justify-content:space-between;gap:var(--e-4);max-width:1120px;margin:0 auto;padding:var(--e-3) var(--e-6)}
+  .topo-admin .quem{font-size:var(--t-sm);color:var(--suave);display:flex;align-items:center;gap:var(--e-3)}
+  h1{font-size:var(--t-h2);margin:var(--e-1) 0 var(--e-2)}
+  .sub{color:var(--suave);margin-bottom:var(--e-6)}
+  .caixa{padding:var(--e-10) var(--e-6);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra);text-align:center;max-width:520px;margin:var(--e-10) auto}
+  .caixa p{color:var(--suave);margin:var(--e-2) 0 var(--e-5)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,40vw),1fr));gap:var(--e-3);margin-bottom:var(--e-5)}
+  .kpi{padding:var(--e-5);border-radius:var(--raio-md);background:var(--superficie);box-shadow:var(--sombra)}
+  .kpi b{display:block;font-size:var(--t-h3);font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tinta)}
+  .kpi span{display:block;margin-top:var(--e-1);font-size:var(--t-sm);line-height:1.35;color:var(--suave);font-weight:600}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:var(--e-4)}
+  .card{padding:var(--e-5);border-radius:var(--raio-md);background:var(--superficie);box-shadow:var(--sombra)}
+  .card h2{font-size:var(--t-lg);margin-bottom:var(--e-3)}
+  .linhas{display:grid;gap:var(--e-2);max-height:420px;overflow:auto}
+  .linha{display:grid;grid-template-columns:minmax(90px,1.3fr) 2fr auto;align-items:center;gap:var(--e-2);font-size:var(--t-sm)}
+  .linha i{height:10px;border-radius:var(--raio-pill);background:var(--areia);overflow:hidden;display:block}
+  .linha i::after{content:"";display:block;height:100%;width:var(--w);border-radius:var(--raio-pill);background:var(--marca)}
+  .linha b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .linha small{color:var(--suave)}
+  .vazio{color:var(--suave);font-size:var(--t-ui)}
+  .acoes{display:flex;flex-wrap:wrap;gap:var(--e-2);margin:var(--e-2) 0 var(--e-6)}
+  .nota{font-size:var(--t-xs);color:var(--suave);margin-top:var(--e-4)}
+  .nav-admin{display:flex;gap:var(--e-2);margin-bottom:var(--e-4);flex-wrap:wrap}
+  .nav-admin a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);font-weight:800;text-decoration:none;color:var(--tinta)}
+  .nav-admin a[aria-current=page]{background:var(--marca);color:var(--sobre-marca)}
+  .periodo{display:flex;gap:var(--e-2);flex-wrap:wrap;margin:var(--e-2) 0 var(--e-5)}
+  .periodo button[aria-pressed=true]{background:var(--marca);color:var(--sobre-marca)}
+  .dias{display:grid;gap:4px;max-height:420px;overflow:auto}
+  .dia{display:grid;grid-template-columns:92px 1fr 64px 64px 64px;align-items:center;gap:var(--e-2);font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+  .dia.cab{font-weight:800;color:var(--suave);font-size:var(--t-xs)}
+  .dia i{height:10px;border-radius:var(--raio-pill);background:var(--areia);overflow:hidden;display:block}
+  .dia i::after{content:"";display:block;height:100%;width:var(--w);border-radius:var(--raio-pill);background:var(--marca)}
+  .dia b,.dia span.n{text-align:right}
+  .linha .fora{color:var(--suave);font-weight:600}
+  .card-largo{grid-column:1/-1}
+  [hidden]{display:none !important}
+  @media (max-width:800px){.dia{grid-template-columns:78px 1fr 46px 46px 58px;gap:6px}.grade{grid-template-columns:1fr}.kpi{padding:var(--e-4)}.kpi b{font-size:var(--t-h4)}.painel{padding:var(--e-6) var(--e-4) var(--e-8)}.topo-admin{padding:var(--e-3) var(--e-4)}}
+</style>
+<script>if (window.top !== window.self) { document.documentElement.style.visibility = "hidden"; try { window.top.location.href = window.location.href; } catch (e) {} }</script>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-admin">
+    <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span></a>
+    <div class="quem" id="quem" hidden><span id="quem-email"></span><button class="btn btn-sec" id="sair" type="button">Sair</button></div>
+  </div>
+</header>
+
+<main class="painel">
+  <nav class="nav-admin" aria-label="Área administrativa">
+    <a href="admin/moderacao.html">Moderação</a>
+    <a href="admin/influencers.html">Pet Influencers</a>
+    <a href="admin/achadinhos.html" aria-current="page">Achadinhos</a>
+    <a href="admin/pesquisa.html">Pesquisa dos Huskies</a>
+    <a href="loja.html">Ver os Achadinhos</a>
+  </nav>
+  <h1>Achadinhos: visitas e cliques</h1>
+  <p class="sub">Números reais da página <a href="loja.html">Achadinhos</a>, contados desde que a contagem foi ligada. Não guardamos quem é a pessoa: só quantas vezes cada coisa aconteceu.</p>
+
+  <div class="caixa" id="tela-entrar" hidden>
+    <h2>Entre para ver os números</h2>
+    <p>Só administradores do Abanô têm acesso.</p>
+    <button class="btn" id="entrar" type="button">Entrar com o Google</button>
+  </div>
+  <div class="caixa" id="tela-negado" hidden>
+    <h2>Acesso restrito</h2>
+    <p>Esta conta não está na lista de administradores. Peça para incluir o seu e-mail na tabela <code>admins</code> do Supabase.</p>
+  </div>
+  <div class="caixa" id="tela-erro" hidden><h2>Não deu para carregar</h2><p id="erro-msg"></p></div>
+
+  <section id="tela-dados" hidden>
+    <div class="periodo" role="group" aria-label="Período">
+      <button class="btn btn-sec" type="button" data-dias="7">7 dias</button>
+      <button class="btn btn-sec" type="button" data-dias="30" aria-pressed="true">30 dias</button>
+      <button class="btn btn-sec" type="button" data-dias="90">90 dias</button>
+      <button class="btn btn-sec" type="button" id="atualizar">Atualizar</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grade">
+      <div class="card card-largo"><h2>Dia a dia</h2><div class="dias" id="g-dias"></div></div>
+      <div class="card"><h2>Produtos mais clicados</h2><div class="linhas" id="g-cliques"></div></div>
+      <div class="card"><h2>Produtos mais salvos nos favoritos</h2><div class="linhas" id="g-favs"></div></div>
+    </div>
+    <p class="nota">Visitas: cada navegador conta uma vez por dia, então o número fica perto de "pessoas por dia". Cliques: cada toque em "Ver oferta", na foto ou no título. Favoritos: cada vez que alguém salva um produto no coração. Os números podem ficar um pouco abaixo do real em navegadores que bloqueiam scripts.</p>
+  </section>
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, { auth: { flowType: "pkce", persistSession: true, detectSessionInUrl: true } });
+  var $ = function (id) { return document.getElementById(id); };
+  var telas = ["tela-entrar", "tela-negado", "tela-erro", "tela-dados"];
+  function mostrar(id) { telas.forEach(function (t) { $(t).hidden = t !== id; }); }
+  var LOJA = { shopee: "Shopee", mercadolivre: "Mercado Livre", amazon: "Amazon", magalu: "Magalu", petz: "Petz", cobasi: "Cobasi", petlove: "Petlove", outra: "Outra loja" };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var num = function (n) { return Number(n || 0).toLocaleString("pt-BR"); };
+  var dias = 30;
+
+  function produtos(id, itens, vazio) {
+    var el = $(id);
+    if (!itens.length) { el.innerHTML = '<p class="vazio">' + vazio + "</p>"; return; }
+    var max = Math.max.apply(null, itens.map(function (i) { return i.n; })) || 1;
+    el.innerHTML = itens.map(function (i) {
+      var nome = i.titulo ? esc(i.titulo) : "Produto que saiu do catálogo";
+      var extra = (LOJA[i.loja] || "") + (i.titulo && i.ativo === false ? " · fora do ar" : "");
+      return '<div class="linha"><span>' + nome + (extra ? ' <small>' + esc(extra) + "</small>" : "") + '</span><i style="--w:' + (i.n / max * 100).toFixed(1) + '%"></i><b>' + num(i.n) + "</b></div>";
+    }).join("");
+  }
+
+  function desenhar(r) {
+    var taxa = r.visitas ? Math.round(r.cliques / r.visitas * 100) : 0;
+    var kpis = [
+      [num(r.hoje), "visitas hoje"],
+      [num(r.visitas), "visitas nos últimos " + r.dias + " dias"],
+      [num(r.cliques), "cliques em ofertas"],
+      [num(r.favoritos), "produtos salvos nos favoritos"],
+      [taxa + "%", "cliques por visita"]
+    ];
+    $("kpis").innerHTML = kpis.map(function (k) { return '<div class="kpi"><b>' + k[0] + "</b><span>" + esc(k[1]) + "</span></div>"; }).join("");
+    var pd = r.por_dia || [];
+    var max = Math.max.apply(null, pd.map(function (d) { return d.visitas; }).concat([1]));
+    $("g-dias").innerHTML = '<div class="dia cab"><span>Dia</span><span></span><span class="n">Visitas</span><span class="n">Cliques</span><span class="n">Favoritos</span></div>' +
+      pd.map(function (d) {
+        var dt = new Date(d.dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+        return '<div class="dia"><span>' + esc(dt) + '</span><i style="--w:' + (d.visitas / max * 100).toFixed(1) + '%"></i><b>' + num(d.visitas) + '</b><span class="n">' + num(d.cliques) + '</span><span class="n">' + num(d.favoritos) + "</span></div>";
+      }).join("");
+    produtos("g-cliques", r.top_cliques || [], "Ainda ninguém clicou em uma oferta neste período.");
+    produtos("g-favs", r.top_favoritos || [], "Ainda ninguém salvou um produto neste período.");
+  }
+
+  function carregar() {
+    sb.rpc("achadinhos_resumo", { p_dias: dias }).then(function (res) {
+      if (res.error) {
+        if (res.error.code === "42501") { mostrar("tela-negado"); return; }
+        $("erro-msg").textContent = /achadinhos_resumo/.test(res.error.message) ? "Falta rodar o arquivo supabase/achadinhos_contagem.sql no Supabase." : res.error.message;
+        mostrar("tela-erro"); return;
+      }
+      desenhar(res.data); mostrar("tela-dados");
+    });
+  }
+
+  document.querySelectorAll("[data-dias]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      dias = Number(b.dataset.dias);
+      document.querySelectorAll("[data-dias]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      carregar();
+    });
+  });
+  $("entrar").addEventListener("click", function () {
+    sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/admin/achadinhos.html", queryParams: { prompt: "select_account" } } });
+  });
+  $("sair").addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); });
+  $("atualizar").addEventListener("click", carregar);
+
+  sb.auth.getSession().then(function (r) {
+    var s = r.data.session;
+    if (!s) { mostrar("tela-entrar"); return; }
+    $("quem").hidden = false;
+    $("quem-email").textContent = s.user.email;
+    carregar();
+  });
+});
+</script>
+</body>
+</html>

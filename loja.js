@@ -109,6 +109,18 @@
     return i < 0;
   }
 
+  // ---------- Contagem anônima (visitas, cliques e favoritos): nada que identifique a pessoa ----------
+  function contar(tipo, oferta) {
+    var C = window.abanoConta;
+    if (!C || !C.sb) return;
+    try { C.sb.rpc("achadinhos_registrar", oferta ? { p_tipo: tipo, p_oferta: oferta } : { p_tipo: tipo }).then(function () {}, function () {}); } catch (e) {}
+  }
+  function contarVisita() {
+    var hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    try { if (localStorage.getItem("abano-achadinhos-dia") === hoje) return; localStorage.setItem("abano-achadinhos-dia", hoje); } catch (e) {}
+    contar("visita");
+  }
+
   var real = function (v) { return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
   var desconto = function (o) {
     if (!o.preco || !o.preco_antigo || Number(o.preco_antigo) <= Number(o.preco)) return 0;
@@ -637,6 +649,7 @@
     }
     if (b.dataset.fav) {
       var salvou = trocarFav(b.dataset.fav);
+      if (salvou) contar("favorito", b.dataset.fav);
       b.setAttribute("aria-pressed", String(salvou));
       b.title = salvou ? "Tirar dos favoritos" : "Salvar nos favoritos";
       b.classList.remove("lj-fav-pulo"); void b.offsetWidth; if (salvou) b.classList.add("lj-fav-pulo");
@@ -699,6 +712,16 @@
     if (foco) { var x = document.querySelector(foco); if (x) x.focus(); }
     if (rolar && !noPainel) irParaLista();
   });
+  // Clique em "Ver oferta" (ou na foto e no título): conta para o produto
+  function contarClique(e) {
+    if (e.type === "auxclick" && e.button !== 1) return;
+    var a = e.target.closest && e.target.closest('a[rel~="sponsored"]'); if (!a) return;
+    var card = a.closest(".lj-card"), f = card && card.querySelector("[data-fav]");
+    if (f) contar("clique", f.dataset.fav);
+  }
+  centro.addEventListener("click", contarClique);
+  centro.addEventListener("auxclick", contarClique);
+
   centro.addEventListener("change", function (e) {
     var el = e.target;
     if (el.id === "lj-ordem") { estado.ordem = el.value; estado.pagina = 1; desenharLista(); guardarNaUrl(); return; }
@@ -739,6 +762,7 @@
     var C = window.abanoConta;
     if (!C || !C.sb) { centro.innerHTML = '<p class="carregando">Não deu para carregar os achadinhos. Recarregue a página.</p>'; return; }
     carregando();
+    contarVisita();
     var cat = fetch("dados/loja-catalogo.json?v=20261123").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
     var ofertas = C.sb.from("ofertas")
       .select("id,titulo,loja,link,imagem_url,preco,preco_antigo,pet,categoria,produto,destaque,valido_ate,criado_em,atualizado_em,avaliacao,vendas")
