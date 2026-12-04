@@ -28,6 +28,23 @@
   const ST_EMPRESA = { pendente: "Aguardando verificação", verificada: "Verificada", recusada: "Recusada", suspensa: "Suspensa" };
   const MSG_SUGERIDA = "Olá! Conhecemos seu perfil pela Abanô e temos interesse em conversar sobre uma possível parceria. Gostaríamos de conhecer melhor seu trabalho.";
   const SEGMENTOS = { alimentacao: "Alimentação e rações", acessorios: "Acessórios e brinquedos", higiene: "Higiene e cuidados", saude: "Saúde veterinária", moda: "Moda pet", hospedagem: "Hotéis e hospedagens pet friendly", passeios: "Passeios e experiências", outros: "Outros" };
+  // Perguntas do cadastro de UGC Creator (salvas na coluna "ugc")
+  const UGC = {
+    aparece: { falando: "Apareço falando", sem_falar: "Apareço sem falar", so_pets: "Mostro apenas os pets e produtos", nao_aparece: "Prefiro não aparecer" },
+    experiencia: { profissional: "Sim, profissionalmente", propria: "Sim, por conta própria", iniciante: "Ainda não, mas quero começar" },
+    servicos: { gravacao: "Gravação de vídeos", edicao: "Edição de vídeos", fotografia: "Fotografia de produtos", unboxing: "Unboxing", demonstracao: "Demonstração de produtos", depoimentos: "Depoimentos e avaliações", narracao: "Narração e locução", roteiros: "Roteiros e storytelling", anuncios: "Conteúdo para anúncios" },
+    equipamentos: { celular: "Celular com boa câmera", camera: "Câmera profissional", iluminacao: "Iluminação", microfone: "Microfone", tripe: "Tripé" },
+    edita: { sim: "Sim", nao: "Não", parcial: "Parcialmente" },
+    conteudos: { unboxing: "Unboxing", rotina: "Rotina com pets", teste: "Teste de produtos", avaliacoes: "Avaliações e demonstrações", antes_depois: "Antes e depois", criativos: "Vídeos criativos e divertidos", educativo: "Conteúdo educativo", lifestyle: "Lifestyle pet", cuidados: "Cuidados e higiene", alimentacao: "Alimentação pet", passeios: "Experiências e passeios" },
+    animais: { cachorros: "Cachorros", gatos: "Gatos", aves: "Aves", roedores: "Roedores", repteis: "Répteis", outros: "Outros" },
+    pets_gravacao: { sim: "Sim", nao: "Não", terceiros: "Posso produzir conteúdo com animais de terceiros" },
+    abrangencia: { brasil: "Sim", regiao: "Apenas na minha região", depende: "Depende da proposta" },
+    recebe_produtos: { sim: "Sim", nao: "Não", depende: "Depende do produto" },
+    formatos: { remunerado: "UGC remunerado", permuta: "Permuta", anuncios: "Produção de vídeos para anúncios", fotografias: "Produção de fotografias", pacotes: "Pacotes de conteúdo" },
+    port_cat: { unboxing: "Unboxing", demonstracao: "Demonstração de produto", avaliacao: "Avaliação ou depoimento", rotina: "Rotina com pet", anuncio: "Anúncio", foto: "Fotografia", outro: "Outro" }
+  };
+  // Conteúdos UGC → categorias da vitrine (para os filtros continuarem funcionando)
+  const UGC_CAT = { unboxing: "resenhas", rotina: "rotina", teste: "resenhas", avaliacoes: "resenhas", antes_depois: "outros", criativos: "humor", educativo: "dicas", lifestyle: "rotina", cuidados: "dicas", alimentacao: "alimentacao", passeios: "viagens" };
   const REDES = {
     instagram: { nome: "Instagram", base: "https://instagram.com/", ico: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/>' },
     tiktok: { nome: "TikTok", base: "https://tiktok.com/@", ico: '<path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.2 4.4 5 4.6"/>' },
@@ -329,7 +346,7 @@
           <span class="inf-av">${av ? `<img src="${esc(av)}" alt="" loading="lazy">` : esc(i.nome_criador.charAt(0).toUpperCase())}</span>
           <div>
             <h3><a href="influencers.html?u=${esc(d.usuario)}" data-ir="perfil" data-u="${esc(d.usuario)}">${esc(i.nome_criador)}</a></h3>
-            <p class="inf-pet">${ICO.pata}${esc(i.nome_pet)}</p>
+            ${i.nome_pet ? `<p class="inf-pet">${ICO.pata}${esc(i.nome_pet)}</p>` : ""}
             <p class="inf-local">${ICO.local}${esc(i.cidade)} - ${esc(i.estado)}</p>
           </div>
         </div>
@@ -599,7 +616,7 @@
         <div class="inf-perfil-col">
           <section class="inf-bloco"><h2>Apresentação</h2><p class="inf-apresentacao">${esc(i.apresentacao)}</p>
             <ul class="inf-cats">${(i.categorias || []).map((k) => `<li>${esc(CATEGORIAS[k] || k)}</li>`).join("")}</ul>
-            <p class="inf-freq">Publica: <b>${esc(FREQUENCIAS[i.frequencia] || "")}</b></p>
+            ${FREQUENCIAS[i.frequencia] ? `<p class="inf-freq">Publica: <b>${esc(FREQUENCIAS[i.frequencia])}</b></p>` : ""}
           </section>
           <section class="inf-bloco"><h2>Redes sociais</h2>
             <ul class="inf-redes-lista">${redesOrdem(i).map((r) => `<li><a href="${esc(r.link)}" target="_blank" rel="noopener nofollow ugc" class="r-${esc(r.rede)}"><span class="inf-rede-ico">${svgRede(r.rede)}</span><span class="inf-rede-txt"><b>${esc(nomeRede(r))}</b><small>@${esc(r.usuario)}</small></span>${ehInfluencer(i) ? `<span class="inf-rede-num"><b>${seguidores(r.seguidores)}</b><small>seguidores</small></span>` : ""}</a></li>`).join("")}</ul>
@@ -608,9 +625,9 @@
           ${ehUGC(i) ? `<section class="inf-bloco inf-ugc-bloco"><h2>Conteúdo UGC</h2><p>${esc(i.nome_criador)} produz fotos e vídeos com o pet para marcas usarem nos próprios canais.</p>${i.portfolio && /^https:\/\//.test(i.portfolio) ? `<a class="btn btn-sec" href="${esc(i.portfolio)}" target="_blank" rel="noopener nofollow ugc">Ver portfólio</a>` : ""}</section>` : ""}
         </div>
         <div class="inf-perfil-col">
-          <section class="inf-bloco inf-pet-bloco"><h2>${i.especie === "cachorro_gato" ? "Os pets" : "O pet"}</h2>
+          ${i.nome_pet ? `<section class="inf-bloco inf-pet-bloco"><h2>${i.especie === "cachorro_gato" ? "Os pets" : "O pet"}</h2>
             <div class="inf-pet-card">${fotoPet ? `<img src="${esc(fotoPet)}" alt="Foto de ${esc(i.nome_pet)}" loading="lazy">` : `<span class="inf-sem-foto">${ICO.pata}</span>`}<div><b>${esc(i.nome_pet)}</b><small>${esc(ESPECIES[i.especie] || "")}</small></div></div>
-          </section>
+          </section>` : ""}
           ${outros.length ? `<section class="inf-bloco"><h2>Outros animais</h2><ul class="inf-outros">${outros.map((x) => `<li>${fotoOk(x.foto_url) ? `<img src="${esc(x.foto_url)}" alt="" loading="lazy">` : `<span class="inf-sem-foto">${ICO.pata}</span>`}<b>${esc(x.nome)}</b><small>${esc([ESPECIES[x.especie], x.raca].filter(Boolean).join(" · "))}</small></li>`).join("")}</ul></section>` : ""}
           ${c && (c.email || c.whatsapp || c.instagram) ? `<section class="inf-bloco"><h2>Contato comercial</h2><p class="inf-nota">Só você vê. Seu contato nunca fica público: ele é liberado apenas para as empresas cujas solicitações você aceitar e autorizar. <a href="influencers.html?v=parcerias" data-ir="parcerias">Minhas parcerias</a></p><ul class="inf-contato">
             ${c.email ? `<li><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>` : ""}
@@ -698,14 +715,23 @@
     if (ri.error) throw ri.error;
     const atual = ri.data, pets = rp.data || [], contato = rc.data || {};
     const eu = est.eu, pet0 = pets[0];
+    const tipoUrl = new URLSearchParams(location.search).get("tipo");
     const v = atual || {
       nome_criador: eu.nome, pet: pet0 ? pet0.id : null, nome_pet: pet0 ? pet0.nome : "", especie: pet0 && pet0.especie !== "outro" ? pet0.especie : "",
-      tipo_criador: ["ugc", "ambos"].indexOf(new URLSearchParams(location.search).get("tipo")) >= 0 ? new URLSearchParams(location.search).get("tipo") : "influencer", portfolio: "",
+      tipo_criador: ["ugc", "ambos"].indexOf(tipoUrl) >= 0 ? tipoUrl : "influencer", portfolio: "", ugc: null,
       cidade: eu.cidade || "", estado: eu.estado || "", apresentacao: "", categorias: [], frequencia: "", parcerias_feitas: "", interesse_parcerias: "", segmentos: [], vitrine: null, pausado: false
     };
-    const redes0 = atual && atual.redes && atual.redes.length ? atual.redes.slice().sort((a, b) => a.ordem - b.ordem) : [{ rede: "instagram", usuario: "", link: "", seguidores: "" }];
+    if (v.tipo_criador !== "influencer") document.title = "Sou UGC Creator | Abanô";
+    const u = v.ugc && typeof v.ugc === "object" ? v.ugc : {};
+    // Portfólio: usa os links novos; se ainda não tiver, aproveita o link único antigo
+    const portIni = u.portfolio && u.portfolio.length ? u.portfolio : v.portfolio ? [{ url: v.portfolio, titulo: "", categoria: "" }] : [];
+    const todasRedes = atual && atual.redes ? atual.redes.slice().sort((a, b) => a.ordem - b.ordem) : [];
+    const redes0 = todasRedes.length ? todasRedes : [{ rede: "instagram", usuario: "", link: "", seguidores: "" }];
+    const redeDe = (k) => todasRedes.find((r) => r.rede === k);
     const radios = (nome, mapa, val) => Object.keys(mapa).map((k) => `<label class="inf-op"><input type="radio" name="${nome}" value="${k}"${val === k ? " checked" : ""} required><span>${esc(mapa[k])}</span></label>`).join("");
     const caixas = (nome, mapa, vals) => Object.keys(mapa).map((k) => `<label class="inf-op"><input type="checkbox" name="${nome}" value="${k}"${(vals || []).indexOf(k) >= 0 ? " checked" : ""}><span>${esc(mapa[k])}</span></label>`).join("");
+    const ur = (campo) => radios("u_" + campo, UGC[campo], u[campo]);
+    const uc = (campo) => caixas("u_" + campo, UGC[campo], u[campo]);
     const linhaRede = (r, n) => `<fieldset class="inf-rede-linha" data-rede-linha>
       <legend class="sr">Rede social ${n + 1}</legend>
       <label>Rede<select name="rede" required>${Object.keys(REDES).map((k) => `<option value="${k}"${r.rede === k ? " selected" : ""}>${REDES[k].nome}</option>`).join("")}</select></label>
@@ -715,6 +741,16 @@
       <label>Seguidores<input name="seguidores" type="text" inputmode="numeric" placeholder="Ex.: 12500" value="${r.seguidores === "" || r.seguidores == null ? "" : esc(r.seguidores)}" required></label>
       <button type="button" class="inf-tirar-rede" data-tirar-rede aria-label="Tirar esta rede">Tirar</button>
     </fieldset>`;
+    const linhaPort = (p, n) => `<fieldset class="inf-port-linha" data-port-linha>
+      <legend class="sr">Trabalho ${n + 1}</legend>
+      <label class="inf-port-url">Link do conteúdo<input name="p_url" type="url" maxlength="300" inputmode="url" placeholder="https://drive.google.com/... ou link do vídeo" value="${esc(p.url || "")}" autocomplete="off"></label>
+      <label>Título ou descrição<input name="p_titulo" maxlength="80" placeholder="Ex.: Unboxing de ração para filhotes" value="${esc(p.titulo || "")}"></label>
+      <label>Categoria<select name="p_categoria"><option value="">Escolha</option>${Object.keys(UGC.port_cat).map((k) => `<option value="${k}"${p.categoria === k ? " selected" : ""}>${UGC.port_cat[k]}</option>`).join("")}</select></label>
+      <button type="button" class="inf-tirar-rede" data-tirar-port aria-label="Tirar este link">Tirar</button>
+    </fieldset>`;
+    const campoRedeUGC = (k, rotulo) => { const r = redeDe(k); return `<label>${rotulo}<input name="u_${k}" maxlength="300" autocomplete="off" placeholder="@seuperfil ou link do perfil" value="${esc(r ? "@" + r.usuario : "")}"></label>`; };
+    // Etapas: [chave, quem vê]. Pet Influencer continua com as 4 etapas de sempre.
+    const PASSOS = [["sobre", "influencer ugc ambos"], ["habilidades", "ugc ambos"], ["universo", "ugc ambos"], ["redes", "influencer ambos"], ["portfolio", "ugc ambos"], ["conteudo", "influencer"], ["parcerias", "influencer ambos"], ["comercial", "ugc ambos"]];
     const publicoAgora = atual && atual.vitrine && !atual.pausado && !atual.retirado;
     tela.innerHTML = `<a class="inf-voltar" href="influencers.html" data-ir="vitrine">${ICO.voltar}Vitrine de Influencers</a>
     <section class="inf-cad">
@@ -727,25 +763,25 @@
           ${atual.vitrine && !atual.retirado ? `<button type="button" class="btn btn-sec btn-peq" id="inf-pausar">${atual.pausado ? "Voltar para a vitrine" : "Pausar exibição"}</button>` : ""}
         </div>` : ""}
       </header>
-      <ol class="inf-etapas" id="inf-etapas">
-        <li data-etapa="1" aria-current="step"><span>1</span>Sobre o criador</li><li data-etapa="2"><span>2</span>Redes sociais</li><li data-etapa="3"><span>3</span>Conteúdo</li><li data-etapa="4"><span>4</span>Parcerias</li>
-      </ol>
+      <ol class="inf-etapas" id="inf-etapas"></ol>
       <form id="inf-cad-form" novalidate>
-        <div class="inf-passo" data-passo="1">
-          <h2>Sobre o criador</h2>
+        <div class="inf-passo" data-passo="sobre">
+          <h2 data-mostra="influencer">Sobre o criador</h2><h2 data-mostra="ugc ambos">Sobre você</h2>
           <fieldset class="inf-tipo-criador"><legend>Como você quer participar?</legend>
-            <div class="inf-tipos">${[["influencer", "Pet Influencer", "Publico conteúdo nas minhas redes, para os meus seguidores."], ["ugc", "UGC Creator", "Crio fotos e vídeos com o meu pet para as marcas usarem nos canais delas. Não precisa ter muitos seguidores."], ["ambos", "Os dois", "Faço as duas coisas."]].map(([k, t, d]) => `<label class="inf-tipo"><input type="radio" name="tipo_criador" value="${k}"${(v.tipo_criador || "influencer") === k ? " checked" : ""}><span><b>${t}</b><small>${d}</small></span></label>`).join("")}</div>
+            <div class="inf-tipos">${[["influencer", "Pet Influencer", "Publico conteúdo nas minhas redes, para os meus seguidores."], ["ugc", "UGC Creator", "Crio fotos e vídeos com pets e produtos para as marcas usarem nos canais delas. Não precisa ter seguidores nem experiência."], ["ambos", "Os dois", "Faço as duas coisas."]].map(([k, t, d]) => `<label class="inf-tipo"><input type="radio" name="tipo_criador" value="${k}"${(v.tipo_criador || "influencer") === k ? " checked" : ""}><span><b>${t}</b><small>${d}</small></span></label>`).join("")}</div>
           </fieldset>
           <div class="inf-campos">
-            <label>Nome do criador ou do perfil<input name="nome_criador" maxlength="60" required value="${esc(v.nome_criador)}"><small>Como você quer aparecer na vitrine. Ex.: Juninho &amp; Lua</small></label>
-            <label>Pet principal<select name="pet"><option value="">Outro pet ou vários pets</option>${pets.map((p) => `<option value="${esc(p.id)}" data-nome="${esc(p.nome)}" data-especie="${esc(p.especie)}"${v.pet === p.id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select><small>${pets.length ? "A foto e a espécie vêm do perfil do pet." : 'Você ainda não cadastrou pets. <a href="conta.html#pets">Cadastrar um pet</a>'}</small></label>
-            <label>Nome do pet (ou dos pets)<input name="nome_pet" maxlength="80" required value="${esc(v.nome_pet)}"><small>Ex.: Lua, ou Thor e Mel</small></label>
-            <fieldset class="inf-col2"><legend>Espécie</legend><div class="inf-ops">${radios("especie", ESPECIES, v.especie)}</div></fieldset>
+            <label data-mostra="ugc ambos">Nome completo<input name="nome_completo" maxlength="120" autocomplete="name" value="${esc(contato.nome_completo || eu.nome || "")}"><small>Não aparece no seu perfil. Fica só com você e a equipe da Abanô.</small></label>
+            <label><span data-mostra="influencer">Nome do criador ou do perfil</span><span data-mostra="ugc ambos">Nome profissional ou artístico</span><input name="nome_criador" maxlength="60" required value="${esc(v.nome_criador)}"><small>Como você quer aparecer na vitrine. Ex.: Juninho &amp; Lua</small></label>
+            <label><span>Pet principal <small data-mostra="ugc">(opcional)</small></span><select name="pet"><option value="">${v.tipo_criador === "ugc" && !v.pet && atual ? "Nenhum ou vários pets" : "Outro pet ou vários pets"}</option>${pets.map((p) => `<option value="${esc(p.id)}" data-nome="${esc(p.nome)}" data-especie="${esc(p.especie)}"${v.pet === p.id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select><small>${pets.length ? "A foto e a espécie vêm do perfil do pet." : 'Você ainda não cadastrou pets. <a href="conta.html#pets">Cadastrar um pet</a>'}</small></label>
+            <label><span>Nome do pet (ou dos pets) <small data-mostra="ugc">(opcional)</small></span><input name="nome_pet" maxlength="80" value="${esc(v.nome_pet || "")}"><small>Ex.: Lua, ou Thor e Mel</small></label>
+            <fieldset class="inf-col2" data-mostra="influencer ambos"><legend>Espécie</legend><div class="inf-ops">${radios("especie", ESPECIES, v.especie)}</div></fieldset>
             <label>Cidade<input name="cidade" maxlength="80" required value="${esc(v.cidade)}" autocomplete="address-level2"></label>
-            <label>Estado<select name="estado" required><option value="">Escolha</option>${UFS.map((u) => `<option${v.estado === u ? " selected" : ""}>${u}</option>`).join("")}</select></label>
-            <label class="inf-col2">Apresentação<textarea name="apresentacao" rows="4" minlength="20" maxlength="600" required placeholder="Conte quem são você e o seu pet e que tipo de conteúdo vocês fazem.">${esc(v.apresentacao)}</textarea><small><span id="inf-conta-apres">0</span>/600 · mínimo de 20 letras</small></label>
+            <label>Estado<select name="estado" required><option value="">Escolha</option>${UFS.map((x) => `<option${v.estado === x ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+            <label class="inf-col2"><span data-mostra="influencer">Apresentação</span><span data-mostra="ugc ambos">Breve apresentação profissional</span><textarea name="apresentacao" rows="4" minlength="20" maxlength="600" required>${esc(v.apresentacao)}</textarea><small><span id="inf-conta-apres">0</span>/600 · mínimo de 20 letras</small></label>
+            <fieldset class="inf-col2" data-mostra="ugc ambos"><legend>Você aparece nos conteúdos que produz?</legend><div class="inf-ops">${ur("aparece")}</div></fieldset>
             <div class="inf-col2 inf-fotos-cad">
-              <div class="inf-foto-campo"><b>Foto de destaque <small>(opcional)</small></b><small>Aparece no card da vitrine. Sem ela, usamos a foto do pet.</small>
+              <div class="inf-foto-campo"><b><span data-mostra="influencer">Foto de destaque</span><span data-mostra="ugc ambos">Foto de perfil</span> <small>(opcional)</small></b><small>Aparece no card da vitrine. Sem ela, usamos a foto do pet.</small>
                 <div class="inf-foto-prev" id="prev-destaque">${fotoOk(v.foto_destaque) ? `<img src="${esc(v.foto_destaque)}" alt="">` : ""}</div>
                 <label class="btn btn-sec btn-peq">Escolher foto<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" data-foto="destaque" hidden></label>${fotoOk(v.foto_destaque) ? ' <button type="button" class="btn btn-sec btn-peq" data-tirar-foto="destaque">Tirar</button>' : ""}</div>
               <div class="inf-foto-campo"><b>Foto de capa <small>(opcional)</small></b><small>Aparece no topo do seu perfil de criador.</small>
@@ -754,27 +790,58 @@
             </div>
           </div>
         </div>
-        <div class="inf-passo" data-passo="2" hidden>
+        <div class="inf-passo" data-passo="habilidades" hidden>
+          <h2>Suas habilidades</h2>
+          <fieldset><legend>Você já produziu conteúdo UGC?</legend><div class="inf-ops">${ur("experiencia")}</div></fieldset>
+          <fieldset><legend>Quais serviços você oferece? <small>Escolha um ou mais</small></legend><div class="inf-ops">${uc("servicos")}</div></fieldset>
+          <fieldset><legend>Quais equipamentos possui? <small>Opcional, escolha um ou mais</small></legend><div class="inf-ops">${uc("equipamentos")}</div></fieldset>
+          <fieldset><legend>Você edita seus próprios vídeos?</legend><div class="inf-ops">${ur("edita")}</div></fieldset>
+        </div>
+        <div class="inf-passo" data-passo="universo" hidden>
+          <h2>Seu universo de conteúdo</h2>
+          <fieldset><legend>Quais conteúdos consegue produzir? <small>Escolha um ou mais</small></legend><div class="inf-ops">${uc("conteudos")}</div></fieldset>
+          <fieldset><legend>Com quais animais trabalha? <small>Escolha um ou mais</small></legend><div class="inf-ops">${uc("animais")}</div></fieldset>
+          <fieldset><legend>Possui pets que participam das gravações?</legend><div class="inf-ops">${ur("pets_gravacao")}</div></fieldset>
+        </div>
+        <div class="inf-passo" data-passo="redes" hidden>
           <h2>Redes sociais</h2>
-          <p class="inf-ajuda">Cadastre uma ou mais redes. Os seguidores de cada rede aparecem separados, nunca somados. <span class="so-ugc">Se você é só UGC Creator, os seguidores são opcionais e não aparecem no seu perfil.</span></p>
+          <p class="inf-ajuda">Cadastre uma ou mais redes. Os seguidores de cada rede aparecem separados, nunca somados.</p>
           <div id="inf-redes-campos">${redes0.map(linhaRede).join("")}</div>
           <button type="button" class="btn btn-sec btn-peq" id="inf-mais-rede">+ Adicionar outra rede</button>
-          <label class="inf-portfolio">Portfólio de UGC <small>(opcional, recomendado para UGC Creator)</small><input name="portfolio" type="url" maxlength="300" inputmode="url" placeholder="https://drive.google.com/... ou seu site" value="${esc(v.portfolio || "")}"><small>Um link com exemplos de fotos e vídeos que você já produziu (Google Drive, Canva, site ou um destaque do Instagram).</small></label>
         </div>
-        <div class="inf-passo" data-passo="3" hidden>
+        <div class="inf-passo" data-passo="portfolio" hidden>
+          <h2 data-mostra="ugc">Portfólio e redes sociais</h2><h2 data-mostra="ambos">Meu Portfólio</h2>
+          <h3 class="inf-sub primeiro" data-mostra="ugc">Meu Portfólio <small>Opcional</small></h3>
+          <p class="inf-ajuda">Adicione até 5 links de trabalhos que você já fez: Google Drive, YouTube, Instagram, TikTok ou qualquer outro site. Está começando agora? Pode pular esta parte.</p>
+          <div id="inf-port-campos">${portIni.map(linhaPort).join("")}</div>
+          <button type="button" class="btn btn-sec btn-peq" id="inf-mais-port">+ Adicionar link de trabalho</button>
+          <div data-mostra="ugc">
+            <h3 class="inf-sub">Redes sociais <small>Opcional</small></h3>
+            <div class="inf-campos">${campoRedeUGC("instagram", "Instagram profissional")}${campoRedeUGC("tiktok", "TikTok")}${campoRedeUGC("youtube", "YouTube")}</div>
+          </div>
+        </div>
+        <div class="inf-passo" data-passo="conteudo" hidden>
           <h2>Conteúdo</h2>
           <fieldset><legend>Que conteúdos você produz? <small>Escolha um ou mais</small></legend><div class="inf-ops">${caixas("categorias", CATEGORIAS, v.categorias)}</div></fieldset>
-          <fieldset><legend>Com que frequência você publica?</legend><div class="inf-ops">${radios("frequencia", FREQUENCIAS, v.frequencia)}</div></fieldset>
+          <fieldset id="inf-freq-campo"><legend>Com que frequência você publica?</legend><div class="inf-ops">${radios("frequencia", FREQUENCIAS, v.frequencia)}</div></fieldset>
         </div>
-        <div class="inf-passo" data-passo="4" hidden>
+        <div class="inf-passo" data-passo="parcerias" hidden>
           <h2>Parcerias</h2>
           <fieldset><legend>Você já realizou parcerias com marcas?</legend><div class="inf-ops">${radios("parcerias_feitas", PARCERIAS_FEITAS, v.parcerias_feitas)}</div></fieldset>
           <fieldset><legend>Você tem interesse em receber propostas de parceria?</legend><div class="inf-ops">${radios("interesse_parcerias", INTERESSE, v.interesse_parcerias)}</div></fieldset>
           <fieldset><legend>Quais segmentos de marcas despertam seu interesse? <small>Opcional</small></legend><div class="inf-ops">${caixas("segmentos", SEGMENTOS, v.segmentos)}</div></fieldset>
+        </div>
+        <div class="inf-passo" data-passo="comercial" hidden>
+          <h2>Disponibilidade comercial</h2>
+          <fieldset><legend>Aceita produzir conteúdo para marcas de todo o Brasil?</legend><div class="inf-ops">${ur("abrangencia")}</div></fieldset>
+          <fieldset><legend>Aceita receber produtos para produzir conteúdo?</legend><div class="inf-ops">${ur("recebe_produtos")}</div></fieldset>
+          <fieldset><legend>Quais formatos de trabalho aceita? <small>Escolha um ou mais</small></legend><div class="inf-ops">${uc("formatos")}</div></fieldset>
+        </div>
+        <div id="inf-final">
           <fieldset><legend>Contato comercial <small>Opcional</small></legend>
             <div class="inf-campos">
-              <label>E-mail<input name="c_email" type="email" maxlength="120" value="${esc(contato.email || "")}" autocomplete="email"></label>
-              <label>WhatsApp<input name="c_whatsapp" type="tel" inputmode="tel" maxlength="20" placeholder="(21) 99999-9999" value="${esc(contato.whatsapp || "")}"></label>
+              <label><span data-mostra="influencer">E-mail</span><span data-mostra="ugc ambos">E-mail comercial</span><input name="c_email" type="email" maxlength="120" value="${esc(contato.email || "")}" autocomplete="email"></label>
+              <label><span data-mostra="influencer">WhatsApp</span><span data-mostra="ugc ambos">WhatsApp comercial</span><input name="c_whatsapp" type="tel" inputmode="tel" maxlength="20" placeholder="(21) 99999-9999" value="${esc(contato.whatsapp || "")}"></label>
               <label>Instagram Direct<input name="c_instagram" maxlength="60" placeholder="@seuperfil" value="${esc(contato.instagram ? "@" + contato.instagram.replace(/^@/, "") : "")}"></label>
             </div>
             <p class="inf-ajuda">Seu contato nunca aparece no perfil público. Ele só é liberado, uma empresa por vez, quando você aceita uma solicitação de parceria e autoriza. Você pode revogar depois.</p>
@@ -800,7 +867,7 @@
 
     const form = $("inf-cad-form"), erro = $("inf-cad-erro");
     const fotos = { destaque: { atual: fotoOk(v.foto_destaque), nova: null, tirar: false }, capa: { atual: fotoOk(v.foto_capa), nova: null, tirar: false } };
-    let passo = 1;
+    let passo = 1, ordem = [];
     const mostrarErro = (m, campo) => { erro.textContent = m; erro.hidden = !m; if (campo) { campo.focus(); campo.scrollIntoView({ block: "center", behavior: "smooth" }); } };
     const contaApres = () => { $("inf-conta-apres").textContent = form.apresentacao.value.trim().length; };
     form.apresentacao.addEventListener("input", contaApres); contaApres();
@@ -847,70 +914,154 @@
     });
     // Ao digitar o @, sugere o link (só se o link ainda estiver vazio)
     $("inf-redes-campos").addEventListener("blur", (e) => {
-      const u = e.target.closest('input[name="usuario"]'); if (!u) return;
-      const l = u.closest("[data-rede-linha]"), rede = l.querySelector('select[name="rede"]').value, link = l.querySelector('input[name="link"]');
-      const nome = u.value.trim().replace(/^@/, "");
+      const x = e.target.closest('input[name="usuario"]'); if (!x) return;
+      const l = x.closest("[data-rede-linha]"), rede = l.querySelector('select[name="rede"]').value, link = l.querySelector('input[name="link"]');
+      const nome = x.value.trim().replace(/^@/, "");
       if (nome && !link.value.trim() && rede !== "outra") link.value = REDES[rede].base + nome;
     }, true);
+    // Portfólio: até 5 links, todos opcionais
+    const atualizarMaisPort = () => { $("inf-mais-port").hidden = $("inf-port-campos").children.length >= 5; };
+    $("inf-mais-port").addEventListener("click", () => {
+      const box = $("inf-port-campos");
+      if (box.children.length >= 5) return;
+      box.insertAdjacentHTML("beforeend", linhaPort({}, box.children.length));
+      box.lastElementChild.querySelector('input[name="p_url"]').focus();
+      atualizarMaisPort();
+    });
+    $("inf-port-campos").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tirar-port]"); if (!b) return;
+      b.closest("[data-port-linha]").remove(); atualizarMaisPort();
+    });
+    atualizarMaisPort();
 
     const numero = (s) => { const t = String(s || "").trim().toLowerCase().replace(/\s/g, ""); const m = /^(\d+(?:[.,]\d+)?)(mil|k|mi|m)?$/.exec(t.replace(/\.(?=\d{3}(\D|$))/g, "")); if (!m) return NaN; let n = parseFloat(m[1].replace(",", ".")); if (m[2] === "mil" || m[2] === "k") n *= 1e3; if (m[2] === "mi" || m[2] === "m") n *= 1e6; return Math.round(n); };
     const val0 = (nome) => { const r = form.querySelector(`input[name="${nome}"]:checked`); return r ? r.value : null; };
+    const marcado = (nome) => form.querySelector(`input[name="${nome}"]:checked`);
+    const primeiro = (nome) => form.querySelector(`input[name="${nome}"]`);
+    const tipoAtual = () => val0("tipo_criador") || "influencer";
+    const linkHttps = (inp) => { let s = inp.value.trim(); if (!s) return ""; if (!/^https?:\/\//i.test(s)) s = "https://" + s; s = s.replace(/^http:\/\//i, "https://"); inp.value = s; return s; };
+    // Instagram, TikTok e YouTube do UGC: aceita @usuario ou o link do perfil
+    const DOM_REDE = { instagram: ["instagram.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"] };
+    const lerRede = (k, texto) => {
+      const s = String(texto || "").trim(); if (!s) return null;
+      if (/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}\//i.test(s)) {
+        let lk = s.replace(/^http:\/\//i, "https://"); if (!/^https:\/\//i.test(lk)) lk = "https://" + lk;
+        const dom = ((/^https:\/\/(?:www\.|m\.|vm\.)?([^/?#]+)/i.exec(lk) || [])[1] || "").toLowerCase();
+        if (DOM_REDE[k].indexOf(dom) < 0) return { erro: "Esse link não é do " + REDES[k].nome + "." };
+        const usuario = ((/^https:\/\/[^/]+\/(?:c\/|user\/)?@?([^/?#]+)/i.exec(lk) || [])[1] || "");
+        if (!usuario) return { erro: "Confira o link do " + REDES[k].nome + "." };
+        return { usuario: usuario.slice(0, 60), link: lk.slice(0, 300) };
+      }
+      const usuario = s.replace(/^@/, "");
+      if (!/^[\w.-]{1,60}$/.test(usuario)) return { erro: "Escreva o @ do " + REDES[k].nome + " ou cole o link do perfil." };
+      const ant = redeDe(k);
+      return { usuario, link: ant && ant.usuario === usuario ? ant.link : REDES[k].base + usuario };
+    };
+    function validarFinal() {
+      const em = form.c_email.value.trim();
+      if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return mostrarErro("Confira o e-mail de contato.", form.c_email), false;
+      const wz = form.c_whatsapp.value.replace(/\D/g, "");
+      if (wz && (wz.length < 10 || wz.length > 13)) return mostrarErro("Confira o WhatsApp com DDD.", form.c_whatsapp), false;
+      if (!marcado("vitrine")) return mostrarErro("Responda se você autoriza aparecer na vitrine pública.", primeiro("vitrine")), false;
+      return true;
+    }
     function validar(n) {
       mostrarErro("");
-      if (n === 1) {
-        if (form.nome_criador.value.trim().length < 2) return mostrarErro("Escreva o nome do criador (pelo menos 2 letras).", form.nome_criador), false;
-        if (!form.nome_pet.value.trim()) return mostrarErro("Escreva o nome do pet.", form.nome_pet), false;
-        if (!form.querySelector('input[name="especie"]:checked')) return mostrarErro("Escolha a espécie.", form.querySelector('input[name="especie"]')), false;
+      const k = ordem[n - 1], t = tipoAtual(), comUGC = t !== "influencer";
+      if (k === "sobre") {
+        if (comUGC && form.nome_completo.value.trim().length < 3) return mostrarErro("Escreva o seu nome completo.", form.nome_completo), false;
+        if (form.nome_criador.value.trim().length < 2) return mostrarErro(comUGC ? "Escreva o seu nome profissional ou artístico (pelo menos 2 letras)." : "Escreva o nome do criador (pelo menos 2 letras).", form.nome_criador), false;
+        if (t !== "ugc" && !form.nome_pet.value.trim()) return mostrarErro("Escreva o nome do pet.", form.nome_pet), false;
+        if (t !== "ugc" && !marcado("especie")) return mostrarErro("Escolha a espécie.", primeiro("especie")), false;
         if (form.cidade.value.trim().length < 2) return mostrarErro("Escreva a cidade.", form.cidade), false;
         if (!form.estado.value) return mostrarErro("Escolha o estado.", form.estado), false;
         if (form.apresentacao.value.trim().length < 20) return mostrarErro("Escreva uma apresentação com pelo menos 20 letras.", form.apresentacao), false;
+        if (comUGC && !marcado("u_aparece")) return mostrarErro("Responda se você aparece nos conteúdos.", primeiro("u_aparece")), false;
       }
-      if (n === 2) {
+      if (k === "habilidades") {
+        if (!marcado("u_experiencia")) return mostrarErro("Responda se você já produziu conteúdo UGC.", primeiro("u_experiencia")), false;
+        if (!marcado("u_servicos")) return mostrarErro("Escolha pelo menos um serviço que você oferece.", primeiro("u_servicos")), false;
+        if (!marcado("u_edita")) return mostrarErro("Responda se você edita os seus vídeos.", primeiro("u_edita")), false;
+      }
+      if (k === "universo") {
+        if (!marcado("u_conteudos")) return mostrarErro("Escolha pelo menos um tipo de conteúdo.", primeiro("u_conteudos")), false;
+        if (!marcado("u_animais")) return mostrarErro("Escolha com quais animais você trabalha.", primeiro("u_animais")), false;
+        if (!marcado("u_pets_gravacao")) return mostrarErro("Responda se você tem pets que participam das gravações.", primeiro("u_pets_gravacao")), false;
+      }
+      if (k === "redes") {
         for (const l of form.querySelectorAll("[data-rede-linha]")) {
-          const rede = l.querySelector('select[name="rede"]').value, u = l.querySelector('input[name="usuario"]'), link = l.querySelector('input[name="link"]'), sg = l.querySelector('input[name="seguidores"]'), nr = l.querySelector('input[name="nome_rede"]');
+          const rede = l.querySelector('select[name="rede"]').value, us = l.querySelector('input[name="usuario"]'), link = l.querySelector('input[name="link"]'), sg = l.querySelector('input[name="seguidores"]'), nr = l.querySelector('input[name="nome_rede"]');
           if (rede === "outra" && nr.value.trim().length < 2) return mostrarErro("Diga o nome da rede social.", nr), false;
-          if (!u.value.trim().replace(/^@/, "")) return mostrarErro("Escreva o nome de usuário da rede.", u), false;
-          let lk = link.value.trim();
-          if (lk && !/^https?:\/\//i.test(lk)) { lk = "https://" + lk; link.value = lk; }
-          lk = lk.replace(/^http:\/\//i, "https://"); link.value = lk;
+          if (!us.value.trim().replace(/^@/, "")) return mostrarErro("Escreva o nome de usuário da rede.", us), false;
+          const lk = linkHttps(link);
           if (!/^https:\/\/\S+\.\S+/.test(lk)) return mostrarErro("Cole o link completo do perfil.", link), false;
           const dom = (/^https:\/\/(?:www\.|m\.|vm\.)?([^/?#]+)/i.exec(lk) || [])[1] || "";
           const okDom = { instagram: ["instagram.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], facebook: ["facebook.com", "fb.com"], kwai: ["kwai.com", "kw.ai"] }[rede];
           if (okDom && okDom.indexOf(dom.toLowerCase()) < 0) return mostrarErro("Esse link não é do " + REDES[rede].nome + ".", link), false;
-          const soUGC = val0("tipo_criador") === "ugc";
-          if (soUGC && !sg.value.trim()) continue;
           const ns = numero(sg.value);
           if (!(ns >= 0)) return mostrarErro("Escreva a quantidade de seguidores só com números. Ex.: 12500 ou 12,5 mil.", sg), false;
         }
-        let pf = form.portfolio.value.trim();
-        if (pf) {
-          if (!/^https?:\/\//i.test(pf)) pf = "https://" + pf;
-          pf = pf.replace(/^http:\/\//i, "https://"); form.portfolio.value = pf;
-          if (!/^https:\/\/\S+\.\S+$/.test(pf)) return mostrarErro("Cole o link completo do portfólio.", form.portfolio), false;
+      }
+      if (k === "portfolio") {
+        for (const l of form.querySelectorAll("[data-port-linha]")) {
+          const url = l.querySelector('input[name="p_url"]'), tit = l.querySelector('input[name="p_titulo"]'), cat = l.querySelector('select[name="p_categoria"]');
+          if (!url.value.trim() && !tit.value.trim() && !cat.value) continue; // linha vazia: ignora
+          const lk = linkHttps(url);
+          if (!lk) return mostrarErro("Cole o link do trabalho (ou tire esta linha).", url), false;
+          if (!/^https:\/\/\S+\.\S+$/.test(lk)) return mostrarErro("Cole o link completo do trabalho.", url), false;
+          if (tit.value.trim().length < 2) return mostrarErro("Escreva um título ou descrição para o link.", tit), false;
+          if (!cat.value) return mostrarErro("Escolha a categoria do conteúdo.", cat), false;
+        }
+        if (t === "ugc") for (const r of ["instagram", "tiktok", "youtube"]) {
+          const x = lerRede(r, form["u_" + r].value);
+          if (x && x.erro) return mostrarErro(x.erro, form["u_" + r]), false;
         }
       }
-      if (n === 3) {
-        if (!form.querySelector('input[name="categorias"]:checked')) return mostrarErro("Escolha pelo menos um tipo de conteúdo.", form.querySelector('input[name="categorias"]')), false;
-        if (!form.querySelector('input[name="frequencia"]:checked')) return mostrarErro("Escolha com que frequência você publica.", form.querySelector('input[name="frequencia"]')), false;
+      if (k === "conteudo") {
+        if (!marcado("categorias")) return mostrarErro("Escolha pelo menos um tipo de conteúdo.", primeiro("categorias")), false;
+        if (!marcado("frequencia")) return mostrarErro("Escolha com que frequência você publica.", primeiro("frequencia")), false;
       }
-      if (n === 4) {
-        if (!form.querySelector('input[name="parcerias_feitas"]:checked')) return mostrarErro("Responda se você já fez parcerias com marcas.", form.querySelector('input[name="parcerias_feitas"]')), false;
-        if (!form.querySelector('input[name="interesse_parcerias"]:checked')) return mostrarErro("Responda se você tem interesse em parcerias.", form.querySelector('input[name="interesse_parcerias"]')), false;
-        const em = form.c_email.value.trim();
-        if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return mostrarErro("Confira o e-mail de contato.", form.c_email), false;
-        const wz = form.c_whatsapp.value.replace(/\D/g, "");
-        if (wz && (wz.length < 10 || wz.length > 13)) return mostrarErro("Confira o WhatsApp com DDD.", form.c_whatsapp), false;
-        if (!form.querySelector('input[name="vitrine"]:checked')) return mostrarErro("Responda se você autoriza aparecer na vitrine pública.", form.querySelector('input[name="vitrine"]')), false;
+      if (k === "parcerias") {
+        if (t === "ambos" && !marcado("frequencia")) return mostrarErro("Escolha com que frequência você publica.", primeiro("frequencia")), false;
+        if (!marcado("parcerias_feitas")) return mostrarErro("Responda se você já fez parcerias com marcas.", primeiro("parcerias_feitas")), false;
+        if (!marcado("interesse_parcerias")) return mostrarErro("Responda se você tem interesse em parcerias.", primeiro("interesse_parcerias")), false;
+        if (t === "influencer" && !validarFinal()) return false;
+      }
+      if (k === "comercial") {
+        if (!marcado("u_abrangencia")) return mostrarErro("Responda se você aceita marcas de todo o Brasil.", primeiro("u_abrangencia")), false;
+        if (!marcado("u_recebe_produtos")) return mostrarErro("Responda se você aceita receber produtos.", primeiro("u_recebe_produtos")), false;
+        if (!marcado("u_formatos")) return mostrarErro("Escolha pelo menos um formato de trabalho.", primeiro("u_formatos")), false;
+        if (!validarFinal()) return false;
       }
       return true;
     }
-    function irPasso(n) {
-      passo = n;
-      form.querySelectorAll("[data-passo]").forEach((d) => { d.hidden = Number(d.dataset.passo) !== n; });
-      $("inf-etapas").querySelectorAll("li").forEach((li) => { const k = Number(li.dataset.etapa); li.classList.toggle("feito", k < n); if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
-      $("inf-anterior").hidden = n === 1; $("inf-proximo").hidden = n === 4; $("inf-salvar").hidden = n !== 4;
-      $("inf-etapas").scrollIntoView({ block: "start", behavior: "smooth" });
+    const NOMES_ETAPA = (t) => ({ sobre: t === "influencer" ? "Sobre o criador" : "Sobre você", habilidades: "Habilidades", universo: "Seu conteúdo", redes: "Redes sociais", portfolio: t === "ugc" ? "Portfólio e redes" : "Portfólio", conteudo: "Conteúdo", parcerias: "Parcerias", comercial: "Disponibilidade" });
+    // Mostra as perguntas certas para Pet Influencer, UGC Creator ou os dois
+    function aplicarTipo() {
+      const t = tipoAtual();
+      form.querySelectorAll("[data-mostra]").forEach((el) => { el.hidden = el.dataset.mostra.split(" ").indexOf(t) < 0; });
+      ordem = PASSOS.filter((p) => p[1].split(" ").indexOf(t) >= 0).map((p) => p[0]);
+      form.querySelector(`[data-passo="${t === "influencer" ? "parcerias" : "comercial"}"]`).appendChild($("inf-final"));
+      const freq = $("inf-freq-campo");
+      if (t === "ambos") form.querySelector('[data-passo="parcerias"] h2').after(freq); else form.querySelector('[data-passo="conteudo"]').appendChild(freq);
+      form.apresentacao.placeholder = t === "influencer" ? "Conte quem são você e o seu pet e que tipo de conteúdo vocês fazem." : "Conte quem você é, que tipo de conteúdo produz e como pode ajudar as marcas.";
+      const nomes = NOMES_ETAPA(t), et = $("inf-etapas");
+      et.style.setProperty("--n", ordem.length);
+      et.classList.toggle("muitas", ordem.length > 4);
+      et.innerHTML = ordem.map((k, i) => `<li data-etapa="${i + 1}"><span>${i + 1}</span>${nomes[k]}</li>`).join("");
     }
+    function irPasso(n, rolar) {
+      passo = n;
+      const chave = ordem[n - 1], ultimo = ordem.length;
+      form.querySelectorAll("[data-passo]").forEach((d) => { d.hidden = d.dataset.passo !== chave; });
+      $("inf-etapas").querySelectorAll("li").forEach((li) => { const k = Number(li.dataset.etapa); li.classList.toggle("feito", k < n); if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+      $("inf-anterior").hidden = n === 1; $("inf-proximo").hidden = n === ultimo; $("inf-salvar").hidden = n !== ultimo;
+      if (rolar !== false) $("inf-etapas").scrollIntoView({ block: "start", behavior: "smooth" });
+      const atualLi = $("inf-etapas").querySelector("li[aria-current]");
+      if (atualLi && $("inf-etapas").classList.contains("muitas")) atualLi.scrollIntoView({ block: "nearest", inline: "center" });
+    }
+    form.addEventListener("change", (e) => { if (e.target.name === "tipo_criador") { mostrarErro(""); aplicarTipo(); irPasso(1, false); } });
+    aplicarTipo(); irPasso(1, false);
     $("inf-proximo").addEventListener("click", () => { if (validar(passo)) irPasso(passo + 1); });
     $("inf-anterior").addEventListener("click", () => { mostrarErro(""); irPasso(passo - 1); });
     // Clicar numa etapa já feita volta para ela
@@ -923,7 +1074,7 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      for (let x = 1; x <= 4; x++) if (!validar(x)) { irPasso(x); return; }
+      for (let x = 1; x <= ordem.length; x++) if (!validar(x)) { irPasso(x); return; }
       const botao = $("inf-salvar"); botao.disabled = true; botao.textContent = "Salvando…";
       const enviadas = [];
       try {
@@ -934,29 +1085,58 @@
         }
         const val = (n) => { const r = form.querySelector(`input[name="${n}"]:checked`); return r ? r.value : null; };
         const lista = (n) => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
+        const t = tipoAtual(), comUGC = t !== "influencer";
         const dados = {
-          perfil: uid, tipo_criador: val("tipo_criador") || "influencer", portfolio: form.portfolio.value.trim() || null, nome_criador: form.nome_criador.value.trim(), pet: form.pet.value || null, nome_pet: form.nome_pet.value.trim(),
+          perfil: uid, tipo_criador: t, portfolio: v.portfolio || null, nome_criador: form.nome_criador.value.trim(), pet: form.pet.value || null, nome_pet: form.nome_pet.value.trim() || null,
           especie: val("especie"), cidade: form.cidade.value.trim(), estado: form.estado.value, apresentacao: form.apresentacao.value.trim(),
           foto_destaque: urls.destaque, foto_capa: urls.capa, categorias: lista("categorias"), frequencia: val("frequencia"),
           parcerias_feitas: val("parcerias_feitas"), interesse_parcerias: val("interesse_parcerias"), segmentos: lista("segmentos"),
           vitrine: val("vitrine") === "sim"
         };
+        if (comUGC) {
+          const port = [...form.querySelectorAll("[data-port-linha]")].map((l) => ({
+            url: l.querySelector('input[name="p_url"]').value.trim(), titulo: l.querySelector('input[name="p_titulo"]').value.trim(), categoria: l.querySelector('select[name="p_categoria"]').value
+          })).filter((p) => p.url).slice(0, 5);
+          dados.ugc = {
+            aparece: val("u_aparece"), experiencia: val("u_experiencia"), servicos: lista("u_servicos"), equipamentos: lista("u_equipamentos"), edita: val("u_edita"),
+            conteudos: lista("u_conteudos"), animais: lista("u_animais"), pets_gravacao: val("u_pets_gravacao"), portfolio: port,
+            abrangencia: val("u_abrangencia"), recebe_produtos: val("u_recebe_produtos"), formatos: lista("u_formatos")
+          };
+          dados.portfolio = port.length ? port[0].url : null; // o botão "Ver portfólio" do perfil usa o primeiro link
+          dados.categorias = [...new Set(dados.ugc.conteudos.map((c) => UGC_CAT[c]))]; // mantém os filtros da vitrine
+        }
+        if (t === "ugc") {
+          // Só UGC: espécie e interesse vêm das respostas novas; o resto já cadastrado é preservado
+          const an = dados.ugc.animais, cao = an.indexOf("cachorros") >= 0, gato = an.indexOf("gatos") >= 0;
+          dados.especie = cao && gato ? "cachorro_gato" : cao ? "cachorro" : gato ? "gato" : "outro";
+          const f = dados.ugc.formatos, permuta = f.indexOf("permuta") >= 0, pago = f.some((x) => x !== "permuta");
+          dados.interesse_parcerias = permuta && pago ? "ambas" : permuta ? "permutas" : "pagas";
+          dados.frequencia = v.frequencia || null; dados.parcerias_feitas = v.parcerias_feitas || null; dados.segmentos = v.segmentos || [];
+        }
         const r1 = atual ? await sb.from("influenciadores").update(dados).eq("perfil", uid) : await sb.from("influenciadores").insert(dados);
         if (r1.error) throw r1.error;
         // Redes: substitui todas pelas do formulário
-        const redes = [...form.querySelectorAll("[data-rede-linha]")].map((l, n) => ({
-          perfil: uid, rede: l.querySelector('select[name="rede"]').value,
-          nome_rede: l.querySelector('select[name="rede"]').value === "outra" ? l.querySelector('input[name="nome_rede"]').value.trim() : null,
-          usuario: l.querySelector('input[name="usuario"]').value.trim().replace(/^@/, ""), link: l.querySelector('input[name="link"]').value.trim(),
-          seguidores: l.querySelector('input[name="seguidores"]').value.trim() ? numero(l.querySelector('input[name="seguidores"]').value) : 0, ordem: n
-        }));
+        let redes;
+        if (t === "ugc") {
+          const fixas = ["instagram", "tiktok", "youtube"];
+          const novas = fixas.map((k) => { const x = lerRede(k, form["u_" + k].value); if (!x) return null; const ant = redeDe(k); return { rede: k, nome_rede: null, usuario: x.usuario, link: x.link, seguidores: ant ? ant.seguidores : 0 }; }).filter(Boolean);
+          const outras = todasRedes.filter((r) => fixas.indexOf(r.rede) < 0).map((r) => ({ rede: r.rede, nome_rede: r.nome_rede, usuario: r.usuario, link: r.link, seguidores: r.seguidores }));
+          redes = novas.concat(outras).map((r, n) => ({ perfil: uid, ...r, ordem: n }));
+        } else {
+          redes = [...form.querySelectorAll("[data-rede-linha]")].map((l, n) => ({
+            perfil: uid, rede: l.querySelector('select[name="rede"]').value,
+            nome_rede: l.querySelector('select[name="rede"]').value === "outra" ? l.querySelector('input[name="nome_rede"]').value.trim() : null,
+            usuario: l.querySelector('input[name="usuario"]').value.trim().replace(/^@/, ""), link: l.querySelector('input[name="link"]').value.trim(),
+            seguidores: l.querySelector('input[name="seguidores"]').value.trim() ? numero(l.querySelector('input[name="seguidores"]').value) : 0, ordem: n
+          }));
+        }
         const r2 = await sb.from("influenciador_redes").delete().eq("perfil", uid);
         if (r2.error) throw r2.error;
-        const r3 = await sb.from("influenciador_redes").insert(redes);
-        if (r3.error) throw r3.error;
-        // Contato comercial
+        if (redes.length) { const r3 = await sb.from("influenciador_redes").insert(redes); if (r3.error) throw r3.error; }
+        // Contato comercial (e nome completo, que é privado)
         const ct = { email: form.c_email.value.trim() || null, whatsapp: form.c_whatsapp.value.replace(/\D/g, "") || null, instagram: form.c_instagram.value.trim().replace(/^@/, "") || null };
-        const r4 = ct.email || ct.whatsapp || ct.instagram
+        if (comUGC || contato.nome_completo) ct.nome_completo = comUGC ? form.nome_completo.value.trim() : contato.nome_completo;
+        const r4 = ct.email || ct.whatsapp || ct.instagram || ct.nome_completo
           ? await sb.from("influenciador_contatos").upsert({ perfil: uid, ...ct, publico: false, autoriza_empresas: form.c_autoriza.checked, atualizado_em: new Date().toISOString() })
           : await sb.from("influenciador_contatos").delete().eq("perfil", uid);
         if (r4.error) throw r4.error;
@@ -967,7 +1147,7 @@
         await carregarPapel();
         ir("perfil", eu.usuario);
       } catch (err) {
-        enviadas.forEach((u) => C.apagarFoto(u));
+        enviadas.forEach((x) => C.apagarFoto(x));
         botao.disabled = false; botao.textContent = atual ? "Salvar alterações" : "Concluir cadastro";
         mostrarErro(erroMsg(err));
       }
@@ -1395,7 +1575,7 @@
         box.innerHTML = `<h4>Criadores interessados</h4><ul>${gente.map((g) => `<li>
           <span class="inf-parc-logo">${fotoOk(g.foto) ? `<img src="${esc(g.foto)}" alt="">` : esc((g.nome_criador || "?").charAt(0).toUpperCase())}</span>
           <div><b>${g.na_vitrine ? `<a href="influencers.html?u=${esc(g.usuario)}" data-ir="perfil" data-u="${esc(g.usuario)}">${esc(g.nome_criador)}</a>` : esc(g.nome_criador)}</b>
-          <small>${ICO.pata}${esc(g.nome_pet)} · ${esc(g.cidade)} - ${esc(g.estado)} · ${esc(TIPO_CRIADOR[g.tipo_criador] || "")} · ${esc(dataBR(g.criado_em))}</small>
+          <small>${g.nome_pet ? ICO.pata + esc(g.nome_pet) + " · " : ""}${esc(g.cidade)} - ${esc(g.estado)} · ${esc(TIPO_CRIADOR[g.tipo_criador] || "")} · ${esc(dataBR(g.criado_em))}</small>
           ${g.mensagem ? `<blockquote class="inf-parc-msg">${esc(g.mensagem)}</blockquote>` : ""}</div>
           ${g.na_vitrine ? `<button type="button" class="btn btn-peq" data-pedir="${esc(g.perfil)}" data-nome="${esc(g.nome_criador)}">Pedir contato</button>` : `<small class="inf-nota">Fora da vitrine agora</small>`}
         </li>`).join("")}</ul>`;

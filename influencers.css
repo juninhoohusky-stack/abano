@@ -186,12 +186,14 @@
 .inf-cad-status{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-2) var(--e-4);margin-top:var(--e-4);padding:var(--e-3) var(--e-4);border-radius:var(--raio-sm);background:color-mix(in srgb,var(--laranja) 14%,var(--superficie));font-weight:700}
 .inf-cad-status.ok{background:var(--lima-clara);color:var(--sobre-lima)}
 .inf-cad-status a{color:var(--marca)}
-.inf-etapas{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--e-2);margin:var(--e-6) 0 var(--e-4);padding:0;list-style:none;scroll-margin-top:90px}
+.inf-etapas{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:var(--e-2);margin:var(--e-6) 0 var(--e-4);padding:0;list-style:none;scroll-margin-top:90px}
 .inf-etapas li{display:flex;align-items:center;gap:var(--e-2);padding:var(--e-2) var(--e-3);border-radius:var(--raio-sm);background:var(--superficie);box-shadow:var(--sombra);font-size:var(--t-sm);font-weight:800;color:var(--suave);cursor:pointer;line-height:1.2}
 .inf-etapas span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--areia);color:var(--suave)}
 .inf-etapas li[aria-current]{color:var(--tinta);box-shadow:var(--sombra),inset 0 0 0 2px var(--marca)}
 .inf-etapas li[aria-current] span{background:var(--marca);color:var(--sobre-marca)}
 .inf-etapas li.feito span{background:var(--lima);color:var(--sobre-lima)}
+.inf-etapas.muitas{grid-template-columns:repeat(var(--n),minmax(118px,1fr));overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.inf-etapas.muitas::-webkit-scrollbar{display:none}
 #inf-cad-form{padding:var(--e-6);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
 .inf-passo h2{margin:0 0 var(--e-4);font-size:var(--t-h3)}
 .inf-ajuda{margin:-8px 0 var(--e-4);color:var(--suave)}
@@ -260,7 +262,8 @@
   .inf-rede-linha .inf-col2{grid-column:1/-1}
   .inf-rede-linha .inf-nome-rede{grid-column:1/-1}
   .inf-tirar-rede{justify-self:start}
-  .inf-etapas{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .inf-etapas{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+  .inf-etapas.muitas{grid-template-columns:repeat(var(--n),minmax(76px,1fr))}
   .inf-etapas li{flex-direction:column;text-align:center;font-size:var(--t-xs);padding:var(--e-2) 4px}
   #inf-cad-form{padding:var(--e-4)}
   .inf-cad-botoes .btn{flex:1;min-width:0}
@@ -573,11 +576,18 @@
 .inf-portfolio{display:grid;gap:6px;margin-top:var(--e-5);font-weight:800}
 .inf-portfolio small{font-weight:600;color:var(--suave)}
 .inf-portfolio input{width:100%;min-height:48px;font:inherit;padding:0 var(--e-3);border:1.5px solid var(--linha,#e6dde2);border-radius:var(--raio-sm);background:var(--superficie);color:var(--tinta)}
-#inf-cad-form:not(:has(input[name=tipo_criador][value=ugc]:checked)) .so-ugc{display:none}
+#inf-cad-form [hidden]{display:none !important}
+.inf-sub{margin:var(--e-5) 0 var(--e-2);font-size:var(--t-ui);font-weight:900}
+.inf-sub small{font-weight:600;color:var(--suave);font-size:var(--t-xs)}
+.inf-sub.primeiro{margin-top:0}
+.inf-port-linha{display:grid;grid-template-columns:1fr 200px auto;gap:var(--e-3);align-items:end;margin:0 0 var(--e-3);padding:var(--e-4);border:0;border-radius:var(--raio-sm);background:var(--fundo)}
+.inf-port-linha label{display:grid;gap:6px;font-weight:800;font-size:var(--t-sm);align-content:start;min-width:0}
+#inf-mais-port{margin-bottom:var(--e-2)}
+.inf-port-linha .inf-port-url{grid-column:1/-1}
 .inf-ugc-bloco p{margin:0 0 var(--e-3);line-height:1.5}
 .inf-oport-chips .inf-oport-pub{background:var(--tinta);color:var(--superficie)}
 .inf-oport-chips .inf-oport-pub.p-ugc{background:#5B2FD6;color:#fff}
-@media (max-width:760px){.inf-tipos{grid-template-columns:1fr}}
+@media (max-width:760px){.inf-tipos{grid-template-columns:1fr}.inf-port-linha{grid-template-columns:1fr}.inf-port-linha .inf-tirar-rede{justify-self:start}}
 
 /* Vitrine: filtros no topo (barra + painel que abre abaixo; gaveta no celular) */
 .inf-vitrine{display:block}

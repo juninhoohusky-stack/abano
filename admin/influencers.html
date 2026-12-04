@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var abano = d.usuario === "abano";
     return '<article class="cri" data-id="' + esc(i.perfil) + '">' +
       '<div class="cri-topo">' + (foto ? '<img src="' + esc(foto) + '" alt="">' : '<span class="ini">' + esc((i.nome_criador || "?").charAt(0).toUpperCase()) + "</span>") +
-      '<div class="cri-quem"><b>' + esc(i.nome_criador) + "</b><small>@" + esc(d.usuario) + " · " + esc(i.nome_pet) + " (" + esc(ESPECIES[i.especie] || i.especie) + ") · " + esc(i.cidade) + " - " + esc(i.estado) + "</small>" +
+      '<div class="cri-quem"><b>' + esc(i.nome_criador) + "</b><small>@" + esc(d.usuario) + " · " + (i.nome_pet ? esc(i.nome_pet) + " (" + esc(ESPECIES[i.especie] || i.especie) + ") · " : "") + esc(i.cidade) + " - " + esc(i.estado) + "</small>" +
       "<small>Cadastro em " + new Date(i.criado_em).toLocaleDateString("pt-BR") + " · atualizado em " + new Date(i.atualizado_em).toLocaleDateString("pt-BR") + "</small>" +
       '<div class="tags">' + tags.join("") + "</div></div></div>" +
       (i.retirado && i.motivo_retirada ? '<p class="motivo"><b>Motivo:</b> ' + esc(i.motivo_retirada) + "</p>" : "") +
@@ -315,8 +315,8 @@ document.addEventListener("DOMContentLoaded", function () {
   $("lista").addEventListener("submit", function (e) {
     var f = e.target.closest("form.editar"); if (!f) return;
     e.preventDefault();
-    var dados = { nome_criador: f.nome_criador.value.trim(), nome_pet: f.nome_pet.value.trim(), cidade: f.cidade.value.trim(), apresentacao: f.apresentacao.value.trim() };
-    if (dados.nome_criador.length < 2 || !dados.nome_pet || dados.cidade.length < 2) { aviso("Preencha nome do criador, nome do pet e cidade."); return; }
+    var dados = { nome_criador: f.nome_criador.value.trim(), nome_pet: f.nome_pet.value.trim() || null, cidade: f.cidade.value.trim(), apresentacao: f.apresentacao.value.trim() };
+    if (dados.nome_criador.length < 2 || dados.cidade.length < 2) { aviso("Preencha nome do criador e cidade."); return; }
     if (dados.apresentacao.length < 20) { aviso("A apresentação precisa ter pelo menos 20 caracteres."); return; }
     salvar(f.dataset.form, dados, "Textos atualizados.");
   });
