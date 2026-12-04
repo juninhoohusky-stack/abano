@@ -13,14 +13,116 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261121" defer></script>
 <style>
-  .painel{max-width:980px;margin:0 auto;padding:var(--e-6) var(--e-5) var(--e-12)}
-  .topo-admin{display:flex;align-items:center;justify-content:space-between;gap:var(--e-4);max-width:980px;margin:0 auto;padding:var(--e-3) var(--e-5)}
-  .topo-admin .quem{font-size:var(--t-sm);color:var(--suave);display:flex;align-items:center;gap:var(--e-3);flex-wrap:wrap;justify-content:flex-end}
-  .nav-admin{display:flex;gap:var(--e-2);margin-bottom:var(--e-4);flex-wrap:wrap}
-  .nav-admin a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);font-weight:800;text-decoration:none;color:var(--tinta)}
-  .nav-admin a[aria-current=page]{background:var(--marca);color:var(--sobre-marca)}
-  h1{font-size:var(--t-h2);margin:var(--e-1) 0 var(--e-1)}
-  .sub{color:var(--suave);margin-bottom:var(--e-5)}
+  body{background:var(--fundo)}
+  .adm{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+  .adm-lat{position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:2px;padding:20px 14px;background:var(--superficie);border-right:1px solid var(--linha)}
+  .adm-corpo{min-width:0}
+  .adm-lat .topo-logo{width:auto;margin:0 8px 18px;transform:scale(1.15);transform-origin:left center}
+  .adm-lat a,.adm-lat button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--raio-sm);background:none;font:inherit;font-size:var(--t-ui);font-weight:700;color:var(--tinta);text-decoration:none;text-align:left;cursor:pointer}
+  .adm-lat svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .adm-lat a:hover,.adm-lat button:hover{background:var(--hover)}
+  .adm-lat .ativo{background:var(--marca);color:var(--sobre-marca);font-weight:900;box-shadow:0 6px 16px color-mix(in srgb,var(--marca) 30%,transparent)}
+  .adm-lat .ativo:hover{background:var(--marca-esc)}
+  .adm-lat .sub-item{min-height:36px;padding-left:46px;font-size:var(--t-sm);font-weight:600}
+  .adm-lat .sub-item[aria-current=true]{color:var(--marca);font-weight:900;background:var(--marca-clara)}
+  .adm-lat .rot-grupo{margin:10px 12px 2px;font-size:var(--t-xs);font-weight:800;color:var(--suave)}
+  .adm-lat hr{border:0;border-top:1px solid var(--linha);margin:10px 8px}
+  .badge{margin-left:auto;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--marca);color:var(--sobre-marca);font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+  .badge:empty{display:none}
+  .adm-topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:14px 32px;background:color-mix(in srgb,var(--fundo) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha)}
+  .busca-geral{flex:1;max-width:560px;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;border-radius:999px;background:var(--superficie);box-shadow:inset 0 0 0 1.5px var(--linha)}
+  .busca-geral svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--suave);stroke-width:2}
+  .busca-geral input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--tinta);outline:none}
+  .busca-geral:focus-within{box-shadow:inset 0 0 0 2px var(--marca)}
+  .quem{margin-left:auto;font-size:var(--t-sm);color:var(--tinta);font-weight:700;display:flex;align-items:center;gap:12px}
+  .quem .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--marca);flex:none}
+  .quem .av img{width:24px;height:24px;filter:brightness(0) invert(1)}
+  .quem .btn{min-height:38px;padding:0 14px;font-size:var(--t-sm)}
+  .painel{padding:28px 32px 64px;max-width:1440px}
+  .cab-mod{display:flex;align-items:center;gap:18px;margin-bottom:24px}
+  .cab-mod > svg{width:58px;height:58px;flex:none;fill:var(--marca-clara);stroke:var(--marca);stroke-width:1.6;stroke-linejoin:round}
+  .cab-mod > svg .pata{fill:var(--marca);stroke:none}
+  h1{font-size:var(--t-h2);margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--suave);margin:0}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:24px}
+  .kpi{display:flex;align-items:center;gap:16px;padding:20px;border:0;border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra);font:inherit;text-align:left;color:var(--tinta);cursor:pointer}
+  .kpi:hover{box-shadow:0 0 0 2px var(--marca-clara),var(--sombra)}
+  .kpi .ic{width:60px;height:60px;flex:none;display:grid;place-items:center;border-radius:50%}
+  .kpi .ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .kpi b{display:block;font-size:34px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+  .kpi strong{display:block;margin-top:4px;font-size:var(--t-base);font-weight:900}
+  .kpi small{display:block;color:var(--suave);font-size:var(--t-sm)}
+  .kpi > span:nth-child(2){flex:1;min-width:0}
+  .kpi .seta{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2}
+  .k1 .ic{background:var(--marca-clara);color:var(--marca)} .k1 b,.k1 .seta{color:var(--marca)}
+  .k2 .ic{background:var(--acento-claro);color:var(--acento)} .k2 b,.k2 .seta{color:var(--acento)}
+  .k3 .ic{background:var(--lima-clara);color:var(--sobre-lima)} .k3 b,.k3 .seta{color:var(--sobre-lima)}
+  .k4 .ic{background:#e3f0ff;color:#1f6fd1} .k4 b,.k4 .seta{color:#1f6fd1}
+  .abas-mod{display:flex;gap:10px;margin-bottom:20px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+  .abas-mod button{flex:none;min-height:46px;padding:0 22px;border:0;border-radius:999px;background:var(--superficie);box-shadow:inset 0 0 0 1.5px var(--linha);font:inherit;font-weight:800;color:var(--tinta);cursor:pointer;white-space:nowrap}
+  .abas-mod button[aria-pressed=true]{background:var(--marca);color:var(--sobre-marca);box-shadow:none}
+  .den-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.9fr);gap:20px;align-items:start}
+  .den-ferr{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .den-ferr .busca-geral{max-width:none;border-radius:var(--raio-sm);min-height:44px}
+  .den-ferr select{min-height:44px;padding:0 14px;border:0;border-radius:var(--raio-sm);background:var(--superficie);box-shadow:inset 0 0 0 1.5px var(--linha);font:inherit;font-weight:700;color:var(--tinta)}
+  .fila{display:grid;gap:12px}
+  .item{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border:0;border-radius:var(--raio);background:var(--superficie);box-shadow:inset 0 0 0 1.5px var(--linha);font:inherit;text-align:left;color:var(--tinta);cursor:pointer;width:100%}
+  .item:hover{box-shadow:inset 0 0 0 1.5px var(--marca-clara),var(--sombra)}
+  .item[aria-current=true]{background:color-mix(in srgb,var(--marca-clara) 55%,var(--superficie));box-shadow:inset 0 0 0 2px var(--marca)}
+  .mini{width:96px;height:84px;border-radius:var(--raio-sm);object-fit:cover;background:var(--marca-clara);display:grid;place-items:center;color:var(--marca)}
+  .mini svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.6}
+  .item h3{display:flex;align-items:center;gap:8px;font-size:var(--t-base);font-weight:900;margin:0 0 2px}
+  .item h3 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8}
+  .item p{margin:0;font-size:var(--t-sm);color:var(--suave);line-height:1.5}
+  .item p b{color:var(--tinta)}
+  .item .lado{display:flex;flex-direction:column;align-items:flex-end;gap:10px;align-self:stretch;justify-content:space-between}
+  .item .lado svg{width:20px;height:20px;fill:none;stroke:var(--suave);stroke-width:2}
+  .selo{display:inline-flex;align-items:center;min-height:26px;padding:0 12px;border-radius:999px;font-size:var(--t-xs);font-weight:800;white-space:nowrap}
+  .selo.alta{background:var(--marca);color:var(--sobre-marca)}
+  .selo.agu{background:#fff3c4;color:#8a5a00}
+  .selo.fora{background:var(--areia);color:var(--tinta)}
+  .selo.ok{background:var(--lima-clara);color:var(--sobre-lima)}
+  .detalhe-den{position:sticky;top:90px;padding:22px;border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+  .detalhe-den .cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+  .detalhe-den h2{font-size:var(--t-h4);margin:0}
+  .det-topo{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;margin-bottom:16px}
+  .det-foto{width:200px;height:160px;border-radius:var(--raio-sm);object-fit:cover;background:var(--marca-clara);display:grid;place-items:center;color:var(--marca)}
+  .det-foto svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.5}
+  .det-dados{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:var(--t-sm)}
+  .det-dados li{display:flex;gap:8px;align-items:flex-start}
+  .det-dados svg{width:18px;height:18px;flex:none;margin-top:2px;fill:none;stroke:var(--suave);stroke-width:1.8}
+  .det-dados a{color:var(--marca);font-weight:700}
+  .det-texto{padding:12px 14px;border-radius:var(--raio-sm);background:var(--fundo);font-size:var(--t-ui);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:14px;max-height:220px;overflow:auto}
+  .det-fotos{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 14px}
+  .det-fotos img{width:64px;height:64px;border-radius:var(--raio-xs);object-fit:cover}
+  .relatos-caixa{margin:0 0 4px}
+  .relatos-caixa summary{cursor:pointer;font-size:var(--t-sm);font-weight:800;color:var(--marca);min-height:36px;display:flex;align-items:center}
+  .relatos{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:6px;font-size:var(--t-sm)}
+  .relatos li{padding:8px 12px;border-radius:var(--raio-xs);background:var(--fundo)}
+  .relatos li b{color:var(--tinta)}
+  .relatos li span{color:var(--suave)}
+  .detalhe-den h3{font-size:var(--t-base);font-weight:900;margin:18px 0 10px;padding-top:16px;border-top:1px solid var(--linha)}
+  .acoes-mod{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .acoes-mod button,.acoes-mod a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:var(--raio-sm);font:inherit;font-size:var(--t-sm);font-weight:800;cursor:pointer;text-decoration:none;background:var(--superficie);color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--linha)}
+  .acoes-mod svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .acoes-mod .manter{background:var(--lima-clara);color:var(--sobre-lima);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sobre-lima) 35%,transparent)}
+  .acoes-mod .perigo{background:color-mix(in srgb,var(--perigo) 10%,var(--superficie));color:var(--perigo);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--perigo) 30%,transparent)}
+  .acoes-mod button:disabled{opacity:.5;cursor:wait}
+  .nota-mod{margin:12px 0 0;font-size:var(--t-xs);color:var(--suave)}
+  .det-vazio{text-align:center;color:var(--suave);padding:40px 10px}
+  @media (max-width:1280px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.den-grade{grid-template-columns:1fr}.detalhe-den{position:static}}
+  @media (max-width:900px){
+    .adm{grid-template-columns:minmax(0,1fr)}
+    .adm-lat{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px 12px;border-right:0;border-bottom:1px solid var(--linha)}
+    .adm-lat > *:not(.topo-logo):not(.lat-visivel){display:none}
+    .adm-lat .topo-logo{margin:0 auto 0 0}
+    .adm-lat .lat-visivel{width:auto}
+    .adm-topo{position:static;padding:10px 14px}
+    .adm-topo .busca-geral{min-width:0}
+    .painel{padding:18px 14px 48px}
+    .quem span.email{display:none}
+  }
+  @media (max-width:560px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px;gap:8px}.kpi .ic,.kpi .seta{display:none}.kpi b{font-size:28px}.kpi strong{font-size:var(--t-sm)}.cab-mod > svg{width:44px;height:44px}.cab-mod .sub{font-size:var(--t-sm)}.item{grid-template-columns:64px minmax(0,1fr)}.mini{width:64px;height:64px}.item .lado{grid-column:1 / -1;flex-direction:row;align-items:center}.det-topo{grid-template-columns:1fr}.det-foto{width:100%;height:200px}}
   .caixa{padding:var(--e-8) var(--e-6);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra);text-align:center;max-width:520px;margin:var(--e-8) auto}
   .caixa p{color:var(--suave);margin:var(--e-2) 0 var(--e-5)}
   .abas{display:flex;gap:6px;margin-bottom:16px}
@@ -99,22 +201,40 @@
 <script>if (window.top !== window.self) { document.documentElement.style.visibility = "hidden"; try { window.top.location.href = window.location.href; } catch (e) {} }</script>
 </head>
 <body>
-<header class="topo">
-  <div class="topo-admin">
+<div class="adm">
+<aside class="adm-lat" aria-label="Menu da administração">
     <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span></a>
-    <div class="quem" id="quem" hidden><span id="quem-email"></span><button class="btn btn-sec" id="sair" type="button">Sair</button></div>
-  </div>
+    <a href="comunidade/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Ver a Comunidade</a>
+    <a href="admin/moderacao.html" class="ativo lat-visivel" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>Moderação</a>
+    <button type="button" class="sub-item" data-ir="aberta">Fila de análise <span class="badge" id="b-fila"></span></button>
+    <button type="button" class="sub-item" data-ir="orgs">Cadastros e aprovações <span class="badge" id="b-aprov"></span></button>
+    <p class="rot-grupo">Conteúdos da plataforma</p>
+    <button type="button" class="sub-item" data-ir="eventos">Eventos</button>
+    <button type="button" class="sub-item" data-ir="ofertas">Ofertas</button>
+    <button type="button" class="sub-item" data-ir="orgs">Organizações</button>
+    <button type="button" class="sub-item" data-ir="anuncios">Anúncios de adoção</button>
+    <button type="button" class="sub-item" data-ir="parceiros">Parceiros</button>
+    <button type="button" class="sub-item" data-ir="alertas">Desaparecidos</button>
+    <button type="button" class="sub-item" data-ir="cadastros">Tutores cadastrados</button>
+    <hr>
+    <button type="button" data-ir="fechadas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico de resoluções</button>
+    <a href="comunidade/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z"/><path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/></svg>Regras da comunidade</a>
+    <hr>
+    <a href="admin/influencers.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Pet Influencers</a>
+    <a href="admin/pesquisa.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Pesquisa dos Huskies</a>
+</aside>
+<div class="adm-corpo">
+<header class="adm-topo">
+  <label class="busca-geral"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="busca-geral" placeholder="Buscar na moderação..." aria-label="Buscar na moderação"></label>
+  <div class="quem" id="quem" hidden><span class="av"><img src="logo-pata.svg" alt=""></span><span class="email" id="quem-email"></span><button class="btn btn-sec" id="sair" type="button">Sair</button></div>
 </header>
 
 <main class="painel">
-  <nav class="nav-admin" aria-label="Área administrativa">
-    <a href="admin/moderacao.html" aria-current="page">Moderação</a>
-    <a href="admin/pesquisa.html">Pesquisa dos Huskies</a>
-    <a href="admin/influencers.html">Pet Influencers</a>
-    <a href="comunidade/">Ver a Comunidade</a>
-  </nav>
-  <h1>Moderação da Comunidade</h1>
-  <p class="sub">Denúncias enviadas pelos tutores. Conteúdo com 5 denúncias de pessoas diferentes sai do ar sozinho até você revisar.</p>
+  <div class="cab-mod">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 8 13v17c0 14 10 25 24 30 14-5 24-16 24-30V13z"/><g class="pata"><ellipse cx="24" cy="26" rx="3.6" ry="4.6"/><ellipse cx="32" cy="22" rx="3.6" ry="4.6"/><ellipse cx="40" cy="26" rx="3.6" ry="4.6"/><path d="M32 30c-6 0-10 6-10 10 0 3 3 4 5 3s3-1 5-1 3 0 5 1 5 0 5-3c0-4-4-10-10-10z"/></g></svg>
+    <div><h1>Moderação da Comunidade</h1>
+    <p class="sub">Gerencie denúncias, cadastros e conteúdos do Abanô. Conteúdo com 5 denúncias de pessoas diferentes sai do ar sozinho até você revisar.</p></div>
+  </div>
 
   <div class="caixa" id="tela-entrar" hidden>
     <h2>Entre para moderar</h2>
@@ -128,18 +248,34 @@
   <div class="caixa" id="tela-erro" hidden><h2>Não deu para carregar</h2><p id="erro-msg"></p></div>
 
   <section id="tela-dados" hidden>
-    <div class="abas" role="group" aria-label="Filtro">
-      <button type="button" data-status="cadastros" aria-pressed="false">Cadastros</button>
-      <button type="button" data-status="aberta" aria-pressed="true">Abertas</button>
-      <button type="button" data-status="fechadas" aria-pressed="false">Resolvidas</button>
+    <div class="kpis">
+      <button type="button" class="kpi k1" data-ir="aberta"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg></span><span><b id="k-pend">–</b><strong>Pendentes</strong><small>Aguardando análise</small></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" class="kpi k2" data-ir="aberta" data-so-fora="1"><span class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></span><span><b id="k-fora">–</b><strong>Fora do ar</strong><small>Ocultos até você decidir</small></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" class="kpi k3" data-ir="fechadas"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><span><b id="k-res">–</b><strong>Resolvidas</strong><small>Denúncias já tratadas</small></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" class="kpi k4" data-ir="orgs"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-6 6.5-6s6 2.5 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c3 .2 5 2.5 5.5 5.8"/></svg></span><span><b id="k-aprov">–</b><strong>Aguardando aprovação</strong><small>Organizações e anúncios</small></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="abas-mod" role="group" aria-label="Seções da moderação">
+      <button type="button" data-status="aberta" aria-pressed="true">Denúncias <span id="num-den"></span></button>
+      <button type="button" data-status="orgs" aria-pressed="false">Organizações <span id="num-orgs"></span></button>
+      <button type="button" data-status="anuncios" aria-pressed="false">Adoção <span id="num-anuncios"></span></button>
       <button type="button" data-status="eventos" aria-pressed="false">Eventos</button>
       <button type="button" data-status="ofertas" aria-pressed="false">Ofertas</button>
-      <button type="button" data-status="orgs" aria-pressed="false">Organizações <span id="num-orgs"></span></button>
-      <button type="button" data-status="anuncios" aria-pressed="false">Anúncios de adoção <span id="num-anuncios"></span></button>
       <button type="button" data-status="parceiros" aria-pressed="false">Parceiros</button>
       <button type="button" data-status="alertas" aria-pressed="false">Desaparecidos</button>
+      <button type="button" data-status="cadastros" aria-pressed="false">Tutores</button>
+      <button type="button" data-status="fechadas" aria-pressed="false">Histórico</button>
     </div>
-    <div class="lista" id="lista"></div>
+    <div class="den-grade" id="tela-denuncias">
+      <div>
+        <div class="den-ferr">
+          <label class="busca-geral" style="flex:1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="den-busca" placeholder="Buscar denúncia (usuário, conteúdo ou ID)..." aria-label="Buscar denúncia"></label>
+          <select id="den-tipo" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option><option value="post">Publicações</option><option value="comentario">Comentários</option><option value="perfil">Perfis</option><option value="fora">Só os fora do ar</option></select>
+          <select id="den-ordem" aria-label="Ordenar"><option value="recentes">Mais recentes</option><option value="denuncias">Mais denúncias</option></select>
+        </div>
+        <div class="fila" id="lista"></div>
+      </div>
+      <aside class="detalhe-den" id="den-detalhe" aria-live="polite"><p class="det-vazio">Escolha uma denúncia na lista para ver os detalhes.</p></aside>
+    </div>
 
     <div id="tela-orgs" hidden>
       <div class="abas" role="group" aria-label="Situação das organizações" style="margin-bottom:12px">
@@ -277,6 +413,8 @@
     </div>
   </section>
 </main>
+</div>
+</div>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -290,44 +428,143 @@ document.addEventListener("DOMContentLoaded", function () {
   var ACOES = { remover: "Conteúdo removido", restaurar: "Conteúdo restaurado", descartar: "Denúncia descartada", suspender: "Autor suspenso", reativar: "Autor reativado" };
   var status = "aberta";
 
-  function blocoConteudo(d) {
-    if (d.post) {
-      var p = d.post, fotos = (p.fotos || []).filter(function (f) { return String(f).indexOf(PASTA) === 0; });
-      return '<div class="conteudo"><span class="autor">Publicação de ' + esc(p.autor.nome) + ' (@' + esc(p.autor.usuario) + ')' + (p.autor.suspenso ? " · suspenso" : "") + (p.removido ? " · fora do ar" : "") +
-        ' · <a href="comunidade/?p=' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">abrir</a></span>' + esc(p.texto || "(sem texto)") +
-        (p.video_url ? "\nVídeo: " + esc(p.video_url) : "") + (fotos.length ? "<br>" + fotos.map(function (f) { return '<img src="' + esc(f) + '" alt="">'; }).join("") : "") + "</div>";
-    }
-    if (d.comentario) {
-      var c = d.comentario;
-      return '<div class="conteudo"><span class="autor">Comentário de ' + esc(c.autor.nome) + ' (@' + esc(c.autor.usuario) + ')' + (c.autor.suspenso ? " · suspenso" : "") + (c.removido ? " · fora do ar" : "") +
-        ' · <a href="comunidade/?p=' + encodeURIComponent(c.post) + '#comentarios" target="_blank" rel="noopener">abrir</a></span>' + esc(c.texto) + "</div>";
-    }
-    if (d.perfil) {
-      var u = d.perfil;
-      return '<div class="conteudo"><span class="autor">Perfil de ' + esc(u.nome) + ' (@' + esc(u.usuario) + ')' + (u.suspenso ? " · suspenso" : "") +
-        ' · <a href="comunidade/?u=' + encodeURIComponent(u.usuario) + '" target="_blank" rel="noopener">abrir</a></span>' + esc(u.bio || "(sem bio)") + "</div>";
-    }
-    return '<div class="conteudo">O conteúdo denunciado já foi apagado.</div>';
+  // ---------- Denúncias: agrupadas por conteúdo, lista à esquerda e detalhe à direita ----------
+  var denuncias = [], grupos = [], selecionado = null, soFora = false;
+  var IC = {
+    post: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+    comentario: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+    perfil: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg>',
+    apagado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+    seta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    gente: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-6 6.5-6s6 2.5 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.3 2.7 3.5 5.5"/></svg>',
+    escudo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+    olho: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2.4 0 4.4 1 6 2.2M22 12s-3.6 7-10 7c-2.4 0-4.4-1-6-2.2"/><path d="M3 3l18 18"/></svg>',
+    pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>',
+    abrir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
+    volta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5"/></svg>'
+  };
+  var TIPO = { post: "Publicação na comunidade", comentario: "Comentário em publicação", perfil: "Perfil de usuário" };
+  function haQuanto(d) {
+    var m = Math.round((Date.now() - new Date(d)) / 60000);
+    if (m < 1) return "agora";
+    if (m < 60) return "há " + m + " min";
+    var h = Math.round(m / 60); if (h < 24) return "há " + h + (h === 1 ? " hora" : " horas");
+    var dd = Math.round(h / 24); return "há " + dd + (dd === 1 ? " dia" : " dias");
   }
-  function botoes(d) {
-    if (d.status !== "aberta") return '<p class="detalhe">' + esc(ACOES[d.acao] || d.status) + (d.resolvida_por ? " por " + esc(d.resolvida_por) : "") + "</p>" +
-      (d.post && d.post.removido || d.comentario && d.comentario.removido ? '<div class="acoes"><button class="btn btn-sec" data-acao="restaurar" data-id="' + d.id + '">Restaurar conteúdo</button></div>' : "") +
-      ((d.post && d.post.autor.suspenso) || (d.comentario && d.comentario.autor.suspenso) || (d.perfil && d.perfil.suspenso) ? '<div class="acoes" style="margin-top:8px"><button class="btn btn-sec" data-acao="reativar" data-id="' + d.id + '">Reativar autor</button></div>' : "");
-    var temConteudo = d.post || d.comentario;
-    return '<div class="acoes">' +
-      (temConteudo ? '<button class="btn btn-perigo" data-acao="remover" data-id="' + d.id + '">Tirar do ar</button>' : "") +
-      '<button class="btn btn-sec" data-acao="descartar" data-id="' + d.id + '">Descartar denúncia</button>' +
-      (d.post || d.comentario || d.perfil ? '<button class="btn btn-sec" data-acao="suspender" data-id="' + d.id + '">Suspender autor</button>' : "") +
-      "</div>";
+  function fotoOk(f) { return f && String(f).indexOf(PASTA) === 0; }
+  function alvo(d) { return d.post || d.comentario || d.perfil || null; }
+  function autorDe(d) { return d.post ? d.post.autor : d.comentario ? d.comentario.autor : d.perfil || null; }
+  function foraDoAr(d) { return !!((d.post && d.post.removido) || (d.comentario && d.comentario.removido)); }
+  function agrupar(lista) {
+    var mapa = {}, ordem = [];
+    lista.forEach(function (d) {
+      var a = alvo(d), k = d.alvo_tipo + ":" + (a ? a.id : "x" + d.id);
+      if (!mapa[k]) { mapa[k] = { chave: k, d: d, todas: [] }; ordem.push(mapa[k]); }
+      mapa[k].todas.push(d);
+    });
+    ordem.forEach(function (g) {
+      var pessoas = {}; g.todas.forEach(function (d) { pessoas[d.denunciante || ("?" + d.id)] = 1; });
+      g.pessoas = Object.keys(pessoas).length;
+      g.motivos = g.todas.map(function (d) { return MOTIVOS[d.motivo] || d.motivo; }).filter(function (m, i, l) { return l.indexOf(m) === i; });
+      g.fora = foraDoAr(g.d);
+    });
+    return ordem;
   }
-  function desenhar(lista) {
-    $("lista").innerHTML = lista.length ? lista.map(function (d) {
-      return '<article class="den"><div class="den-topo"><span class="tag">' + esc(MOTIVOS[d.motivo] || d.motivo) + "</span>" +
-        (d.total_denuncias > 1 ? '<span class="tag n">' + d.total_denuncias + " denúncias</span>" : "") +
-        "<span>" + new Date(d.criado_em).toLocaleString("pt-BR") + (d.denunciante ? " · por @" + esc(d.denunciante) : "") + "</span></div>" +
-        blocoConteudo(d) + (d.detalhe ? '<p class="detalhe">“' + esc(d.detalhe) + "”</p>" : "") + botoes(d) + "</article>";
-    }).join("") : '<p class="vazio">' + (status === "aberta" ? "Nenhuma denúncia aberta. Tudo tranquilo por aqui." : "Nenhuma denúncia resolvida ainda.") + "</p>";
+  function seloDe(g) {
+    if (g.d.status !== "aberta") return '<span class="selo ok">' + esc(ACOES[g.d.acao] || "Resolvida") + "</span>";
+    if (g.fora) return '<span class="selo fora">Fora do ar</span>';
+    if (g.pessoas >= 3) return '<span class="selo alta">Prioridade alta</span>';
+    return '<span class="selo agu">Aguardando</span>';
   }
+  function imagemDe(g, cls) {
+    var d = g.d, f = null;
+    if (d.post) f = (d.post.fotos || []).filter(fotoOk)[0];
+    if (d.perfil && fotoOk(d.perfil.foto_url)) f = d.perfil.foto_url;
+    if (f) return '<img class="' + cls + '" src="' + esc(f) + '" alt="" loading="lazy">';
+    return '<span class="' + cls + '">' + (alvo(d) ? IC[d.alvo_tipo] : IC.apagado) + "</span>";
+  }
+  function filtrados() {
+    var t = (($("den-busca").value || "") + "").trim().toLowerCase().replace(/^#/, "");
+    var tipo = $("den-tipo").value;
+    var l = grupos.filter(function (g) {
+      if (tipo === "fora" && !g.fora) return false;
+      if (tipo && tipo !== "fora" && g.d.alvo_tipo !== tipo) return false;
+      if (!t) return true;
+      var a = alvo(g.d) || {}, au = autorDe(g.d) || {};
+      return [g.todas.map(function (d) { return d.id + " " + (d.denunciante || "") + " " + (d.detalhe || ""); }).join(" "), a.texto, a.bio, au.nome, au.usuario, g.motivos.join(" ")].join(" ").toLowerCase().indexOf(t) >= 0;
+    });
+    if ($("den-ordem").value === "denuncias") l = l.slice().sort(function (a, b) { return b.pessoas - a.pessoas || b.todas.length - a.todas.length; });
+    return l;
+  }
+  function desenhar() {
+    var l = filtrados();
+    $("lista").innerHTML = l.length ? l.map(function (g) {
+      var d = g.d, n = g.todas.length;
+      return '<button type="button" class="item" data-grupo="' + esc(g.chave) + '"' + (selecionado === g.chave ? ' aria-current="true"' : "") + ">" + imagemDe(g, "mini") +
+        "<span><h3>" + (alvo(d) ? IC[d.alvo_tipo] : IC.apagado) + esc(alvo(d) ? TIPO[d.alvo_tipo] : "Conteúdo já apagado") + "</h3>" +
+        "<p>ID #" + d.id + " • " + haQuanto(d.criado_em) + "</p>" +
+        "<p><b>Motivo:</b> " + esc(g.motivos.join(", ")) + "</p>" +
+        "<p>" + n + (n === 1 ? " denúncia" : " denúncias") + " • " + g.pessoas + (g.pessoas === 1 ? " usuário" : " usuários diferentes") + "</p></span>" +
+        '<span class="lado">' + seloDe(g) + IC.seta + "</span></button>";
+    }).join("") : '<p class="vazio">' + (grupos.length ? "Nenhuma denúncia com esse filtro." : status === "aberta" ? "Nenhuma denúncia aberta. Tudo tranquilo por aqui." : "Nenhuma denúncia resolvida ainda.") + "</p>";
+    if (!selecionado && l.length && window.innerWidth > 1280) selecionado = l[0].chave;
+    detalhar();
+  }
+  function detalhar() {
+    var g = grupos.filter(function (x) { return x.chave === selecionado; })[0];
+    var box = $("den-detalhe");
+    if (!g) { box.innerHTML = '<p class="det-vazio">Escolha uma denúncia na lista para ver os detalhes.</p>'; return; }
+    document.querySelectorAll(".item").forEach(function (b) { b.setAttribute("aria-current", b.dataset.grupo === g.chave ? "true" : "false"); });
+    var d = g.d, a = alvo(d), au = autorDe(d);
+    var link = d.post ? "comunidade/?p=" + encodeURIComponent(d.post.id) : d.comentario ? "comunidade/?p=" + encodeURIComponent(d.comentario.post) + "#comentarios" : d.perfil ? "comunidade/?u=" + encodeURIComponent(d.perfil.usuario) : "";
+    var texto = d.post ? (d.post.texto || "(sem texto)") + (d.post.video_url ? "\nVídeo: " + d.post.video_url : "") : d.comentario ? d.comentario.texto : d.perfil ? (d.perfil.bio || "(sem bio)") : "O conteúdo denunciado já foi apagado.";
+    var fotos = d.post ? (d.post.fotos || []).filter(fotoOk) : [];
+    var acoes;
+    if (d.status === "aberta") {
+      acoes = '<button type="button" class="manter" data-acao="descartar" data-id="' + d.id + '">' + IC.ok + "Manter" + (d.alvo_tipo === "perfil" ? " perfil" : " publicação") + "</button>" +
+        (d.post || d.comentario ? '<button type="button" class="perigo" data-acao="remover" data-id="' + d.id + '">' + IC.olho + (g.fora ? "Manter fora do ar" : "Tirar do ar") + "</button>" : "") +
+        (au ? '<button type="button" class="perigo" data-acao="suspender" data-id="' + d.id + '">' + IC.pausa + "Suspender autor</button>" : "") +
+        (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + IC.abrir + "Abrir na Comunidade</a>" : "");
+    } else {
+      acoes = (g.fora ? '<button type="button" data-acao="restaurar" data-id="' + d.id + '">' + IC.volta + "Restaurar conteúdo</button>" : "") +
+        (au && au.suspenso ? '<button type="button" data-acao="reativar" data-id="' + d.id + '">' + IC.volta + "Reativar autor</button>" : "") +
+        (link ? '<a href="' + link + '" target="_blank" rel="noopener">' + IC.abrir + "Abrir na Comunidade</a>" : "");
+    }
+    box.innerHTML = '<div class="cab"><h2>Denúncia #' + d.id + "</h2>" + seloDe(g) + "</div>" +
+      '<div class="det-topo">' + imagemDe(g, "det-foto") + '<ul class="det-dados">' +
+        "<li>" + (a ? IC[d.alvo_tipo] : IC.apagado) + "<span><b>Tipo:</b> " + esc(a ? TIPO[d.alvo_tipo] : "Conteúdo apagado") + "</span></li>" +
+        (au ? "<li>" + IC.perfil + '<span><b>Autor:</b> <a href="comunidade/?u=' + encodeURIComponent(au.usuario) + '" target="_blank" rel="noopener">@' + esc(au.usuario) + "</a>" + (au.suspenso ? " (suspenso)" : "") + "</span></li>" : "") +
+        "<li>" + IC.cal + "<span><b>Data:</b> " + new Date(d.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + "</span></li>" +
+        "<li>" + IC.gente + "<span><b>Denúncias:</b> " + g.todas.length + " (" + g.pessoas + (g.pessoas === 1 ? " usuário" : " usuários diferentes") + ")</span></li>" +
+        "<li>" + IC.escudo + "<span><b>Motivo informado:</b> " + esc(g.motivos.join(", ")) + "</span></li>" +
+      "</ul></div>" +
+      '<div class="det-texto">' + esc(texto) + "</div>" +
+      (fotos.length > 1 ? '<div class="det-fotos">' + fotos.map(function (f) { return '<a href="' + esc(f) + '" target="_blank" rel="noopener"><img src="' + esc(f) + '" alt=""></a>'; }).join("") + "</div>" : "") +
+      '<details class="relatos-caixa"' + (g.todas.length <= 2 ? " open" : "") + "><summary>Ver " + (g.todas.length === 1 ? "a denúncia" : "as " + g.todas.length + " denúncias") + " e o que cada pessoa escreveu</summary>" + '<ul class="relatos">' + g.todas.map(function (x) {
+        return "<li><b>" + esc(MOTIVOS[x.motivo] || x.motivo) + "</b> <span>· " + (x.denunciante ? "@" + esc(x.denunciante) : "conta apagada") + " · " + haQuanto(x.criado_em) + "</span>" + (x.detalhe ? "<br>“" + esc(x.detalhe) + "”" : "") + "</li>";
+      }).join("") + "</ul></details>" +
+      "<h3>Ações de moderação</h3>" +
+      (d.status !== "aberta" ? '<p class="nota-mod" style="margin:0 0 10px">' + esc(ACOES[d.acao] || d.status) + (d.resolvida_por ? " por " + esc(d.resolvida_por) : "") + ".</p>" : "") +
+      '<div class="acoes-mod">' + acoes + "</div>" +
+      (d.status === "aberta" ? '<p class="nota-mod">Qualquer ação fecha todas as denúncias sobre este conteúdo. Suspender: o autor continua vendo a comunidade, mas não publica, comenta nem curte até ser reativado.</p>' : "");
+  }
+  function contarAbertas() {
+    var gs = agrupar(denuncias.filter(function (d) { return d.status === "aberta"; }));
+    var n = gs.length, f = gs.filter(function (g) { return g.fora; }).length;
+    $("k-pend").textContent = n; $("k-fora").textContent = f;
+    $("b-fila").textContent = n || ""; $("num-den").textContent = n ? "(" + n + ")" : "";
+  }
+  function contarResolvidas() {
+    sb.rpc("moderacao_lista", { p_status: "fechadas" }).then(function (r) { if (!r.error) $("k-res").textContent = agrupar(r.data || []).length; });
+  }
+  var pendOrgs = 0, pendAnuncios = 0;
+  function contarAprovacoes() {
+    var t = pendOrgs + pendAnuncios;
+    $("k-aprov").textContent = t; $("b-aprov").textContent = t || "";
+  }
+
   // ---------- Anúncios de adoção (pessoas físicas) ----------
   var anuncioStatus = "pendente";
   var ESP = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
@@ -337,7 +574,7 @@ document.addEventListener("DOMContentLoaded", function () {
     sb.rpc("anuncios_moderacao", { p_status: anuncioStatus }).then(function (r) {
       if (r.error) { $("lista-anuncios").innerHTML = '<p class="vazio">' + esc(/anuncios_moderacao/.test(r.error.message) ? "Rode o arquivo supabase/destaques_adocao_pessoas.sql no Supabase para ativar a moderação dos anúncios." : r.error.message) + "</p>"; return; }
       var l = r.data || [];
-      if (anuncioStatus === "pendente") $("num-anuncios").textContent = l.length ? "(" + l.length + ")" : "";
+      if (anuncioStatus === "pendente") { $("num-anuncios").textContent = l.length ? "(" + l.length + ")" : ""; pendAnuncios = l.length; contarAprovacoes(); }
       $("lista-anuncios").innerHTML = l.length ? l.map(function (a) {
         var fotos = (a.fotos || []).filter(function (f) { return String(f).indexOf(PASTA) === 0; });
         var saude = [a.vacinado ? "vacinado" : "", a.vermifugado ? "vermifugado" : "", a.castrado ? "castrado" : ""].filter(Boolean).join(", ") || "nada marcado";
@@ -387,7 +624,8 @@ document.addEventListener("DOMContentLoaded", function () {
     $("tela-alertas").hidden = status !== "alertas";
     $("tela-anuncios").hidden = status !== "anuncios";
     $("tela-cadastros").hidden = status !== "cadastros";
-    $("lista").hidden = status === "ofertas" || status === "eventos" || status === "orgs" || status === "parceiros" || status === "alertas" || status === "cadastros" || status === "anuncios";
+    $("tela-denuncias").hidden = !(status === "aberta" || status === "fechadas");
+    document.querySelectorAll(".adm-lat [data-ir]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.ir === status ? "true" : "false"); });
     if (status === "cadastros") { carregarCadastros(); return; }
     if (status === "alertas") { carregarAlertas(); return; }
     if (status === "anuncios") { carregarAnuncios(); return; }
@@ -402,23 +640,49 @@ document.addEventListener("DOMContentLoaded", function () {
         $("erro-msg").textContent = r.error.message; mostrar("tela-erro"); return;
       }
       mostrar("tela-dados");
-      desenhar(r.data || []);
+      denuncias = r.data || [];
+      grupos = agrupar(denuncias);
+      if (status === "aberta") contarAbertas();
+      if (selecionado && !grupos.some(function (g) { return g.chave === selecionado; })) selecionado = null;
+      $("den-tipo").value = soFora ? "fora" : $("den-tipo").value === "fora" ? "" : $("den-tipo").value; soFora = false;
+      desenhar();
     });
   }
   $("lista").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-acao]"); if (!b) return;
+    var b = e.target.closest("[data-grupo]"); if (!b) return;
+    selecionado = b.dataset.grupo; detalhar();
+    if (window.innerWidth <= 1280) $("den-detalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("den-detalhe").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-acao]"); if (!b) return;
     var acao = b.dataset.acao;
     if (acao === "suspender" && !confirm("Suspender este autor? Ele continua vendo a comunidade, mas não publica, comenta nem curte até ser reativado.")) return;
+    if (acao === "remover" && !confirm("Tirar este conteúdo do ar? Ele deixa de aparecer para todos.")) return;
     b.disabled = true;
     sb.rpc("moderar", { p_denuncia: Number(b.dataset.id), p_acao: acao }).then(function (r) {
       if (r.error) { alert(r.error.message); b.disabled = false; return; }
-      carregar();
+      selecionado = null; carregar(); contarResolvidas();
+      if (status !== "aberta") sb.rpc("moderacao_lista", { p_status: "aberta" }).then(function (x) { if (!x.error) { denuncias = x.data || []; contarAbertas(); } });
     });
   });
-  document.querySelectorAll(".abas button[data-status]").forEach(function (b) {
+  ["den-busca", "den-tipo", "den-ordem"].forEach(function (id) { $(id).addEventListener(id === "den-busca" ? "input" : "change", desenhar); });
+  $("busca-geral").addEventListener("input", function () {
+    $("den-busca").value = this.value;
+    if (status !== "aberta" && status !== "fechadas") irPara("aberta"); else desenhar();
+  });
+  function irPara(st, fora) {
+    var b = document.querySelector('.abas-mod [data-status="' + st + '"]'); if (!b) return;
+    soFora = !!fora; b.click();
+  }
+  document.querySelectorAll("[data-ir]").forEach(function (b) {
+    b.addEventListener("click", function () { irPara(b.dataset.ir, b.dataset.soFora); });
+  });
+  document.querySelectorAll(".abas-mod button[data-status]").forEach(function (b) {
     b.addEventListener("click", function () {
       status = b.dataset.status;
-      document.querySelectorAll(".abas button[data-status]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      document.querySelectorAll(".abas-mod button[data-status]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      if (!soFora && (status === "aberta" || status === "fechadas") && $("den-tipo").value === "fora") $("den-tipo").value = "";
+      selecionado = null;
       carregar();
     });
   });
@@ -433,7 +697,7 @@ document.addEventListener("DOMContentLoaded", function () {
     sb.rpc("organizacoes_lista", { p_status: orgStatus }).then(function (r) {
       if (r.error) { $("lista-orgs").innerHTML = '<p class="vazio">' + esc(r.error.message) + "</p>"; return; }
       var lista = r.data || [];
-      if (orgStatus === "pendente") $("num-orgs").textContent = lista.length ? "(" + lista.length + ")" : "";
+      if (orgStatus === "pendente") { $("num-orgs").textContent = lista.length ? "(" + lista.length + ")" : ""; pendOrgs = lista.length; contarAprovacoes(); }
       $("lista-orgs").innerHTML = lista.length ? lista.map(function (o) {
         var acoes = o.status === "pendente" || o.status === "recusada"
           ? '<button class="btn" data-org="' + o.id + '" data-acao-org="aprovar">Aprovar</button><button class="btn btn-sec" data-org="' + o.id + '" data-acao-org="recusar">Recusar</button>'
@@ -812,8 +1076,9 @@ document.addEventListener("DOMContentLoaded", function () {
     $("quem-email").textContent = s.user.email;
     meuId = s.user.id;
     carregar();
-    sb.rpc("organizacoes_lista", { p_status: "pendente" }).then(function (r) { if (!r.error && r.data && r.data.length) $("num-orgs").textContent = "(" + r.data.length + ")"; });
-    sb.rpc("anuncios_moderacao", { p_status: "pendente" }).then(function (r) { if (!r.error && r.data && r.data.length) $("num-anuncios").textContent = "(" + r.data.length + ")"; });
+    contarResolvidas();
+    sb.rpc("organizacoes_lista", { p_status: "pendente" }).then(function (r) { if (!r.error && r.data) { pendOrgs = r.data.length; if (pendOrgs) $("num-orgs").textContent = "(" + pendOrgs + ")"; contarAprovacoes(); } });
+    sb.rpc("anuncios_moderacao", { p_status: "pendente" }).then(function (r) { if (!r.error && r.data) { pendAnuncios = r.data.length; if (pendAnuncios) $("num-anuncios").textContent = "(" + pendAnuncios + ")"; contarAprovacoes(); } });
   });
 });
 </script>
