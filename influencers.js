@@ -50,6 +50,11 @@
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
   };
   const seloInfluencer = () => `<span class="inf-selo inf-selo-pi">${ICO.pata}Pet Influencer</span>`;
+  const seloUGC = () => `<span class="inf-selo inf-selo-ugc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3"/></svg>UGC Creator</span>`;
+  const TIPO_CRIADOR = { influencer: "Pet Influencer", ugc: "UGC Creator", ambos: "Pet Influencer e UGC Creator" };
+  const ehUGC = (i) => i && (i.tipo_criador === "ugc" || i.tipo_criador === "ambos");
+  const ehInfluencer = (i) => !i || i.tipo_criador !== "ugc";
+  const selosCriador = (i) => (ehInfluencer(i) ? seloInfluencer() : "") + (ehUGC(i) ? seloUGC() : "") + (i && i.embaixador ? seloEmbaixador() : "");
   const seloEmbaixador = () => `<span class="inf-selo inf-selo-emb">${ICO.coroa}Embaixador Abanô</span>`;
 
   // 12.300 → "12,3 mil"; 1.250.000 → "1,25 mi"
@@ -68,13 +73,13 @@
   };
   const erroMsg = (e) => {
     const m = (e && e.message) || "";
-    if (/influenciador|empresa|parceria/.test(m) && /does not exist|schema cache|Could not find/.test(m)) return "Esta área está sendo ativada. Tente de novo em instantes.";
+    if (/influenciador|empresa|parceria|oportunidade/.test(m) && /does not exist|schema cache|Could not find/.test(m)) return "Esta área está sendo ativada. Tente de novo em instantes.";
     if (/P0001/.test((e && e.code) || "") || /^[A-ZÁÉÍÓÚ]/.test(m)) return m;
     return "Algo deu errado. Tente de novo.";
   };
 
   // ---------- Estado ----------
-  const est = { sessao: null, eu: null, criador: null, pendentes: 0, lista: null, favs: new Set(), empresa: null, filtros: { uf: "", cidade: "", especies: [], cats: [], redes: [], busca: "" } };
+  const est = { sessao: null, eu: null, criador: null, pendentes: 0, lista: null, favs: new Set(), empresa: null, filtros: { uf: "", cidade: "", especies: [], cats: [], redes: [], tipos: [], busca: "" } };
   const SEL = "*, dono:perfis!influenciadores_perfil_fkey(id,usuario,nome,foto_url), pet_info:pets!influenciadores_pet_fkey(id,nome,foto_url,especie), redes:influenciador_redes(rede,nome_rede,usuario,link,seguidores,ordem)";
   const publico = (i) => i.vitrine && !i.pausado && !i.retirado && i.dono && i.dono.usuario !== OFICIAL;
   const fotoCard = (i) => fotoOk(i.foto_destaque) || fotoOk(i.pet_info && i.pet_info.foto_url) || fotoOk(i.dono && i.dono.foto_url);
@@ -95,7 +100,7 @@
   async function carregarPapel() {
     if (!est.sessao) { est.criador = null; est.pendentes = 0; return; }
     const [ri] = await Promise.all([
-      sb.from("influenciadores").select("perfil,vitrine,pausado,embaixador,nome_criador").eq("perfil", est.sessao.user.id).maybeSingle(),
+      sb.from("influenciadores").select("perfil,vitrine,pausado,embaixador,nome_criador,tipo_criador").eq("perfil", est.sessao.user.id).maybeSingle(),
       carregarEmpresa()
     ]);
     est.criador = ri.error ? null : ri.data;
@@ -124,7 +129,7 @@
   function rota() {
     const q = new URLSearchParams(location.search);
     if (q.get("u")) return { v: "perfil", u: q.get("u").toLowerCase() };
-    return { v: ["embaixadores", "sobre", "cadastro", "empresa", "parcerias", "favoritos", "conquistas"].indexOf(q.get("v")) >= 0 ? q.get("v") : "vitrine" };
+    return { v: ["embaixadores", "sobre", "cadastro", "empresa", "parcerias", "favoritos", "conquistas", "oportunidades"].indexOf(q.get("v")) >= 0 ? q.get("v") : "vitrine" };
   }
   function ir(v, extra) {
     const url = v === "perfil" ? "influencers.html?u=" + encodeURIComponent(extra) : v === "vitrine" ? "influencers.html" : "influencers.html?v=" + v;
@@ -158,6 +163,9 @@
     pata: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6.6" cy="9.4" r="2.1"/><circle cx="10.6" cy="6.2" r="2.1"/><circle cx="15.4" cy="6.4" r="2.1"/><circle cx="18.8" cy="10.2" r="1.9"/><path d="M12 11.6c2.8 0 5.4 3.1 5.4 5.3 0 1.7-1.3 2.6-2.8 2.6-1.1 0-1.7-.5-2.6-.5s-1.6.5-2.6.5c-1.5 0-2.8-.9-2.8-2.6 0-2.2 2.6-5.3 5.4-5.3z"/></g></svg>',
     ajuda: ICL('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17" r=".5" fill="currentColor"/>'),
     criar: ICL('<circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.6-3.6 3.2-6 6.5-6 1.4 0 2.6.4 3.6 1.1"/><path d="M18 14v6M15 17h6"/>'),
+    oportunidades: ICL('<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18M10.5 12.5v1.5h3v-1.5"/>'),
+    ugc: ICL('<rect x="3" y="6.5" width="13" height="11" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3"/>'),
+    cadeado: ICL('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>'),
     lapis: ICL('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     vitrine: ICL('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>')
   };
@@ -177,6 +185,7 @@
       grupos = [
         [`<li><a href="influencers.html?u=${esc(eu.usuario)}" data-ir="perfil" data-u="${esc(eu.usuario)}" title="Meu perfil" class="inf-lat-eu-link"${v === "perfil" && rota().u === eu.usuario ? ' aria-current="page"' : ""}>${avatar(fotoOk(eu.foto_url), eu.nome)}<span>Meu perfil<small>${c.pausado || !c.vitrine ? "Fora da vitrine" : "Na vitrine"}</small></span></a></li>`,
           item("influencers.html?v=conquistas", "conquistas", "Minhas conquistas", v === "conquistas", "", "conquistas"),
+          item("influencers.html?v=oportunidades", "oportunidades", "Oportunidades", v === "oportunidades", "", "oportunidades"),
           item("influencers.html?v=parcerias", "contatos", "Contatos e parcerias", v === "parcerias", conta(est.pendentes), "parcerias"),
           item("comunidade/?v=mensagens", "mensagens", "Mensagens"),
           item("conta.html#pets", "pets", "Meus pets"),
@@ -192,6 +201,7 @@
       grupos = [
         [`<li><a href="influencers.html?v=empresa" data-ir="empresa" title="Minha empresa" class="inf-lat-eu-link"${v === "empresa" ? ' aria-current="page"' : ""}>${avatar(fotoOk(e.logo), e.nome)}<span>${esc(e.nome)}<small>${esc(ST_EMPRESA[e.status] || "")}</small></span></a></li>`,
           item("influencers.html", "vitrine", "Buscar influenciadores", v === "vitrine", "", "vitrine"),
+          item("influencers.html?v=oportunidades", "oportunidades", "Minhas oportunidades", v === "oportunidades", "", "oportunidades"),
           item("influencers.html?v=favoritos", "favoritos", "Favoritos", v === "favoritos", "", "favoritos"),
           item("influencers.html?v=parcerias", "contatos", "Contatos e parcerias", v === "parcerias", "", "parcerias"),
           item("comunidade/?v=mensagens", "mensagens", "Mensagens"),
@@ -201,9 +211,11 @@
       grupos = [
         [item("influencers.html", "vitrine", "Vitrine de Influencers", v === "vitrine" || v === "perfil", "", "vitrine"),
           item("influencers.html?v=embaixadores", "estrela", "Embaixadores Abanô", v === "embaixadores", "", "embaixadores"),
+          item("influencers.html?v=oportunidades", "oportunidades", "Oportunidades", v === "oportunidades", "", "oportunidades"),
           item("influencers.html?v=sobre", "ajuda", "Como funciona", v === "sobre", "", "sobre")],
-        [item("influencers.html?v=cadastro", "criar", "Sou Pet Influencer", v === "cadastro", "", "cadastro"),
-          item("influencers.html?v=empresa", "empresa", "Sou uma empresa", v === "empresa", "", "empresa")],
+        [item("influencers.html?v=cadastro", "criar", "Sou Pet Influencer", v === "cadastro" && new URLSearchParams(location.search).get("tipo") !== "ugc", "", "cadastro"),
+          item("influencers.html?v=cadastro&amp;tipo=ugc", "ugc", "Sou UGC Creator", v === "cadastro" && new URLSearchParams(location.search).get("tipo") === "ugc"),
+          item("influencers.html?v=empresa", "empresa", "Sou marca ou empresa", v === "empresa", "", "empresa")],
         eu ? [item("influencers.html?v=favoritos", "favoritos", "Favoritos", v === "favoritos", "", "favoritos")] : []
       ];
       promo = true;
@@ -280,7 +292,7 @@
     desenharLateral(r.v);
     const banner = $("inf-banner"), abas = $("inf-abas");
     const painel = desenharPainelTopo(r.v);
-    const comBanner = !painel && (r.v === "vitrine" || r.v === "embaixadores" || r.v === "sobre");
+    const comBanner = !painel && ["vitrine", "embaixadores", "oportunidades", "sobre"].indexOf(r.v) >= 0;
     banner.hidden = !comBanner; abas.hidden = !comBanner;
     abas.querySelectorAll("a").forEach((a) => { if (a.dataset.ir === r.v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (rolar) window.scrollTo({ top: comBanner && r.v !== "vitrine" ? abas.offsetTop - 80 : 0, behavior: "instant" in window ? "instant" : "auto" });
@@ -295,6 +307,7 @@
       else if (r.v === "parcerias") await telaParcerias();
       else if (r.v === "favoritos") await telaFavoritos();
       else if (r.v === "conquistas") await telaConquistas();
+      else if (r.v === "oportunidades") await telaOportunidades();
     } catch (e) {
       tela.innerHTML = `<div class="inf-vazio"><h2>Não deu para carregar</h2><p>${esc(erroMsg(e))}</p><button type="button" class="btn" onclick="location.reload()">Tentar de novo</button></div>`;
     }
@@ -309,7 +322,7 @@
       <a class="inf-card-foto" href="influencers.html?u=${esc(d.usuario)}" data-ir="perfil" data-u="${esc(d.usuario)}" tabindex="-1" aria-hidden="true">
         ${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" decoding="async">` : `<span class="inf-sem-foto">${ICO.pata}</span>`}
       </a>
-      <div class="inf-card-selos">${seloInfluencer()}${i.embaixador ? seloEmbaixador() : ""}</div>
+      <div class="inf-card-selos">${selosCriador(i)}</div>
       ${est.sessao ? `<button type="button" class="inf-fav${fav ? " on" : ""}" data-fav="${esc(i.perfil)}" aria-pressed="${fav}" aria-label="${fav ? "Tirar dos favoritos" : "Favoritar"} ${esc(i.nome_criador)}">${ICO.coracao}</button>` : ""}
       <div class="inf-card-corpo">
         <div class="inf-card-quem">
@@ -322,8 +335,10 @@
         </div>
         <p class="inf-desc">${esc(i.apresentacao)}</p>
         <ul class="inf-cats">${(i.categorias || []).slice(0, 3).map((c) => `<li>${esc(CAT_CURTA[c] || c)}</li>`).join("")}${(i.categorias || []).length > 3 ? `<li>+${i.categorias.length - 3}</li>` : ""}</ul>
-        <ul class="inf-redes" aria-label="Seguidores por rede social">
-          ${redes.slice(0, 3).map((r) => `<li class="r-${esc(r.rede)}" title="${esc(nomeRede(r))}: ${Number(r.seguidores).toLocaleString("pt-BR")} seguidores">${svgRede(r.rede)}<b>${seguidores(r.seguidores)}</b><span class="sr"> seguidores no ${esc(nomeRede(r))}</span></li>`).join("")}
+        <ul class="inf-redes" aria-label="${ehInfluencer(i) ? "Seguidores por rede social" : "Redes sociais"}">
+          ${redes.slice(0, 3).map((r) => ehInfluencer(i)
+            ? `<li class="r-${esc(r.rede)}" title="${esc(nomeRede(r))}: ${Number(r.seguidores).toLocaleString("pt-BR")} seguidores">${svgRede(r.rede)}<b>${seguidores(r.seguidores)}</b><span class="sr"> seguidores no ${esc(nomeRede(r))}</span></li>`
+            : `<li class="r-${esc(r.rede)}" title="${esc(nomeRede(r))}">${svgRede(r.rede)}<b>${esc(nomeRede(r))}</b></li>`).join("")}
         </ul>
         <a class="btn btn-peq inf-ver" href="influencers.html?u=${esc(d.usuario)}" data-ir="perfil" data-u="${esc(d.usuario)}">Ver perfil</a>
       </div>
@@ -350,6 +365,7 @@
     return lista.filter((i) => {
       if (f.uf && i.estado !== f.uf) return false;
       if (f.cidade && semAcento(i.cidade) !== semAcento(f.cidade)) return false;
+      if (f.tipos.length && !f.tipos.some((t) => t === "ugc" ? ehUGC(i) : ehInfluencer(i))) return false;
       if (f.especies.length && f.especies.indexOf(i.especie) < 0) return false;
       if (f.cats.length && !f.cats.some((c) => (i.categorias || []).indexOf(c) >= 0)) return false;
       if (f.redes.length && !(i.redes || []).some((r) => f.redes.indexOf(r.rede) >= 0)) return false;
@@ -378,6 +394,7 @@
               <select id="inf-f-cidade" name="cidade"><option value="">Selecione a cidade</option>${cidadesDe(f.uf).map((c) => `<option${c === f.cidade ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
             </div>
           </fieldset>
+          <fieldset><legend>${ICO.pessoas}Tipo de criador</legend>${checks("tipoc", { influencer: "Pet Influencer", ugc: "UGC Creator" }, f.tipos)}</fieldset>
           <fieldset><legend>${ICO.pata}Espécie do pet</legend>${checks("especie", ESPECIES, f.especies)}</fieldset>
           <fieldset><legend>${ICO.pessoas}Rede social</legend>${checks("redef", { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", kwai: "Kwai", outra: "Outras redes" }, f.redes)}</fieldset>
           <fieldset><legend>${ICO.filtro}Tipo de conteúdo</legend>${checks("cat", { rotina: "Rotina e cotidiano", dicas: "Dicas e cuidados", humor: "Humor e entretenimento", adestramento: "Adestramento", viagens: "Viagens e passeios", resenhas: "Resenhas de produtos", moda: "Moda e acessórios", alimentacao: "Alimentação", saude: "Saúde e bem-estar", outros: "Outros" }, f.cats)}</fieldset>
@@ -386,7 +403,7 @@
       </aside>
       <section class="inf-resultados">
         <header class="inf-res-topo">
-          <div><h2>Encontre Pet Influencers</h2><p>Descubra criadores por região, rede social, tipo de conteúdo e muito mais.</p></div>
+          <div><h2>Encontre Pet Influencers e UGC Creators</h2><p>Descubra criadores por região, rede social, tipo de conteúdo e muito mais.</p></div>
           <div class="inf-res-acoes">
             <label class="inf-busca">${ICO.lupa}<span class="sr">Buscar por nome, pet, @ ou localização</span><input type="search" id="inf-busca" placeholder="Buscar por nome, pet, @ ou localização..." value="${esc(f.busca)}" autocomplete="off" enterkeyhint="search"></label>
             <button type="button" class="btn btn-sec inf-abrir-filtros" id="inf-abrir-filtros" aria-controls="inf-filtros" aria-expanded="false">${ICO.filtro}Filtros<span id="inf-n-filtros"></span></button>
@@ -406,18 +423,19 @@
       if (ord === "seguidores") res.sort((a, b) => maior(b) - maior(a));
       else if (ord === "recentes") res.sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
       else if (ord === "nome") res.sort((a, b) => a.nome_criador.localeCompare(b.nome_criador, "pt-BR"));
-      const n = f.especies.length + f.cats.length + f.redes.length + (f.uf ? 1 : 0) + (f.cidade ? 1 : 0);
+      const n = f.tipos.length + f.especies.length + f.cats.length + f.redes.length + (f.uf ? 1 : 0) + (f.cidade ? 1 : 0);
       $("inf-n-filtros").textContent = n ? " (" + n + ")" : "";
       if (!lista.length) {
         cont.textContent = "";
         grade.innerHTML = `<div class="inf-vazio inf-vazio-grande">${ICO.pata}<h3>Seja o primeiro Pet Influencer da Abanô</h3><p>A vitrine está começando agora. Cadastre o seu perfil de criador e apareça aqui para toda a comunidade.</p><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Quero ser Pet Influencer</a></div>`;
         return;
       }
-      cont.textContent = res.length === 1 ? "1 influenciador encontrado" : res.length.toLocaleString("pt-BR") + " influenciadores encontrados";
+      cont.textContent = res.length === 1 ? "1 criador encontrado" : res.length.toLocaleString("pt-BR") + " criadores encontrados";
       grade.innerHTML = res.length ? res.map(cartao).join("") : `<div class="inf-vazio"><h3>Nenhum criador com esses filtros</h3><p>Tente outra cidade ou tire alguns filtros.</p><button type="button" class="btn btn-sec" data-limpar>Limpar filtros</button></div>`;
     };
     const lerForm = () => {
       f.uf = form.uf.value; f.cidade = form.cidade.value;
+      f.tipos = [...form.querySelectorAll('input[name="tipoc"]:checked')].map((x) => x.value);
       f.especies = [...form.querySelectorAll('input[name="especie"]:checked')].map((x) => x.value);
       f.cats = [...form.querySelectorAll('input[name="cat"]:checked')].map((x) => x.value);
       f.redes = [...form.querySelectorAll('input[name="redef"]:checked')].map((x) => x.value);
@@ -427,7 +445,7 @@
       form.cidade.innerHTML = '<option value="">Selecione a cidade</option>' + cidadesDe(form.uf.value).map((c) => `<option>${esc(c)}</option>`).join("");
     });
     form.addEventListener("submit", (e) => { e.preventDefault(); lerForm(); pintar(); fecharGaveta(); $("inf-grade").scrollIntoView({ block: "start", behavior: "smooth" }); });
-    const limpar = () => { est.filtros = { uf: "", cidade: "", especies: [], cats: [], redes: [], busca: f.busca }; telaVitrine(); };
+    const limpar = () => { est.filtros = { uf: "", cidade: "", especies: [], cats: [], redes: [], tipos: [], busca: f.busca }; telaVitrine(); };
     $("inf-limpar").addEventListener("click", limpar);
     $("inf-ordem").value = f.ordem || "relevantes";
     $("inf-ordem").addEventListener("change", (e) => { f.ordem = e.target.value; pintar(); });
@@ -499,8 +517,14 @@
         <li><b>Autorize a vitrine</b><span>Você escolhe se quer aparecer para todos e pode pausar quando quiser.</span></li>
         <li><b>Receba contatos</b><span>Empresas verificadas pela Abanô pedem contato. Você aceita ou recusa, e decide se libera seu e-mail e WhatsApp.</span></li>
       </ol>
+      <div class="inf-sobre-txt inf-sobre-ugc">
+        <h2>Pet Influencer ou UGC Creator?</h2>
+        <p><b>Pet Influencer</b> publica conteúdo nas próprias redes, para os seus seguidores. A marca ganha alcance com a audiência do criador.</p>
+        <p><b>UGC Creator</b> (conteúdo gerado por usuário) produz fotos e vídeos com o pet para a marca usar nos canais dela: anúncios, site, redes da empresa. O que importa é a qualidade do conteúdo, não o número de seguidores.</p>
+        <p>No cadastro você escolhe um dos dois ou os dois. As marcas filtram a vitrine pelo tipo de criador e publicam oportunidades para cada perfil.</p>
+      </div>
       <div class="inf-sobre-txt inf-sobre-empresas">
-        <h2>Parcerias com empresas</h2>
+        <h2>Parcerias com marcas e empresas</h2>
         <p>Empresas e marcas do mercado pet podem <a href="influencers.html?v=empresa" data-ir="empresa">cadastrar-se</a>. A equipe da Abanô verifica cada cadastro antes de liberar os pedidos de contato.</p>
         <p>O WhatsApp e o e-mail dos criadores nunca ficam públicos. Eles só são liberados para uma empresa quando o criador aceita a solicitação e autoriza, e podem ser revogados depois.</p>
         <p>A negociação é livre entre as partes. A Abanô não cobra comissão e não intermedeia pagamentos ou contratos.</p>
@@ -539,7 +563,7 @@
           <h1>${esc(i.nome_criador)}</h1>
           <p class="inf-perfil-arroba"><a href="comunidade/?u=${esc(p.data.usuario)}">@${esc(p.data.usuario)}</a> na Comunidade Abanô</p>
           <p class="inf-local">${ICO.local}${esc(i.cidade)} - ${esc(i.estado)}</p>
-          <div class="inf-perfil-selos">${seloInfluencer()}${i.embaixador ? seloEmbaixador() : ""}</div>
+          <div class="inf-perfil-selos">${selosCriador(i)}</div>
         </div>
         <div class="inf-perfil-acoes">
           ${meu ? `<a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Editar meu cadastro</a>` : `<button type="button" class="btn" id="inf-pedir">${ICO.pessoas}Tenho interesse em parceria</button>`}
@@ -554,9 +578,10 @@
             <p class="inf-freq">Publica: <b>${esc(FREQUENCIAS[i.frequencia] || "")}</b></p>
           </section>
           <section class="inf-bloco"><h2>Redes sociais</h2>
-            <ul class="inf-redes-lista">${redesOrdem(i).map((r) => `<li><a href="${esc(r.link)}" target="_blank" rel="noopener nofollow ugc" class="r-${esc(r.rede)}"><span class="inf-rede-ico">${svgRede(r.rede)}</span><span class="inf-rede-txt"><b>${esc(nomeRede(r))}</b><small>@${esc(r.usuario)}</small></span><span class="inf-rede-num"><b>${seguidores(r.seguidores)}</b><small>seguidores</small></span></a></li>`).join("")}</ul>
-            <p class="inf-nota">Números informados pelo criador.</p>
+            <ul class="inf-redes-lista">${redesOrdem(i).map((r) => `<li><a href="${esc(r.link)}" target="_blank" rel="noopener nofollow ugc" class="r-${esc(r.rede)}"><span class="inf-rede-ico">${svgRede(r.rede)}</span><span class="inf-rede-txt"><b>${esc(nomeRede(r))}</b><small>@${esc(r.usuario)}</small></span>${ehInfluencer(i) ? `<span class="inf-rede-num"><b>${seguidores(r.seguidores)}</b><small>seguidores</small></span>` : ""}</a></li>`).join("")}</ul>
+            ${ehInfluencer(i) ? '<p class="inf-nota">Números informados pelo criador.</p>' : ""}
           </section>
+          ${ehUGC(i) ? `<section class="inf-bloco inf-ugc-bloco"><h2>Conteúdo UGC</h2><p>${esc(i.nome_criador)} produz fotos e vídeos com o pet para marcas usarem nos próprios canais.</p>${i.portfolio && /^https:\/\//.test(i.portfolio) ? `<a class="btn btn-sec" href="${esc(i.portfolio)}" target="_blank" rel="noopener nofollow ugc">Ver portfólio</a>` : ""}</section>` : ""}
         </div>
         <div class="inf-perfil-col">
           <section class="inf-bloco inf-pet-bloco"><h2>${i.especie === "cachorro_gato" ? "Os pets" : "O pet"}</h2>
@@ -651,6 +676,7 @@
     const eu = est.eu, pet0 = pets[0];
     const v = atual || {
       nome_criador: eu.nome, pet: pet0 ? pet0.id : null, nome_pet: pet0 ? pet0.nome : "", especie: pet0 && pet0.especie !== "outro" ? pet0.especie : "",
+      tipo_criador: ["ugc", "ambos"].indexOf(new URLSearchParams(location.search).get("tipo")) >= 0 ? new URLSearchParams(location.search).get("tipo") : "influencer", portfolio: "",
       cidade: eu.cidade || "", estado: eu.estado || "", apresentacao: "", categorias: [], frequencia: "", parcerias_feitas: "", interesse_parcerias: "", segmentos: [], vitrine: null, pausado: false
     };
     const redes0 = atual && atual.redes && atual.redes.length ? atual.redes.slice().sort((a, b) => a.ordem - b.ordem) : [{ rede: "instagram", usuario: "", link: "", seguidores: "" }];
@@ -669,7 +695,7 @@
     tela.innerHTML = `<a class="inf-voltar" href="influencers.html" data-ir="vitrine">${ICO.voltar}Vitrine de Influencers</a>
     <section class="inf-cad">
       <header class="inf-cad-topo">
-        <h1>${atual ? "Meu cadastro de Pet Influencer" : "Sou Pet Influencer"}</h1>
+        <h1>${atual ? "Meu cadastro de criador" : "Sou Pet Influencer ou UGC Creator"}</h1>
         <p>${atual ? "Atualize seus dados e seus seguidores sempre que quiser." : "Conte sobre você e o seu pet. Leva uns 3 minutos e você pode editar depois."}</p>
         ${atual ? `<div class="inf-cad-status ${publicoAgora ? "ok" : ""}">
           <span>${atual.retirado ? "A equipe da Abanô tirou o seu perfil da vitrine." : publicoAgora ? "Seu perfil está na vitrine." : atual.pausado ? "Seu perfil está pausado." : "Seu cadastro está privado."}</span>
@@ -683,6 +709,9 @@
       <form id="inf-cad-form" novalidate>
         <div class="inf-passo" data-passo="1">
           <h2>Sobre o criador</h2>
+          <fieldset class="inf-tipo-criador"><legend>Como você quer participar?</legend>
+            <div class="inf-tipos">${[["influencer", "Pet Influencer", "Publico conteúdo nas minhas redes, para os meus seguidores."], ["ugc", "UGC Creator", "Crio fotos e vídeos com o meu pet para as marcas usarem nos canais delas. Não precisa ter muitos seguidores."], ["ambos", "Os dois", "Faço as duas coisas."]].map(([k, t, d]) => `<label class="inf-tipo"><input type="radio" name="tipo_criador" value="${k}"${(v.tipo_criador || "influencer") === k ? " checked" : ""}><span><b>${t}</b><small>${d}</small></span></label>`).join("")}</div>
+          </fieldset>
           <div class="inf-campos">
             <label>Nome do criador ou do perfil<input name="nome_criador" maxlength="60" required value="${esc(v.nome_criador)}"><small>Como você quer aparecer na vitrine. Ex.: Juninho &amp; Lua</small></label>
             <label>Pet principal<select name="pet"><option value="">Outro pet ou vários pets</option>${pets.map((p) => `<option value="${esc(p.id)}" data-nome="${esc(p.nome)}" data-especie="${esc(p.especie)}"${v.pet === p.id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select><small>${pets.length ? "A foto e a espécie vêm do perfil do pet." : 'Você ainda não cadastrou pets. <a href="conta.html#pets">Cadastrar um pet</a>'}</small></label>
@@ -703,9 +732,10 @@
         </div>
         <div class="inf-passo" data-passo="2" hidden>
           <h2>Redes sociais</h2>
-          <p class="inf-ajuda">Cadastre uma ou mais redes. Os seguidores de cada rede aparecem separados, nunca somados.</p>
+          <p class="inf-ajuda">Cadastre uma ou mais redes. Os seguidores de cada rede aparecem separados, nunca somados. <span class="so-ugc">Se você é só UGC Creator, os seguidores são opcionais e não aparecem no seu perfil.</span></p>
           <div id="inf-redes-campos">${redes0.map(linhaRede).join("")}</div>
           <button type="button" class="btn btn-sec btn-peq" id="inf-mais-rede">+ Adicionar outra rede</button>
+          <label class="inf-portfolio">Portfólio de UGC <small>(opcional, recomendado para UGC Creator)</small><input name="portfolio" type="url" maxlength="300" inputmode="url" placeholder="https://drive.google.com/... ou seu site" value="${esc(v.portfolio || "")}"><small>Um link com exemplos de fotos e vídeos que você já produziu (Google Drive, Canva, site ou um destaque do Instagram).</small></label>
         </div>
         <div class="inf-passo" data-passo="3" hidden>
           <h2>Conteúdo</h2>
@@ -800,6 +830,7 @@
     }, true);
 
     const numero = (s) => { const t = String(s || "").trim().toLowerCase().replace(/\s/g, ""); const m = /^(\d+(?:[.,]\d+)?)(mil|k|mi|m)?$/.exec(t.replace(/\.(?=\d{3}(\D|$))/g, "")); if (!m) return NaN; let n = parseFloat(m[1].replace(",", ".")); if (m[2] === "mil" || m[2] === "k") n *= 1e3; if (m[2] === "mi" || m[2] === "m") n *= 1e6; return Math.round(n); };
+    const val0 = (nome) => { const r = form.querySelector(`input[name="${nome}"]:checked`); return r ? r.value : null; };
     function validar(n) {
       mostrarErro("");
       if (n === 1) {
@@ -822,8 +853,16 @@
           const dom = (/^https:\/\/(?:www\.|m\.|vm\.)?([^/?#]+)/i.exec(lk) || [])[1] || "";
           const okDom = { instagram: ["instagram.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], facebook: ["facebook.com", "fb.com"], kwai: ["kwai.com", "kw.ai"] }[rede];
           if (okDom && okDom.indexOf(dom.toLowerCase()) < 0) return mostrarErro("Esse link não é do " + REDES[rede].nome + ".", link), false;
+          const soUGC = val0("tipo_criador") === "ugc";
+          if (soUGC && !sg.value.trim()) continue;
           const ns = numero(sg.value);
           if (!(ns >= 0)) return mostrarErro("Escreva a quantidade de seguidores só com números. Ex.: 12500 ou 12,5 mil.", sg), false;
+        }
+        let pf = form.portfolio.value.trim();
+        if (pf) {
+          if (!/^https?:\/\//i.test(pf)) pf = "https://" + pf;
+          pf = pf.replace(/^http:\/\//i, "https://"); form.portfolio.value = pf;
+          if (!/^https:\/\/\S+\.\S+$/.test(pf)) return mostrarErro("Cole o link completo do portfólio.", form.portfolio), false;
         }
       }
       if (n === 3) {
@@ -872,7 +911,7 @@
         const val = (n) => { const r = form.querySelector(`input[name="${n}"]:checked`); return r ? r.value : null; };
         const lista = (n) => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
         const dados = {
-          perfil: uid, nome_criador: form.nome_criador.value.trim(), pet: form.pet.value || null, nome_pet: form.nome_pet.value.trim(),
+          perfil: uid, tipo_criador: val("tipo_criador") || "influencer", portfolio: form.portfolio.value.trim() || null, nome_criador: form.nome_criador.value.trim(), pet: form.pet.value || null, nome_pet: form.nome_pet.value.trim(),
           especie: val("especie"), cidade: form.cidade.value.trim(), estado: form.estado.value, apresentacao: form.apresentacao.value.trim(),
           foto_destaque: urls.destaque, foto_capa: urls.capa, categorias: lista("categorias"), frequencia: val("frequencia"),
           parcerias_feitas: val("parcerias_feitas"), interesse_parcerias: val("interesse_parcerias"), segmentos: lista("segmentos"),
@@ -885,7 +924,7 @@
           perfil: uid, rede: l.querySelector('select[name="rede"]').value,
           nome_rede: l.querySelector('select[name="rede"]').value === "outra" ? l.querySelector('input[name="nome_rede"]').value.trim() : null,
           usuario: l.querySelector('input[name="usuario"]').value.trim().replace(/^@/, ""), link: l.querySelector('input[name="link"]').value.trim(),
-          seguidores: numero(l.querySelector('input[name="seguidores"]').value), ordem: n
+          seguidores: l.querySelector('input[name="seguidores"]').value.trim() ? numero(l.querySelector('input[name="seguidores"]').value) : 0, ordem: n
         }));
         const r2 = await sb.from("influenciador_redes").delete().eq("perfil", uid);
         if (r2.error) throw r2.error;
@@ -1111,7 +1150,7 @@
       </header>
       ${souCriador || recebidas.length ? secao("Solicitações recebidas", recebidas, "Nenhuma empresa pediu contato ainda. Mantenha seu perfil completo e atualizado na vitrine.") : ""}
       ${emp || enviadas.length ? secao("Solicitações enviadas", enviadas, emp && emp.status === "verificada" ? 'Encontre criadores na <a href="influencers.html" data-ir="vitrine">vitrine</a> e toque em "Tenho interesse em parceria".' : "Quando sua empresa for verificada, você poderá enviar solicitações.") : ""}
-      ${!souCriador && !emp && !lista.length ? `<div class="inf-vazio">${ICO.pessoas}<h2>Nada por aqui ainda</h2><p>Criadores recebem pedidos de empresas verificadas. Empresas cadastram-se para pedir contato.</p><div class="inf-botoes"><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Sou Pet Influencer</a><a class="btn btn-sec" href="influencers.html?v=empresa" data-ir="empresa">Sou empresa</a></div></div>` : ""}
+      ${!souCriador && !emp && !lista.length ? `<div class="inf-vazio">${ICO.pessoas}<h2>Nada por aqui ainda</h2><p>Criadores recebem pedidos de empresas verificadas. Empresas cadastram-se para pedir contato.</p><div class="inf-botoes"><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Sou Pet Influencer</a><a class="btn btn-sec" href="influencers.html?v=empresa" data-ir="empresa">Sou marca ou empresa</a></div></div>` : ""}
       <p class="inf-nota inf-parc-publi">Dica: ao divulgar uma parceria, identifique o conteúdo como publicidade (por exemplo, #publi ou "parceria paga"), como pedem o Conar e as próprias redes sociais.</p>
     </section>`;
     const el = foco && $("parc-" + foco); if (el) el.scrollIntoView({ block: "center" });
@@ -1159,12 +1198,195 @@
     });
   }
 
+  // ---------- Oportunidades: empresas publicam, Pet Influencers cadastrados veem ----------
+  const TIPO_OPORT = { paga: "Parceria paga", permuta: "Permuta", ambas: "Paga ou permuta", a_combinar: "A combinar" };
+  const PUBLICO_OPORT = { todos: "Influencer ou UGC", influencer: "Para Pet Influencers", ugc: "Para UGC Creators" };
+  const ST_OPORT = { aberta: "Aberta", encerrada: "Encerrada", removida: "Removida pela equipe" };
+  const prazoBR = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "";
+  const chipsOport = (o) => {
+    const c = [`<span class="inf-oport-pub p-${esc(o.publico || "todos")}">${esc(PUBLICO_OPORT[o.publico || "todos"])}</span>`, `<span class="inf-oport-tipo t-${esc(o.tipo)}">${esc(TIPO_OPORT[o.tipo] || "")}</span>`];
+    c.push(`<span>${ICO.local}${o.estados && o.estados.length ? esc(o.estados.join(", ")) : "Todo o Brasil"}</span>`);
+    c.push(`<span>${ICO.pata}${o.especies && o.especies.length ? esc(o.especies.map((x) => ESPECIES[x] || x).join(", ")) : "Qualquer pet"}</span>`);
+    if (o.redes && o.redes.length) c.push(`<span>${esc(o.redes.map((x) => (REDES[x] || REDES.outra).nome).join(", "))}</span>`);
+    if (o.prazo) c.push(`<span>Até ${esc(prazoBR(o.prazo))}</span>`);
+    return `<div class="inf-oport-chips">${c.join("")}</div>`;
+  };
+
+  async function telaOportunidades() {
+    const quem = papel();
+    document.title = (quem === "empresa" ? "Minhas oportunidades" : "Oportunidades") + " | Pet Influencers Abanô";
+    if (quem === "empresa") return telaOportunidadesEmpresa();
+    if (quem !== "influencer") {
+      const volta = encodeURIComponent("/influencers.html?v=oportunidades");
+      const exemplos = [["Campanha de lançamento", "Permuta", "Todo o Brasil"], ["Resenha de produto", "Parceria paga", "SP e RJ"], ["Ação em hotel pet friendly", "A combinar", "Sul"]];
+      tela.innerHTML = `<section class="inf-oport-trava">
+        <div class="inf-oport-trava-txt">
+          <span class="inf-oport-trava-ico">${ICO_MENU.cadeado}</span>
+          <h2>Seja um Pet Influencer e veja as oportunidades</h2>
+          <p>Marcas e empresas verificadas pela equipe da Abanô publicam aqui campanhas, permutas e pedidos de conteúdo UGC para criadores pet. As oportunidades ficam visíveis só para quem tem cadastro de Pet Influencer ou UGC Creator.</p>
+          <div class="inf-botoes"><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">${ICO_MENU.criar}Quero me cadastrar</a>${est.sessao ? "" : `<a class="btn btn-sec" href="entrar.html?volta=${volta}">Já tenho conta</a>`}</div>
+          <p class="inf-nota">É marca ou empresa? <a href="influencers.html?v=empresa" data-ir="empresa">Cadastre-se aqui</a> para publicar oportunidades.</p>
+        </div>
+        <ul class="inf-oport-borrado" aria-hidden="true">${exemplos.map(([t, a, b]) => `<li><span class="inf-parc-logo">?</span><div><b>${t}</b><small>${a} · ${b}</small><i></i><i></i></div></li>`).join("")}</ul>
+      </section>`;
+      return;
+    }
+    const r = await sb.rpc("oportunidades_abertas");
+    if (r.error) throw r.error;
+    const lista = r.data || [];
+    const f = { busca: "", minhas: false, publico: "" };
+    tela.innerHTML = `<section class="inf-oport">
+      <header class="inf-res-topo"><div><h2>Oportunidades</h2><p>Campanhas e parcerias publicadas por empresas verificadas. Toque em “Tenho interesse” e a empresa vê o seu perfil.</p></div></header>
+      <div class="inf-oport-barra">
+        <label class="inf-busca">${ICO.lupa}<span class="sr">Buscar oportunidade</span><input type="search" id="inf-oport-busca" placeholder="Buscar por empresa, título ou cidade..." autocomplete="off"></label>
+        <label class="inf-ordenar">Para:<select id="inf-oport-pub"><option value="">Todas</option><option value="influencer">Pet Influencers</option><option value="ugc">UGC Creators</option></select></label>
+        <label class="inf-op inf-op-linha"><input type="checkbox" id="inf-oport-minhas"><span>Só as que demonstrei interesse</span></label>
+      </div>
+      <p class="inf-contagem" id="inf-oport-conta"></p>
+      <ul class="inf-oport-lista" id="inf-oport-lista"></ul>
+      <p class="inf-nota inf-parc-publi">A negociação é livre entre você e a empresa: a Abanô não intermedeia pagamentos, comissões ou contratos. Ao divulgar uma parceria, use #publi.</p>
+    </section>`;
+    const card = (o) => `<li class="inf-oport-card${o.meu_interesse ? " marcada" : ""}">
+      <header><span class="inf-parc-logo">${fotoOk(o.empresa_logo) ? `<img src="${esc(o.empresa_logo)}" alt="">` : esc((o.empresa_nome || "?").charAt(0).toUpperCase())}</span>
+        <div><small>${esc(o.empresa_nome)} · ${esc(SEG_EMPRESA[o.empresa_segmento] || "")}</small><h3>${esc(o.titulo)}</h3></div></header>
+      ${chipsOport(o)}
+      <p class="inf-oport-desc">${esc(o.descricao)}</p>
+      <footer><small>${o.interessados ? `${o.interessados} ${o.interessados > 1 ? "criadores interessados" : "criador interessado"}` : "Seja o primeiro a demonstrar interesse"} · publicada em ${esc(dataBR(o.criado_em))}</small>
+        ${o.meu_interesse
+          ? `<span class="inf-oport-ok">${ICO.ok}Interesse enviado</span><button type="button" class="btn btn-sec btn-peq" data-desistir="${esc(o.id)}">Retirar interesse</button>`
+          : `<button type="button" class="btn" data-quero="${esc(o.id)}">Tenho interesse</button>`}</footer>
+    </li>`;
+    const pintar = () => {
+      const q = semAcento(f.busca);
+      const vis = lista.filter((o) => (!f.minhas || o.meu_interesse) && (!f.publico || o.publico === "todos" || o.publico === f.publico) && (!q || semAcento([o.titulo, o.descricao, o.empresa_nome, o.empresa_cidade, o.empresa_estado].join(" ")).indexOf(q) >= 0));
+      $("inf-oport-conta").textContent = vis.length === 1 ? "1 oportunidade aberta" : vis.length + " oportunidades abertas";
+      $("inf-oport-lista").innerHTML = vis.length ? vis.map(card).join("")
+        : `<li class="inf-vazio">${ICO_MENU.oportunidades}<h3>${lista.length ? "Nenhuma oportunidade com esses filtros" : "Nenhuma oportunidade aberta agora"}</h3><p>${lista.length ? "Tente outra busca." : "Quando uma empresa verificada publicar, ela aparece aqui. Mantenha seu perfil completo na vitrine."}</p></li>`;
+    };
+    pintar();
+    $("inf-oport-busca").addEventListener("input", (e) => { f.busca = e.target.value; pintar(); });
+    $("inf-oport-minhas").addEventListener("change", (e) => { f.minhas = e.target.checked; pintar(); });
+    $("inf-oport-pub").addEventListener("change", (e) => { f.publico = e.target.value; pintar(); });
+    $("inf-oport-lista").addEventListener("click", async (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.desistir) {
+        b.disabled = true;
+        const x = await sb.rpc("oportunidade_interesse", { p_id: b.dataset.desistir, p_quero: false });
+        if (x.error) { b.disabled = false; toast(erroMsg(x.error)); return; }
+        const o = lista.find((y) => y.id === b.dataset.desistir); o.meu_interesse = false; o.interessados = Math.max(0, o.interessados - 1);
+        toast("Interesse retirado."); pintar();
+      } else if (b.dataset.quero) {
+        const o = lista.find((y) => y.id === b.dataset.quero);
+        dialogo(`<h2>Tenho interesse</h2><p>${esc(o.empresa_nome)} vai ver o seu perfil de Pet Influencer na lista de interessados de “${esc(o.titulo)}”. Seu contato comercial continua protegido: ele só é liberado se você aceitar uma solicitação.</p>
+          <form id="inf-quero" class="inf-pedido"><label>Mensagem para a empresa <small>(opcional)</small><textarea name="mensagem" rows="4" maxlength="500" placeholder="Conte por que o seu perfil combina com esta oportunidade."></textarea></label>
+          <p class="inf-erro" id="inf-quero-erro" role="alert" hidden></p>
+          <div class="inf-botoes"><button type="submit" class="btn">Enviar interesse</button><button type="button" class="btn btn-sec" data-fechar>Cancelar</button></div></form>`, (d) => {
+          const fm = d.querySelector("#inf-quero");
+          fm.addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const bt = fm.querySelector('button[type="submit"]'); bt.disabled = true; bt.textContent = "Enviando…";
+            const x = await sb.rpc("oportunidade_interesse", { p_id: o.id, p_quero: true, p_mensagem: fm.mensagem.value.trim() || null });
+            if (x.error) { bt.disabled = false; bt.textContent = "Enviar interesse"; const er = d.querySelector("#inf-quero-erro"); er.textContent = erroMsg(x.error); er.hidden = false; return; }
+            d.close(); o.meu_interesse = true; o.interessados += 1;
+            toast("Interesse enviado! A empresa foi avisada."); pintar();
+          });
+        });
+      }
+    });
+  }
+
+  async function telaOportunidadesEmpresa() {
+    const e = est.empresa, ok = e.status === "verificada";
+    const r = await sb.rpc("minhas_oportunidades");
+    if (r.error) throw r.error;
+    const lista = r.data || [];
+    const card = (o) => `<li class="inf-oport-card st-${esc(o.status)}" id="op-${esc(o.id)}">
+      <header><div><span class="inf-parc-st st-${o.status === "aberta" ? "aceita" : o.status === "removida" ? "recusada" : "cancelada"}">${esc(ST_OPORT[o.status])}</span><h3>${esc(o.titulo)}</h3></div></header>
+      ${chipsOport(o)}
+      <p class="inf-oport-desc">${esc(o.descricao)}</p>
+      ${o.status === "removida" && o.motivo ? `<p class="inf-erro">Motivo: ${esc(o.motivo)}</p>` : ""}
+      <footer><small>Publicada em ${esc(dataBR(o.criado_em))}</small>
+        <button type="button" class="btn${o.interessados ? "" : " btn-sec"} btn-peq" data-ver="${esc(o.id)}" ${o.interessados ? "" : "disabled"}>${o.interessados} ${o.interessados === 1 ? "interessado" : "interessados"}</button>
+        ${o.status === "removida" ? "" : `<button type="button" class="btn btn-sec btn-peq" data-editar="${esc(o.id)}">Editar</button>
+        <button type="button" class="btn btn-sec btn-peq" data-status="${esc(o.id)}" data-para="${o.status === "aberta" ? "encerrada" : "aberta"}">${o.status === "aberta" ? "Encerrar" : "Reabrir"}</button>`}</footer>
+      <div class="inf-oport-interessados" id="int-${esc(o.id)}" hidden></div>
+    </li>`;
+    tela.innerHTML = `<section class="inf-cad inf-oport">
+      <header class="inf-cad-topo"><h1>Minhas oportunidades</h1>
+        <p>Publique campanhas, permutas ou ações. Só Pet Influencers cadastrados veem. Quem tiver interesse aparece aqui, e você decide com quem quer conversar.</p>
+        ${ok ? `<div class="inf-botoes"><button type="button" class="btn" id="inf-oport-nova">${ICO_MENU.oportunidades}Publicar oportunidade</button></div>`
+          : `<div class="inf-cad-status"><span>${esc(e.nome)}: ${esc(ST_EMPRESA[e.status])}. Você poderá publicar oportunidades depois que a equipe da Abanô verificar a empresa.</span></div>`}
+      </header>
+      ${lista.length ? `<ul class="inf-oport-lista" id="inf-oport-lista">${lista.map(card).join("")}</ul>`
+        : `<div class="inf-vazio">${ICO_MENU.oportunidades}<h3>Nenhuma oportunidade publicada</h3><p>Conte o que sua empresa procura: tipo de pet, região, redes e o que oferece.</p></div>`}
+      <p class="inf-nota inf-parc-publi">Não publique valores de venda de animais, dados pessoais ou links de pagamento. A negociação acontece diretamente entre a empresa e o criador.</p>
+    </section>`;
+    const form = (o) => {
+      o = o || { titulo: "", descricao: "", tipo: "a_combinar", publico: "todos", especies: [], estados: [], redes: [], prazo: null };
+      const marca = (nome, val, lista_, txt) => `<label class="inf-op"><input type="checkbox" name="${nome}" value="${val}"${lista_.indexOf(val) >= 0 ? " checked" : ""}><span>${txt}</span></label>`;
+      dialogo(`<h2>${o.id ? "Editar oportunidade" : "Publicar oportunidade"}</h2>
+        <form id="inf-oport-form" class="inf-pedido inf-oport-form" novalidate>
+          <label>Título<input name="titulo" maxlength="90" required value="${esc(o.titulo)}" placeholder="Ex.: Campanha de lançamento da nova ração"></label>
+          <label>O que vocês procuram e oferecem<textarea name="descricao" rows="5" maxlength="2000" required placeholder="Tipo de conteúdo, entregas esperadas, o que a empresa oferece (produto, valor a combinar, experiência)...">${esc(o.descricao)}</textarea></label>
+          <label>Para quem é<select name="publico">${Object.keys(PUBLICO_OPORT).map((k) => `<option value="${k}"${(o.publico || "todos") === k ? " selected" : ""}>${k === "todos" ? "Pet Influencers e UGC Creators" : PUBLICO_OPORT[k].replace("Para ", "Só ")}</option>`).join("")}</select><small>UGC Creators produzem fotos e vídeos para a sua marca usar nos seus canais.</small></label>
+          <label>Tipo de parceria<select name="tipo">${Object.keys(TIPO_OPORT).map((k) => `<option value="${k}"${o.tipo === k ? " selected" : ""}>${TIPO_OPORT[k]}</option>`).join("")}</select></label>
+          <fieldset><legend>Pets <small>(nenhum marcado = qualquer pet)</small></legend><div class="inf-ops">${Object.keys(ESPECIES).map((k) => marca("especies", k, o.especies, ESPECIES[k])).join("")}</div></fieldset>
+          <fieldset><legend>Redes <small>(nenhuma marcada = qualquer rede)</small></legend><div class="inf-ops">${Object.keys(REDES).filter((k) => k !== "outra").map((k) => marca("redes", k, o.redes, REDES[k].nome)).join("")}</div></fieldset>
+          <fieldset><legend>Estados <small>(nenhum marcado = todo o Brasil)</small></legend><div class="inf-ops inf-ops-uf">${UFS.map((k) => marca("estados", k, o.estados, k)).join("")}</div></fieldset>
+          <label>Inscrições até <small>(opcional)</small><input type="date" name="prazo" value="${esc(o.prazo || "")}" min="${new Date().toISOString().slice(0, 10)}"></label>
+          <p class="inf-erro" id="inf-oport-erro" role="alert" hidden></p>
+          <div class="inf-botoes"><button type="submit" class="btn">${o.id ? "Salvar" : "Publicar"}</button><button type="button" class="btn btn-sec" data-fechar>Cancelar</button></div>
+        </form>`, (d) => {
+        const fm = d.querySelector("#inf-oport-form");
+        fm.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const marcados = (n) => [...fm.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
+          const bt = fm.querySelector('button[type="submit"]'); bt.disabled = true; bt.textContent = "Salvando…";
+          const x = await sb.rpc("oportunidade_salvar", { p_id: o.id || null, p_titulo: fm.titulo.value, p_descricao: fm.descricao.value, p_tipo: fm.tipo.value,
+            p_especies: marcados("especies"), p_estados: marcados("estados"), p_redes: marcados("redes"), p_prazo: fm.prazo.value || null, p_publico: fm.publico.value });
+          if (x.error) { bt.disabled = false; bt.textContent = o.id ? "Salvar" : "Publicar"; const er = d.querySelector("#inf-oport-erro"); er.textContent = erroMsg(x.error); er.hidden = false; return; }
+          d.close(); toast(o.id ? "Oportunidade atualizada." : "Oportunidade publicada para os Pet Influencers."); telaOportunidadesEmpresa();
+        });
+      });
+    };
+    if ($("inf-oport-nova")) $("inf-oport-nova").addEventListener("click", () => form());
+    const ul = $("inf-oport-lista"); if (!ul) return;
+    ul.addEventListener("click", async (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.editar) form(lista.find((o) => o.id === b.dataset.editar));
+      else if (b.dataset.status) {
+        const para = b.dataset.para;
+        if (para === "encerrada" && !confirm("Encerrar esta oportunidade? Ela sai da lista dos criadores. Os interessados continuam aqui.")) return;
+        b.disabled = true;
+        const x = await sb.rpc("oportunidade_status", { p_id: b.dataset.status, p_status: para });
+        if (x.error) { b.disabled = false; toast(erroMsg(x.error)); return; }
+        toast(para === "encerrada" ? "Oportunidade encerrada." : "Oportunidade reaberta."); telaOportunidadesEmpresa();
+      } else if (b.dataset.ver) {
+        const box = $("int-" + b.dataset.ver);
+        if (!box.hidden) { box.hidden = true; return; }
+        box.hidden = false; box.innerHTML = '<p class="inf-carregando">Carregando…</p>';
+        const x = await sb.rpc("oportunidade_interessados", { p_id: b.dataset.ver });
+        if (x.error) { box.innerHTML = `<p class="inf-erro">${esc(erroMsg(x.error))}</p>`; return; }
+        const gente = x.data || [];
+        box.innerHTML = `<h4>Criadores interessados</h4><ul>${gente.map((g) => `<li>
+          <span class="inf-parc-logo">${fotoOk(g.foto) ? `<img src="${esc(g.foto)}" alt="">` : esc((g.nome_criador || "?").charAt(0).toUpperCase())}</span>
+          <div><b>${g.na_vitrine ? `<a href="influencers.html?u=${esc(g.usuario)}" data-ir="perfil" data-u="${esc(g.usuario)}">${esc(g.nome_criador)}</a>` : esc(g.nome_criador)}</b>
+          <small>${ICO.pata}${esc(g.nome_pet)} · ${esc(g.cidade)} - ${esc(g.estado)} · ${esc(TIPO_CRIADOR[g.tipo_criador] || "")} · ${esc(dataBR(g.criado_em))}</small>
+          ${g.mensagem ? `<blockquote class="inf-parc-msg">${esc(g.mensagem)}</blockquote>` : ""}</div>
+          ${g.na_vitrine ? `<button type="button" class="btn btn-peq" data-pedir="${esc(g.perfil)}" data-nome="${esc(g.nome_criador)}">Pedir contato</button>` : `<small class="inf-nota">Fora da vitrine agora</small>`}
+        </li>`).join("")}</ul>`;
+      } else if (b.dataset.pedir) {
+        abrirPedido({ perfil: b.dataset.pedir, nome_criador: b.dataset.nome }, { id: b.dataset.pedir });
+      }
+    });
+  }
+
   // ---------- Minhas conquistas: parcerias fechadas pela Abanô ----------
   async function telaConquistas() {
     const quem = papel(), ehEmpresa = quem === "empresa";
     document.title = (ehEmpresa ? "Parcerias fechadas" : "Minhas conquistas") + " | Pet Influencers Abanô";
     if (quem === "visitante") {
-      tela.innerHTML = `<div class="inf-vazio">${ICO_MENU.conquistas}<h2>Conquistas de quem já participa</h2><p>Aqui aparecem as parcerias fechadas pela Abanô. Cadastre-se como Pet Influencer ou como empresa para começar.</p><div class="inf-botoes"><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Sou Pet Influencer</a><a class="btn btn-sec" href="influencers.html?v=empresa" data-ir="empresa">Sou uma empresa</a></div></div>`;
+      tela.innerHTML = `<div class="inf-vazio">${ICO_MENU.conquistas}<h2>Conquistas de quem já participa</h2><p>Aqui aparecem as parcerias fechadas pela Abanô. Cadastre-se como Pet Influencer ou como empresa para começar.</p><div class="inf-botoes"><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Sou Pet Influencer</a><a class="btn btn-sec" href="influencers.html?v=empresa" data-ir="empresa">Sou marca ou empresa</a></div></div>`;
       return;
     }
     const r = await sb.rpc("minhas_parcerias");
@@ -1176,7 +1398,7 @@
     const nums = ehEmpresa
       ? num(minhas.length, "solicitações enviadas") + num(conversas, "conversas abertas") + num(fechadas.length, "parcerias fechadas")
       : num(minhas.length, "solicitações recebidas") + num(conversas, "conversas com empresas") + num(fechadas.length, "parcerias fechadas");
-    const selos = ehEmpresa ? "" : `<div class="inf-conq-selos">${seloInfluencer()}${est.criador && est.criador.embaixador ? seloEmbaixador() : ""}</div>`;
+    const selos = ehEmpresa ? "" : `<div class="inf-conq-selos">${selosCriador(est.criador)}</div>`;
     const linha = (p) => {
       const foto = ehEmpresa ? p.criador_foto : p.empresa_logo, nome = ehEmpresa ? p.criador_nome : p.empresa_nome;
       const sub = ehEmpresa ? `${esc(p.criador_pet)} · @${esc(p.criador_usuario)}` : esc([SEG_EMPRESA[p.empresa_segmento], p.empresa_cidade && p.empresa_cidade + " - " + p.empresa_estado].filter(Boolean).join(" · "));

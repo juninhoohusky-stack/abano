@@ -1933,9 +1933,10 @@
     parceria_pedido: () => "tem interesse em uma parceria com você. Toque para ver e responder",
     parceria_aceita: () => "aceitou sua solicitação de parceria. Toque para ver e começar a conversa",
     parceria_recusada: () => "recusou sua solicitação de parceria",
-    parceria_confirmar: () => ": vocês fecharam uma parceria através da Abanô? Toque para responder"
+    parceria_confirmar: () => ": vocês fecharam uma parceria através da Abanô? Toque para responder",
+    oportunidade_interesse: () => "tem interesse em uma oportunidade da sua empresa. Toque para ver os interessados"
   };
-  const PARCERIA = /^parceria_/;
+  const PARCERIA = /^(parceria_|oportunidade_)/;
   const ICONE_AVISO = {
     curtida: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
     curtida_comentario: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
@@ -1950,6 +1951,7 @@
     parceria_aceita: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     parceria_recusada: '<path d="M6 6l12 12M18 6 6 18"/>',
     parceria_confirmar: '<path d="M4 12.5 8 8.5l3 2 3-2.5 6 4.5-5.5 5a1.6 1.6 0 0 1-2.3 0L4 12.5z"/>',
+    oportunidade_interesse: '<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18"/>',
     mencao: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.5 7"/>',
     boas_vindas: '<circle cx="7.5" cy="9" r="1.8"/><circle cx="12" cy="6.8" r="1.8"/><circle cx="16.5" cy="9" r="1.8"/><path d="M12 12c-3 0-5.5 3.2-5.5 5.4 0 1.5 1.3 2.3 2.8 1.8l1.4-.5a4 4 0 0 1 2.6 0l1.4.5c1.5.5 2.8-.3 2.8-1.8C17.5 15.2 15 12 12 12z"/>'
   };
@@ -1972,6 +1974,7 @@
     const ehParceria = PARCERIA.test(g.tipo);
     const nomes = `<b>${esc(ehParceria ? (g.pet_nome || quem.de_nome) : daOng ? (g.org_nome || quem.de_nome) : quem.de_nome)}</b>${outros ? ` e mais ${outros === 1 ? "1 pessoa" : outros + " pessoas"}` : ""}`;
     const link = g.tipo === "seguidor" ? linkPerfil(quem.de_usuario)
+      : g.tipo === "oportunidade_interesse" ? "influencers.html?v=oportunidades"
       : ehParceria ? "influencers.html?v=parcerias"
       : g.tipo === "convite_clube" ? linkClube(g.clube || "")
       : g.tipo === "pedido_adocao" ? "ong.html#pedidos"

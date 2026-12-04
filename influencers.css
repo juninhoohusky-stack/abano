@@ -496,3 +496,85 @@
   .inf-conq-item{flex-wrap:wrap}
   .inf-conq-cod{justify-items:start;width:100%;grid-auto-flow:column;justify-content:start;align-items:center}
 }
+
+/* Oportunidades */
+.inf .inf-abas.com-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.inf-oport-barra{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-3);margin:var(--e-3) 0}
+.inf-oport-barra .inf-op{background:var(--superficie);box-shadow:var(--sombra)}
+.inf-oport-lista{margin:0 0 var(--e-5);padding:0;list-style:none;display:grid;gap:var(--e-4)}
+.inf-oport-card{display:grid;gap:var(--e-3);padding:var(--e-5);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+.inf-oport-card.marcada{box-shadow:0 0 0 2px var(--marca),var(--sombra)}
+.inf-oport-card.st-encerrada,.inf-oport-card.st-removida{opacity:.8}
+.inf-oport-card header{display:flex;align-items:center;gap:var(--e-3)}
+.inf-oport-card header small{display:block;color:var(--suave);font-weight:700;font-size:var(--t-sm)}
+.inf-oport-card h3{margin:2px 0 0;font-size:var(--t-lg);line-height:1.25}
+.inf-oport-card header .inf-parc-st{display:inline-block;margin-bottom:4px}
+.inf-oport-chips{display:flex;flex-wrap:wrap;gap:6px}
+.inf-oport-chips span{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--raio-pill);background:var(--fundo);font-size:var(--t-sm);font-weight:700}
+.inf-oport-chips svg{width:14px;height:14px;color:var(--marca)}
+.inf-oport-chips .inf-oport-tipo{background:var(--marca-clara);color:var(--marca)}
+.inf-oport-chips .inf-oport-tipo.t-permuta{background:color-mix(in srgb,var(--laranja) 16%,var(--superficie));color:var(--tinta)}
+.inf-oport-chips .inf-oport-tipo.t-ambas{background:var(--lima-clara);color:var(--sobre-lima)}
+.inf-oport-desc{margin:0;line-height:1.55;white-space:pre-line}
+.inf-oport-card footer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-2)}
+.inf-oport-card footer > small{flex:1 1 200px;color:var(--suave)}
+.inf-oport-ok{display:inline-flex;align-items:center;gap:4px;font-weight:900;color:var(--marca)}
+.inf-oport-ok svg{width:18px;height:18px}
+.inf-oport-interessados{border-top:1px solid var(--linha);padding-top:var(--e-3)}
+.inf-oport-interessados h4{margin:0 0 var(--e-2)}
+.inf-oport-interessados ul{margin:0;padding:0;list-style:none;display:grid;gap:var(--e-2)}
+.inf-oport-interessados li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-3);padding:var(--e-3);border-radius:var(--raio-sm);background:var(--fundo)}
+.inf-oport-interessados li > div{flex:1 1 200px;min-width:0}
+.inf-oport-interessados small{display:flex;align-items:center;gap:4px;color:var(--suave)}
+.inf-oport-interessados small svg{width:14px;height:14px}
+.inf-oport-form input:not([type=checkbox]),.inf-oport-form select{width:100%;min-height:48px;font:inherit;padding:0 var(--e-3);border:1.5px solid var(--linha,#e6dde2);border-radius:var(--raio-sm);background:var(--superficie);color:var(--tinta)}
+.inf-oport-form fieldset{margin:0;padding:0;border:0;display:grid;gap:6px}
+.inf-oport-form legend{font-weight:800;margin-bottom:6px}
+.inf-oport-form legend small,.inf-oport-form label small{font-weight:600;color:var(--suave)}
+.inf-oport-form .inf-ops{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.inf-oport-form .inf-ops-uf{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.inf-oport-form .inf-op{display:flex;min-height:44px;font-weight:700}
+/* Visitante: convite com prévia desfocada */
+.inf-oport-trava{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:var(--e-6);padding:var(--e-8);border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra)}
+.inf-oport-trava h2{margin:var(--e-3) 0 var(--e-2);font-size:var(--t-h2);line-height:1.15}
+.inf-oport-trava p{margin:0 0 var(--e-4);color:var(--suave);line-height:1.55}
+.inf-oport-trava .inf-botoes{justify-content:flex-start}
+.inf-oport-trava .btn svg{width:20px;height:20px}
+.inf-oport-trava-ico{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--marca-clara);color:var(--marca)}
+.inf-oport-trava-ico svg{width:28px;height:28px}
+.inf-oport-borrado{margin:0;padding:0;list-style:none;display:grid;gap:var(--e-3);filter:blur(3px);opacity:.75;user-select:none;pointer-events:none}
+.inf-oport-borrado li{display:flex;gap:var(--e-3);padding:var(--e-4);border-radius:var(--raio);background:var(--fundo)}
+.inf-oport-borrado b{display:block}
+.inf-oport-borrado small{display:block;color:var(--suave);margin-bottom:6px}
+.inf-oport-borrado i{display:block;height:8px;margin-top:6px;border-radius:4px;background:var(--linha)}
+.inf-oport-borrado i + i{width:60%}
+@media (max-width:760px){
+  .inf .inf-abas.com-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .inf .inf-abas.com-4 a{min-width:0;padding:6px 2px;font-size:11px;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .inf-oport-trava{grid-template-columns:1fr;padding:var(--e-5)}
+  .inf-oport-trava .btn{flex:1 1 100%}
+  .inf-oport-card{padding:var(--e-4)}
+  .inf-oport-card footer .btn{flex:1 1 auto}
+}
+.inf-oport .inf-cad-topo .inf-botoes{justify-content:flex-start;margin-top:var(--e-4)}
+
+/* UGC Creator */
+.inf-selo-ugc{background:color-mix(in srgb,#7A4DFF 14%,var(--superficie));color:#5B2FD6;box-shadow:0 2px 10px rgba(60,10,30,.12)}
+:root[data-theme=dark] .inf-selo-ugc{color:#C9B5FF}
+.inf-sobre-ugc{grid-column:1/-1}
+.inf-tipo-criador{margin:0 0 var(--e-5);padding:0;border:0}
+.inf-tipo-criador legend{font-weight:900;margin-bottom:var(--e-2)}
+.inf-tipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-2)}
+.inf-tipo{display:flex;align-items:flex-start;gap:var(--e-2);padding:var(--e-3);border-radius:var(--raio-sm);background:var(--areia);cursor:pointer;line-height:1.35}
+.inf-tipo input{margin-top:3px;flex:none}
+.inf-tipo b{display:block}
+.inf-tipo small{display:block;color:var(--suave);font-size:var(--t-sm)}
+.inf-tipo:has(input:checked){box-shadow:inset 0 0 0 2px var(--marca);background:var(--marca-clara)}
+.inf-portfolio{display:grid;gap:6px;margin-top:var(--e-5);font-weight:800}
+.inf-portfolio small{font-weight:600;color:var(--suave)}
+.inf-portfolio input{width:100%;min-height:48px;font:inherit;padding:0 var(--e-3);border:1.5px solid var(--linha,#e6dde2);border-radius:var(--raio-sm);background:var(--superficie);color:var(--tinta)}
+#inf-cad-form:not(:has(input[name=tipo_criador][value=ugc]:checked)) .so-ugc{display:none}
+.inf-ugc-bloco p{margin:0 0 var(--e-3);line-height:1.5}
+.inf-oport-chips .inf-oport-pub{background:var(--tinta);color:var(--superficie)}
+.inf-oport-chips .inf-oport-pub.p-ugc{background:#5B2FD6;color:#fff}
+@media (max-width:760px){.inf-tipos{grid-template-columns:1fr}}
