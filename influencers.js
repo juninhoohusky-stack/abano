@@ -74,7 +74,7 @@
   };
 
   // ---------- Estado ----------
-  const est = { sessao: null, eu: null, lista: null, favs: new Set(), empresa: null, filtros: { uf: "", cidade: "", especies: [], cats: [], redes: [], busca: "" } };
+  const est = { sessao: null, eu: null, criador: null, pendentes: 0, lista: null, favs: new Set(), empresa: null, filtros: { uf: "", cidade: "", especies: [], cats: [], redes: [], busca: "" } };
   const SEL = "*, dono:perfis!influenciadores_perfil_fkey(id,usuario,nome,foto_url), pet_info:pets!influenciadores_pet_fkey(id,nome,foto_url,especie), redes:influenciador_redes(rede,nome_rede,usuario,link,seguidores,ordem)";
   const publico = (i) => i.vitrine && !i.pausado && !i.retirado && i.dono && i.dono.usuario !== OFICIAL;
   const fotoCard = (i) => fotoOk(i.foto_destaque) || fotoOk(i.pet_info && i.pet_info.foto_url) || fotoOk(i.dono && i.dono.foto_url);
@@ -89,8 +89,23 @@
     est.eu = p.data || null;
     const f = await sb.from("influenciador_favoritos").select("perfil").eq("usuario", est.sessao.user.id);
     if (!f.error) (f.data || []).forEach((x) => est.favs.add(x.perfil));
-    await carregarEmpresa();
+    await carregarPapel();
   }
+  // Painel do menu: quem é a pessoa nesta área (influencer, empresa ou só conhecendo)
+  async function carregarPapel() {
+    if (!est.sessao) { est.criador = null; est.pendentes = 0; return; }
+    const [ri] = await Promise.all([
+      sb.from("influenciadores").select("perfil,vitrine,pausado,embaixador,nome_criador").eq("perfil", est.sessao.user.id).maybeSingle(),
+      carregarEmpresa()
+    ]);
+    est.criador = ri.error ? null : ri.data;
+    est.pendentes = 0;
+    if (est.criador || est.empresa) {
+      const rp = await sb.rpc("minhas_parcerias");
+      if (!rp.error) est.pendentes = (rp.data || []).filter((x) => x.status === "enviada" && x.papel === "criador").length;
+    }
+  }
+  const papel = () => !est.sessao ? "visitante" : est.criador ? "influencer" : est.empresa ? "empresa" : "visitante";
   async function carregarEmpresa() {
     if (!est.sessao) return null;
     const e = await sb.from("empresas").select("*").eq("dono", est.sessao.user.id).maybeSingle();
@@ -109,7 +124,7 @@
   function rota() {
     const q = new URLSearchParams(location.search);
     if (q.get("u")) return { v: "perfil", u: q.get("u").toLowerCase() };
-    return { v: ["embaixadores", "sobre", "cadastro", "empresa", "parcerias", "favoritos"].indexOf(q.get("v")) >= 0 ? q.get("v") : "vitrine" };
+    return { v: ["embaixadores", "sobre", "cadastro", "empresa", "parcerias", "favoritos", "conquistas"].indexOf(q.get("v")) >= 0 ? q.get("v") : "vitrine" };
   }
   function ir(v, extra) {
     const url = v === "perfil" ? "influencers.html?u=" + encodeURIComponent(extra) : v === "vitrine" ? "influencers.html" : "influencers.html?v=" + v;
@@ -146,51 +161,99 @@
     lapis: ICL('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
     vitrine: ICL('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>')
   };
+  // Três painéis: quem está conhecendo a área, o Pet Influencer cadastrado e a empresa cadastrada.
   function desenharLateral(v) {
     const lat = $("inf-lateral"); if (!lat) return;
-    const eu = est.sessao && est.eu;
-    const naArea = ["vitrine", "embaixadores", "sobre", "cadastro", "perfil"].indexOf(v) >= 0;
+    const eu = est.sessao && est.eu, quem = papel();
     const item = (href, ico, txt, ativo, extra, ir) => `<li><a href="${href}"${ir ? ` data-ir="${ir}"` : ""}${ativo ? ' aria-current="page"' : ""} title="${txt}">${ICO_MENU[ico]}<span>${txt}</span>${extra || ""}</a></li>`;
-    const novo = '<small class="inf-lat-novo">Novo</small>';
-    const av = eu && fotoOk(eu.foto_url);
-    const site = [
-      item("index.html", "inicio", "Início"),
-      item("comunidade/", "comunidade", "Comunidade"),
-      item("eventos.html", "eventos", "Eventos"),
-      item("loja.html", "achadinhos", "Achadinhos"),
-      item("influencers.html", "pata", "Pet Influencers", naArea, "", "vitrine")
-    ];
-    const minha = eu ? [
-      `<li><a href="comunidade/?u=${esc(eu.usuario)}" title="Meu perfil" class="inf-lat-eu-link"><span class="inf-lat-av">${av ? `<img src="${esc(av)}" alt="">` : esc((eu.nome || "?").charAt(0).toUpperCase())}</span><span>Meu perfil<small>@${esc(eu.usuario)}</small></span></a></li>`,
-      item("comunidade/?u=" + encodeURIComponent(eu.usuario) + "#conquistas", "conquistas", "Minhas conquistas"),
-      item("influencers.html?v=cadastro", "estrela", "Sou Pet Influencer", v === "cadastro", novo, "cadastro"),
-      item("influencers.html?v=parcerias", "contatos", "Contatos e parcerias", v === "parcerias", "", "parcerias"),
-      item("comunidade/?v=mensagens", "mensagens", "Mensagens"),
-      item("conta.html#pets", "pets", "Meus pets"),
-      item("influencers.html?v=favoritos", "favoritos", "Favoritos", v === "favoritos", "", "favoritos"),
-      item("influencers.html?v=empresa", "empresa", est.empresa ? "Minha empresa" : "Sou uma empresa", v === "empresa", "", "empresa")
-    ] : [];
+    const conta = (n) => n ? `<small class="inf-lat-conta" aria-label="${n} pendente${n > 1 ? "s" : ""}">${n}</small>` : "";
+    const avatar = (foto, nome) => `<span class="inf-lat-av">${foto ? `<img src="${esc(foto)}" alt="">` : esc((nome || "?").charAt(0).toUpperCase())}</span>`;
     const volta = encodeURIComponent(location.pathname + location.search);
+    let grupos = [], titulo = "Pet Influencers", promo = false;
+
+    if (quem === "influencer") {
+      const c = est.criador;
+      titulo = "Meu painel";
+      grupos = [
+        [`<li><a href="influencers.html?u=${esc(eu.usuario)}" data-ir="perfil" data-u="${esc(eu.usuario)}" title="Meu perfil" class="inf-lat-eu-link"${v === "perfil" && rota().u === eu.usuario ? ' aria-current="page"' : ""}>${avatar(fotoOk(eu.foto_url), eu.nome)}<span>Meu perfil<small>${c.pausado || !c.vitrine ? "Fora da vitrine" : "Na vitrine"}</small></span></a></li>`,
+          item("influencers.html?v=conquistas", "conquistas", "Minhas conquistas", v === "conquistas", "", "conquistas"),
+          item("influencers.html?v=parcerias", "contatos", "Contatos e parcerias", v === "parcerias", conta(est.pendentes), "parcerias"),
+          item("comunidade/?v=mensagens", "mensagens", "Mensagens"),
+          item("conta.html#pets", "pets", "Meus pets"),
+          item("influencers.html?v=cadastro", "lapis", "Editar meu cadastro", v === "cadastro", "", "cadastro")],
+        [item("influencers.html", "vitrine", "Vitrine de Influencers", v === "vitrine", "", "vitrine"),
+          item("influencers.html?v=embaixadores", "estrela", "Embaixadores Abanô", v === "embaixadores", "", "embaixadores")],
+        est.empresa ? [item("influencers.html?v=empresa", "empresa", "Minha empresa", v === "empresa", "", "empresa")] : []
+      ];
+      promo = !c.embaixador;
+    } else if (quem === "empresa") {
+      const e = est.empresa;
+      titulo = "Painel da empresa";
+      grupos = [
+        [`<li><a href="influencers.html?v=empresa" data-ir="empresa" title="Minha empresa" class="inf-lat-eu-link"${v === "empresa" ? ' aria-current="page"' : ""}>${avatar(fotoOk(e.logo), e.nome)}<span>${esc(e.nome)}<small>${esc(ST_EMPRESA[e.status] || "")}</small></span></a></li>`,
+          item("influencers.html", "vitrine", "Buscar influenciadores", v === "vitrine", "", "vitrine"),
+          item("influencers.html?v=favoritos", "favoritos", "Favoritos", v === "favoritos", "", "favoritos"),
+          item("influencers.html?v=parcerias", "contatos", "Contatos e parcerias", v === "parcerias", "", "parcerias"),
+          item("comunidade/?v=mensagens", "mensagens", "Mensagens"),
+          item("influencers.html?v=conquistas", "conquistas", "Parcerias fechadas", v === "conquistas", "", "conquistas")]
+      ];
+    } else {
+      grupos = [
+        [item("influencers.html", "vitrine", "Vitrine de Influencers", v === "vitrine" || v === "perfil", "", "vitrine"),
+          item("influencers.html?v=embaixadores", "estrela", "Embaixadores Abanô", v === "embaixadores", "", "embaixadores"),
+          item("influencers.html?v=sobre", "ajuda", "Como funciona", v === "sobre", "", "sobre")],
+        [item("influencers.html?v=cadastro", "criar", "Sou Pet Influencer", v === "cadastro", "", "cadastro"),
+          item("influencers.html?v=empresa", "empresa", "Sou uma empresa", v === "empresa", "", "empresa")],
+        eu ? [item("influencers.html?v=favoritos", "favoritos", "Favoritos", v === "favoritos", "", "favoritos")] : []
+      ];
+      promo = true;
+    }
     const fim = eu ? [
       item("conta.html", "config", "Configurações"),
-      item("influencers.html?v=sobre", "ajuda", "Ajuda", v === "sobre", "", "sobre")
+      quem === "visitante" ? "" : item("influencers.html?v=sobre", "ajuda", "Ajuda", v === "sobre", "", "sobre")
     ] : [
       item("entrar.html?volta=" + volta, "perfil", "Entrar"),
-      item("cadastro.html?volta=%2Finfluencers.html", "criar", "Criar conta grátis"),
-      item("influencers.html?v=sobre", "ajuda", "Ajuda", v === "sobre", "", "sobre")
+      item("cadastro.html?volta=" + volta, "criar", "Criar conta grátis")
     ];
     const aberta = lat.classList.contains("aberta");
+    lat.dataset.painel = quem;
     lat.innerHTML = `<div class="inf-lat-caixa">
-        <div class="inf-lat-cab"><span class="inf-lat-titulo">Menu</span><button type="button" class="inf-lat-alternar" data-menu-alternar aria-expanded="${aberta}" aria-controls="inf-lateral" aria-label="${aberta ? "Recolher menu" : "Abrir menu"}">${ICL('<path d="m10 6 6 6-6 6"/>')}</button></div>
-        <nav aria-label="Navegação"><ul class="inf-lat-menu">${site.join("")}</ul>
-        ${minha.length ? `<ul class="inf-lat-menu inf-lat-sep">${minha.join("")}</ul>` : ""}
+        <div class="inf-lat-cab"><span class="inf-lat-titulo">${titulo}</span><button type="button" class="inf-lat-alternar" data-menu-alternar aria-expanded="${aberta}" aria-controls="inf-lateral" aria-label="${aberta ? "Recolher menu" : "Abrir menu"}">${ICL('<path d="m10 6 6 6-6 6"/>')}</button></div>
+        <nav aria-label="${titulo}">${grupos.filter((g) => g.length).map((g, n) => `<ul class="inf-lat-menu${n ? " inf-lat-sep" : ""}">${g.join("")}</ul>`).join("")}
         <ul class="inf-lat-menu inf-lat-sep inf-lat-fim">${fim.join("")}</ul></nav>
       </div>
-      <a class="inf-lat-promo" href="influencers.html?v=embaixadores" data-ir="embaixadores">
+      ${promo ? `<a class="inf-lat-promo" href="influencers.html?v=embaixadores" data-ir="embaixadores">
         ${ICO.coroa}<b>Seja um Embaixador Abanô!</b><span>Represente nossa comunidade e ganhe ainda mais visibilidade.</span>
         <span class="btn btn-peq">Saiba mais${ICO.seta}</span>
         <img src="imagens/cartao-husky.webp" alt="" width="520" height="591" loading="lazy" decoding="async">
-      </a>`;
+      </a>` : ""}`;
+    const h = $("inf-hamburguer"); if (h) h.lastChild.textContent = quem === "visitante" ? "Menu" : titulo;
+  }
+  // Topo do painel para quem já tem cadastro (no lugar do banner de apresentação)
+  function desenharPainelTopo(v) {
+    const box = $("inf-painel"); if (!box) return false;
+    const quem = papel();
+    if (quem === "visitante" || ["vitrine", "embaixadores", "sobre"].indexOf(v) < 0) { box.hidden = true; return quem !== "visitante"; }
+    const eu = est.eu, primeiro = esc(String((eu && eu.nome) || "").split(" ")[0]);
+    if (quem === "influencer") {
+      const c = est.criador, fora = c.pausado || !c.vitrine;
+      box.innerHTML = `<div><h1>Olá${primeiro ? ", " + primeiro : ""}!</h1>
+        <p>${fora ? "Seu perfil está fora da vitrine. As empresas não o encontram até você publicar de novo." : "Seu perfil está na vitrine. Empresas verificadas podem pedir contato para parcerias."}${est.pendentes ? ` Você tem <b>${est.pendentes} ${est.pendentes > 1 ? "solicitações novas" : "solicitação nova"}</b>.` : ""}</p></div>
+        <div class="inf-banner-botoes">
+          <a class="btn" href="influencers.html?v=parcerias" data-ir="parcerias">${ICO_MENU.contatos}Contatos e parcerias</a>
+          <a class="btn btn-sec" href="influencers.html?u=${esc(eu.usuario)}" data-ir="perfil" data-u="${esc(eu.usuario)}">${ICO_MENU.perfil}Ver meu perfil</a>
+        </div>`;
+    } else {
+      const e = est.empresa, ok = e.status === "verificada";
+      box.innerHTML = `<div><h1>Olá, ${esc(e.nome)}!</h1>
+        <p>${ok ? "Sua empresa está verificada. Encontre criadores pelos filtros e toque em “Tenho interesse em parceria”." : e.status === "pendente" ? "A equipe da Abanô está verificando o cadastro da sua empresa. Enquanto isso, você já pode conhecer os criadores e favoritar." : esc(ST_EMPRESA[e.status]) + (e.motivo ? ": " + esc(e.motivo) : "") + "."}</p></div>
+        <div class="inf-banner-botoes">
+          <a class="btn" href="influencers.html?v=parcerias" data-ir="parcerias">${ICO_MENU.contatos}Contatos e parcerias</a>
+          <a class="btn btn-sec" href="influencers.html?v=favoritos" data-ir="favoritos">${ICO_MENU.favoritos}Favoritos</a>
+        </div>`;
+    }
+    box.hidden = false;
+    return true;
   }
   // Menu recolhido por padrão (só ícones). No computador lembra a escolha; no celular abre por cima da página.
   const ehCelular = () => matchMedia("(max-width:760px)").matches;
@@ -216,7 +279,8 @@
     const r = rota();
     desenharLateral(r.v);
     const banner = $("inf-banner"), abas = $("inf-abas");
-    const comBanner = r.v === "vitrine" || r.v === "embaixadores" || r.v === "sobre";
+    const painel = desenharPainelTopo(r.v);
+    const comBanner = !painel && (r.v === "vitrine" || r.v === "embaixadores" || r.v === "sobre");
     banner.hidden = !comBanner; abas.hidden = !comBanner;
     abas.querySelectorAll("a").forEach((a) => { if (a.dataset.ir === r.v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (rolar) window.scrollTo({ top: comBanner && r.v !== "vitrine" ? abas.offsetTop - 80 : 0, behavior: "instant" in window ? "instant" : "auto" });
@@ -230,6 +294,7 @@
       else if (r.v === "empresa") await telaEmpresa();
       else if (r.v === "parcerias") await telaParcerias();
       else if (r.v === "favoritos") await telaFavoritos();
+      else if (r.v === "conquistas") await telaConquistas();
     } catch (e) {
       tela.innerHTML = `<div class="inf-vazio"><h2>Não deu para carregar</h2><p>${esc(erroMsg(e))}</p><button type="button" class="btn" onclick="location.reload()">Tentar de novo</button></div>`;
     }
@@ -836,6 +901,7 @@
         for (const k of ["destaque", "capa"]) if (fotos[k].atual && fotos[k].atual !== urls[k]) C.apagarFoto(fotos[k].atual);
         est.lista = null;
         toast(atual ? "Cadastro atualizado." : dados.vitrine ? "Pronto! Seu perfil já está na vitrine." : "Cadastro salvo. Ele está privado.");
+        await carregarPapel();
         ir("perfil", eu.usuario);
       } catch (err) {
         enviadas.forEach((u) => C.apagarFoto(u));
@@ -860,6 +926,7 @@
       [atual.foto_destaque, atual.foto_capa].forEach((u) => { if (fotoOk(u)) C.apagarFoto(u); });
       est.lista = null;
       toast("Cadastro de Pet Influencer excluído.");
+      await carregarPapel();
       ir("vitrine");
     });
   }
@@ -962,7 +1029,8 @@
         if (r2.error) throw r2.error;
         if (logo.atual && logo.atual !== url) C.apagarFoto(logo.atual);
         toast(atual ? "Dados da empresa salvos." : "Cadastro enviado. A equipe da Abanô vai verificar.");
-        telaEmpresa();
+        await carregarPapel();
+        desenhar(false);
       } catch (err) {
         if (enviada) C.apagarFoto(enviada);
         b.disabled = false; b.textContent = atual ? "Salvar alterações" : "Enviar para verificação";
@@ -1089,6 +1157,40 @@
         telaParcerias();
       }
     });
+  }
+
+  // ---------- Minhas conquistas: parcerias fechadas pela Abanô ----------
+  async function telaConquistas() {
+    const quem = papel(), ehEmpresa = quem === "empresa";
+    document.title = (ehEmpresa ? "Parcerias fechadas" : "Minhas conquistas") + " | Pet Influencers Abanô";
+    if (quem === "visitante") {
+      tela.innerHTML = `<div class="inf-vazio">${ICO_MENU.conquistas}<h2>Conquistas de quem já participa</h2><p>Aqui aparecem as parcerias fechadas pela Abanô. Cadastre-se como Pet Influencer ou como empresa para começar.</p><div class="inf-botoes"><a class="btn" href="influencers.html?v=cadastro" data-ir="cadastro">Sou Pet Influencer</a><a class="btn btn-sec" href="influencers.html?v=empresa" data-ir="empresa">Sou uma empresa</a></div></div>`;
+      return;
+    }
+    const r = await sb.rpc("minhas_parcerias");
+    if (r.error) throw r.error;
+    const minhas = (r.data || []).filter((x) => x.papel === (ehEmpresa ? "empresa" : "criador"));
+    const fechadas = minhas.filter((x) => x.status === "fechada");
+    const conversas = minhas.filter((x) => ["aceita", "negociando", "fechada", "nao_concretizada"].indexOf(x.status) >= 0).length;
+    const num = (n, t) => `<li><b>${n}</b><span>${t}</span></li>`;
+    const nums = ehEmpresa
+      ? num(minhas.length, "solicitações enviadas") + num(conversas, "conversas abertas") + num(fechadas.length, "parcerias fechadas")
+      : num(minhas.length, "solicitações recebidas") + num(conversas, "conversas com empresas") + num(fechadas.length, "parcerias fechadas");
+    const selos = ehEmpresa ? "" : `<div class="inf-conq-selos">${seloInfluencer()}${est.criador && est.criador.embaixador ? seloEmbaixador() : ""}</div>`;
+    const linha = (p) => {
+      const foto = ehEmpresa ? p.criador_foto : p.empresa_logo, nome = ehEmpresa ? p.criador_nome : p.empresa_nome;
+      const sub = ehEmpresa ? `${esc(p.criador_pet)} · @${esc(p.criador_usuario)}` : esc([SEG_EMPRESA[p.empresa_segmento], p.empresa_cidade && p.empresa_cidade + " - " + p.empresa_estado].filter(Boolean).join(" · "));
+      return `<li class="inf-conq-item"><span class="inf-parc-logo">${fotoOk(foto) ? `<img src="${esc(foto)}" alt="">` : esc((nome || "?").charAt(0).toUpperCase())}</span>
+        <div><b>${ehEmpresa ? `<a href="influencers.html?u=${esc(p.criador_usuario)}" data-ir="perfil" data-u="${esc(p.criador_usuario)}">${esc(nome)}</a>` : esc(nome)}</b><small>${sub}</small></div>
+        <div class="inf-conq-cod"><span class="inf-parc-cod">${esc(p.codigo)}</span><time>${esc(dataBR(p.respondido_em || p.criado_em))}</time></div></li>`;
+    };
+    tela.innerHTML = `<section class="inf-cad inf-conq">
+      <header class="inf-cad-topo"><h1>${ehEmpresa ? "Parcerias fechadas" : "Minhas conquistas"}</h1>
+        <p>${ehEmpresa ? "Os criadores com quem sua empresa fechou parceria pela Abanô." : "As empresas com quem você fechou parceria pela Abanô."} Entram aqui as parcerias que as duas partes confirmaram.</p>${selos}</header>
+      <ul class="inf-conq-nums">${nums}</ul>
+      <section class="inf-bloco"><h2>${ehEmpresa ? "Criadores parceiros" : "Empresas parceiras"}</h2>
+      ${fechadas.length ? `<ul class="inf-conq-lista">${fechadas.map(linha).join("")}</ul>` : `<div class="inf-vazio">${ICO_MENU.conquistas}<h3>Nenhuma parceria fechada ainda</h3><p>${ehEmpresa ? "Quando você e o criador responderem “Sim” em “Vocês fecharam uma parceria através da Abanô?”, ela aparece aqui." : "Quando você e a empresa responderem “Sim” em “Vocês fecharam uma parceria através da Abanô?”, ela aparece aqui."}</p><a class="btn" href="influencers.html?v=parcerias" data-ir="parcerias">Ver contatos e parcerias</a></div>`}
+      </section></section>`;
   }
 
   carregarSessao().catch(() => {}).then(() => desenhar(false));

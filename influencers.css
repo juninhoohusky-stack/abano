@@ -409,6 +409,7 @@
 @media (hover:hover){.inf-lat-menu a:not([aria-current]):hover{background:var(--hover)}}
 .inf-lat-av{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-left:-3px;border-radius:50%;overflow:hidden;background:var(--marca-clara);color:var(--marca);font-weight:900;font-size:14px}
 .inf-lat-av img{width:100%;height:100%;object-fit:cover}
+.inf-lat-menu a > .inf-lat-av{flex:none;overflow:hidden}
 .inf-lat-novo{padding:2px 8px;border-radius:var(--raio-pill);background:var(--marca);color:var(--sobre-marca);font-size:11px;font-weight:900}
 /* Recolhido: só ícones, com o nome no title e para leitores de tela */
 .inf-lateral:not(.aberta) .inf-lat-cab{justify-content:center;padding:0 0 var(--e-1)}
@@ -464,3 +465,34 @@
   .inf-banner-botoes .btn{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){.inf .wrap.inf-layout,.inf-lateral,.inf-lat-alternar svg{transition:none}}
+
+/* Painéis por tipo de conta: contador no menu, topo do painel e conquistas */
+.inf-lat-conta{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:var(--raio-pill);background:var(--marca);color:var(--sobre-marca);font-size:12px;font-weight:900;display:grid;place-items:center}
+.inf-lateral:not(.aberta) .inf-lat-conta{position:absolute;top:5px;right:9px;min-width:18px;height:18px;padding:0 4px;font-size:11px}
+.inf-painel-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e-5);margin-bottom:var(--e-6);padding:var(--e-6) var(--e-8);border-radius:var(--raio-lg);box-shadow:var(--sombra);
+  background:radial-gradient(60% 120% at 100% 0%,color-mix(in srgb,var(--lima) 30%,transparent),transparent 70%),linear-gradient(120deg,var(--inf-creme),color-mix(in srgb,var(--marca) 5%,var(--superficie)))}
+.inf-painel-topo[hidden]{display:none}
+.inf-painel-topo > div:first-child{flex:1 1 340px;min-width:0}
+.inf-painel-topo h1{margin:0 0 var(--e-1);font-size:var(--t-h2);color:var(--marca)}
+.inf-painel-topo p{margin:0;max-width:46em;color:var(--suave);line-height:1.5}
+.inf-painel-topo p b{color:var(--tinta)}
+.inf-painel-topo .inf-banner-botoes svg{width:20px;height:20px}
+.inf-conq-selos{display:flex;flex-wrap:wrap;gap:var(--e-2);margin-top:var(--e-3)}
+.inf-conq-selos .inf-selo{position:static}
+.inf-conq-nums{margin:var(--e-5) 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e-3)}
+.inf-conq-nums li{display:grid;gap:2px;padding:var(--e-4);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+.inf-conq-nums b{font-size:2rem;line-height:1;color:var(--marca);font-variant-numeric:tabular-nums}
+.inf-conq-nums span{font-size:var(--t-sm);color:var(--suave);font-weight:700}
+.inf-conq-lista{margin:0;padding:0;list-style:none;display:grid;gap:var(--e-2)}
+.inf-conq-item{display:flex;align-items:center;gap:var(--e-3);padding:var(--e-3);border-radius:var(--raio);background:var(--fundo)}
+.inf-conq-item > div:nth-child(2){flex:1;min-width:0}
+.inf-conq-item small{display:block;color:var(--suave);font-size:var(--t-sm)}
+.inf-conq-cod{display:grid;justify-items:end;gap:4px;font-size:var(--t-sm);color:var(--suave)}
+@media (max-width:760px){
+  .inf-painel-topo{padding:var(--e-5)}
+  .inf-painel-topo .inf-banner-botoes .btn{flex:1 1 100%}
+  .inf-conq-nums b{font-size:1.5rem}
+  .inf-conq-nums li{padding:var(--e-3)}
+  .inf-conq-item{flex-wrap:wrap}
+  .inf-conq-cod{justify-items:start;width:100%;grid-auto-flow:column;justify-content:start;align-items:center}
+}
