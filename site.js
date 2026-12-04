@@ -52,7 +52,13 @@
   // ---------- Pílula que desliza da aba anterior até a aba atual ----------
   var abas = Array.prototype.slice.call(nav.querySelectorAll('.aba'));
   var pilula = nav.querySelector('.aba-pilula');
-  var atual = abas.findIndex(function (a) { return a.getAttribute('aria-current') === 'page'; });
+  // Se a página está marcada em mais de uma aba (ex.: Pet Influencers no menu Recursos e
+  // na aba própria do computador), fica a que está visível nesta tela
+  var marcadas = abas.filter(function (a) { return a.getAttribute('aria-current') === 'page'; });
+  var vis = marcadas.filter(function (a) { return a.offsetWidth; });
+  var visivel = vis.filter(function (a) { return !a.classList.contains('aba-menu'); })[0] || vis[0] || marcadas[0];
+  marcadas.forEach(function (a) { if (a !== visivel) a.removeAttribute('aria-current'); });
+  var atual = abas.indexOf(visivel);
 
   Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
     a.addEventListener('click', function () {
