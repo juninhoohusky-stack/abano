@@ -1630,6 +1630,13 @@
       titulo: ["Clube dos", "Goldens"], frase: "Amor, parceria e muita alegria!",
       texto: "A comunidade para quem é apaixonado pelo Golden Retriever. Um espaço para compartilhar histórias, fotos, cuidados, trocar experiências, tirar dúvidas, fazer amizades e participar de encontros.",
       regiao: "Goldens na sua região", crescendo: "A turma está crescendo!"
+    },
+    "vira-latas": {
+      foto: "imagens/clube-vira-latas-foto.webp", fotoTam: [760, 712], alt: "Vira-lata caramelo sorrindo com a língua de fora", logo: "imagens/clube-vira-latas-logo.webp", logoTam: [360, 329],
+      fundo: "imagens/clube-vira-latas-fundo.webp",
+      titulo: ["Clube dos", "Vira-latas"], frase: "Orgulho de ser único!",
+      texto: "A comunidade para quem ama os nossos SRDs (vira-latas)! Um espaço para compartilhar histórias de superação, cuidados, dicas, fotos, adoção responsável e muito mais.",
+      regiao: "Vira-latas na sua região", crescendo: "A turma está crescendo!"
     }
   };
   const ICO_LINHA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
