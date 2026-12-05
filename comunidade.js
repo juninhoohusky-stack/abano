@@ -1637,6 +1637,13 @@
       titulo: ["Clube dos", "Vira-latas"], frase: "Orgulho de ser único!",
       texto: "A comunidade para quem ama os nossos SRDs (vira-latas)! Um espaço para compartilhar histórias de superação, cuidados, dicas, fotos, adoção responsável e muito mais.",
       regiao: "Vira-latas na sua região", crescendo: "A turma está crescendo!"
+    },
+    gatos: {
+      foto: "imagens/clube-gatos-foto.webp", fotoTam: [760, 692], alt: "Gato rajado feliz de boca aberta", logo: "imagens/clube-gatos-logo.webp", logoTam: [360, 310],
+      fundo: "imagens/clube-gatos-fundo.webp",
+      titulo: ["Clube dos", "Gatos"], frase: "Um espaço para amantes de gatos!",
+      texto: "A comunidade para quem é apaixonado por gatos! Aqui você pode compartilhar fotos, histórias, cuidados, dicas de comportamento, saúde, enriquecimento ambiental e muito mais.",
+      regiao: "Gatos na sua região", crescendo: "A turma está crescendo!"
     }
   };
   const ICO_LINHA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
