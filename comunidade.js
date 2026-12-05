@@ -1644,6 +1644,13 @@
       titulo: ["Clube dos", "Gatos"], frase: "Um espaço para amantes de gatos!",
       texto: "A comunidade para quem é apaixonado por gatos! Aqui você pode compartilhar fotos, histórias, cuidados, dicas de comportamento, saúde, enriquecimento ambiental e muito mais.",
       regiao: "Gatos na sua região", crescendo: "A turma está crescendo!"
+    },
+    spitz: {
+      foto: "imagens/clube-spitz-foto.webp", fotoTam: [760, 668], alt: "Spitz Alemão sorrindo com a língua de fora", logo: "imagens/clube-spitz-logo.webp", logoTam: [360, 338],
+      fundo: "imagens/clube-spitz-fundo.webp",
+      titulo: ["Clube dos", "Spitz"], frase: "Fofo, leal e cheio de personalidade!",
+      texto: "A comunidade para quem é apaixonado por Spitz! Um espaço para compartilhar fotos, dicas de cuidados, saúde, adestramento, rotina e muita fofura.",
+      regiao: "Spitz na sua região", crescendo: "A turma está crescendo!"
     }
   };
   const ICO_LINHA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
