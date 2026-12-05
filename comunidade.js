@@ -1616,9 +1616,11 @@
     g.innerHTML = lista.length ? lista.map(cartaoClube).join("") : vazio("Você ainda não participa de nenhum clube", "Escolha um clube da sua raça ou da sua cidade.", '<a class="btn" href="comunidade/?v=clubes">Explorar clubes</a>');
   }
 
-  // Textos próprios de cada clube na capa (opcional). A capa usa a foto do clube e o fundo de montanhas.
+  // Arte própria de cada clube na capa (opcional): foto recortada, logo e frase. Sem arte, a capa usa a foto do clube e o fundo de montanhas.
   const CLUBE_ARTE = {
     huskies: {
+      foto: "imagens/clube-huskies-foto.webp", alt: "Husky Siberiano de olhos azuis sorrindo", logo: "imagens/clube-huskies-logo.webp",
+      titulo: ["Clube dos", "Huskies"], frase: "A nossa matilha pelo Brasil!",
       texto: "Uma comunidade que conecta tutores de Huskies de todo o Brasil. Aqui você pode compartilhar histórias, fotos e experiências, trocar conhecimentos, tirar dúvidas, fazer amizades e participar de encontros.",
       regiao: "Huskies na sua região", crescendo: "A matilha está crescendo!"
     }
