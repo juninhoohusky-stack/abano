@@ -1599,7 +1599,7 @@
   function cartaoClube(c) {
     const dentro = est.clubes.has(c.id);
     return `<article class="clube" data-clube="${esc(c.id)}">
-      <a href="${linkClube(c.id)}" class="clube-link"><span class="clube-ico t-${esc(c.tipo)}" aria-hidden="true">${fotoClube(c) ? `<img src="${esc(c.foto_url)}" alt="">` : esc(c.nome.charAt(0))}</span><span><b>${esc(c.nome)}</b><small class="membros">${textoMembros(c.total_membros)}</small></span></a>
+      <a href="${linkClube(c.id)}" class="clube-link"><span class="clube-ico t-${esc(c.tipo)}${!fotoClube(c) && CLUBE_ARTE[c.id] && CLUBE_ARTE[c.id].logo ? " com-logo" : ""}" aria-hidden="true">${fotoClube(c) ? `<img src="${esc(c.foto_url)}" alt="">` : CLUBE_ARTE[c.id] && CLUBE_ARTE[c.id].logo ? `<img src="${esc(CLUBE_ARTE[c.id].logo)}" alt="" loading="lazy">` : esc(c.nome.charAt(0))}</span><span><b>${esc(c.nome)}</b><small class="membros">${textoMembros(c.total_membros)}</small></span></a>
       <p>${esc(c.descricao)}</p>
       <button type="button" class="btn${dentro ? " btn-sec" : ""}" data-acao="participar" data-id="${esc(c.id)}" aria-pressed="${dentro}">${dentro ? "Participando" : "Participar"}</button>
     </article>`;
@@ -1616,6 +1616,31 @@
     g.innerHTML = lista.length ? lista.map(cartaoClube).join("") : vazio("Você ainda não participa de nenhum clube", "Escolha um clube da sua raça ou da sua cidade.", '<a class="btn" href="comunidade/?v=clubes">Explorar clubes</a>');
   }
 
+  // Arte da capa de cada clube (foto da raça, logo, título e frase). Clubes sem arte usam a foto do clube.
+  const CLUBE_ARTE = {
+    huskies: {
+      foto: "imagens/clube-huskies-foto.webp", alt: "Husky Siberiano de olhos azuis sorrindo", logo: "imagens/clube-huskies-logo.webp",
+      titulo: ["Clube dos", "Huskies"], frase: "A nossa matilha pelo Brasil!",
+      texto: "Uma comunidade que conecta tutores de Huskies de todo o Brasil. Aqui você pode compartilhar histórias, fotos e experiências, trocar conhecimentos, tirar dúvidas, fazer amizades e participar de encontros.",
+      regiao: "Huskies na sua região", crescendo: "A matilha está crescendo!"
+    }
+  };
+  const ICO_LINHA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICO_CAMERA = ICO_LINHA('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2.2h5.6L16.3 7h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/>');
+  const ICO_DICA = ICO_LINHA('<path d="M9 17.5h6M10 20.5h4M12 3.5a5.5 5.5 0 0 0-3.2 10c.7.5 1.2 1.3 1.2 2.2v.3h4v-.3c0-.9.5-1.7 1.2-2.2A5.5 5.5 0 0 0 12 3.5z"/><path d="M12 1v.01M4 4l.01.01M20 4l-.01.01M1.5 10h.01M22.5 10h-.01"/>');
+  const ICO_DUVIDA = ICO_LINHA('<path d="M12 20.5a8.5 8.5 0 1 0-7.6-4.7L3.5 20.5l4.7-.9a8.5 8.5 0 0 0 3.8.9z"/><path d="M9.7 9.6a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2-2.3 3.5"/><path d="M12 16.6v.01"/>');
+  // Até 3 rostinhos dos membros (quem tem foto primeiro) e o "+N" do restante
+  async function avataresClube(c) {
+    const box = document.getElementById("cc-avs"); if (!box || !c.total_membros) return;
+    const r = await sb.from("clube_membros").select("perfil:perfis!clube_membros_usuario_fkey(id,usuario,nome,foto_url)").eq("clube", c.id).order("criado_em", { ascending: false }).limit(24);
+    if (r.error || !r.data) return;
+    const gente = r.data.map((m) => m.perfil).filter((u) => u && !est.bloqueados.has(u.id));
+    const com = gente.filter((u) => u.foto_url && String(u.foto_url).indexOf(PASTA_FOTOS) === 0);
+    const tres = com.concat(gente.filter((u) => com.indexOf(u) < 0)).slice(0, 3);
+    if (!tres.length) return;
+    const resto = Math.max(0, (c.total_membros || 0) - tres.length);
+    box.innerHTML = tres.map((u) => avatar(u)).join("") + (resto ? `<span class="cc-mais">+${resto > 999 ? "999" : resto}</span>` : "");
+  }
   const fotoClube = (c) => c.foto_url && String(c.foto_url).indexOf(PASTA_FOTOS) === 0 ? c.foto_url : null;
   async function telaClube(id) {
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
@@ -1624,17 +1649,30 @@
     const c = r.data;
     const aba = q.get("aba") === "perguntas" ? "perguntas" : "posts";
     definirMeta(c.nome + " | Clubes da Comunidade Abanô", c.descricao, linkClube(c.id));
-    const dentro = est.clubes.has(c.id), logado = !!est.sessao, foto = fotoClube(c);
+    const dentro = est.clubes.has(c.id), logado = !!est.sessao, foto = fotoClube(c), arte = CLUBE_ARTE[c.id] || {};
     est.fixados.set(c.id, c.post_fixado || null);
     centro.innerHTML = `
       ${voltar("comunidade/?v=clubes")}
-      <section class="clube-capa t-${esc(c.tipo)}${foto ? " com-foto" : ""}" data-clube="${esc(c.id)}">
-        <div class="clube-capa-topo">
-          <span class="clube-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(c.nome.charAt(0))}</span>
-          <div><h1>${esc(c.nome)}</h1><p>${esc(c.descricao)}</p></div>
+      <section class="clube-capa cc t-${esc(c.tipo)}${arte.foto ? " cc-com-arte" : ""}" data-clube="${esc(c.id)}">
+        <div class="cc-heroi">
+          <div class="cc-foto">${arte.foto ? `<img src="${esc(arte.foto)}" alt="${esc(arte.alt || "")}" width="760" height="702" decoding="async" fetchpriority="high">` : `<span class="clube-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(c.nome.charAt(0))}</span>`}</div>
+          <div class="cc-titulo">
+            <span class="cc-abano" aria-hidden="true"></span>
+            <div class="cc-marca">${arte.logo ? `<img class="cc-logo" src="${esc(arte.logo)}" alt="" width="360" height="351" decoding="async">` : ""}
+              <h1>${arte.titulo ? `<span>${esc(arte.titulo[0])}</span> <b>${esc(arte.titulo[1])}</b>` : `<b>${esc(c.nome)}</b>`}</h1>
+              <svg class="cc-brilho" viewBox="0 0 48 40" aria-hidden="true"><path d="M8 30 18 6M22 33 40 15M26 38h18" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+            </div>
+            ${arte.frase ? `<p class="cc-frase"><span>${esc(arte.frase)}</span>${PATA}</p>` : ""}
+          </div>
         </div>
-        <div class="clube-capa-rodape"><button type="button" class="membros-ver" data-acao="membros" data-id="${esc(c.id)}"><span class="membros">${textoMembros(c.total_membros)}</span><span class="membros-link">Ver membros</span></button>
-        <span class="clube-botoes"><button type="button" class="btn btn-sec btn-convidar" data-acao="convidar" data-id="${esc(c.id)}">${ICONE.convidar}<span>Convidar</span></button><button type="button" class="btn${dentro ? " btn-sec" : ""}" data-acao="participar" data-id="${esc(c.id)}" aria-pressed="${dentro}">${dentro ? "Participando" : "Participar"}</button></span></div>
+        <p class="cc-desc">${esc(arte.texto || c.descricao)}</p>
+        <ul class="cc-recursos">${[[ICO_CAMERA, "Fotos e histórias"], [ICO_DICA, "Dicas e cuidados"], [ICO_GRUPO, "Encontros e eventos"], [ICO_DUVIDA, "Dúvidas e trocas"], [ICO_LOCAL, arte.regiao || "Tutores na sua região"], [ICONE.curtir, "E muito mais!"]].map(([ico, t]) => `<li>${ico}<span>${esc(t)}</span></li>`).join("")}</ul>
+        <div class="cc-membros">
+          <span class="cc-avs" id="cc-avs" aria-hidden="true"></span>
+          <span class="cc-num"><b class="membros">${textoMembros(c.total_membros)}</b>${c.total_membros ? `<small>${esc(arte.crescendo || "O clube está crescendo!")}${PATA}</small>` : ""}</span>
+          <button type="button" class="cc-ver" data-acao="membros" data-id="${esc(c.id)}">Ver membros<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="cc-botoes"><button type="button" class="btn btn-convidar" data-acao="convidar" data-id="${esc(c.id)}">${ICONE.convidar}<span>Convidar para o clube</span></button><button type="button" class="btn${dentro ? " btn-sec" : ""} cc-participar" data-acao="participar" data-id="${esc(c.id)}" aria-pressed="${dentro}">${dentro ? "Participando" : "Participar"}</button></div>
         ${est.admin ? `<div class="clube-admin"><label class="clube-admin-btn">Trocar foto do clube<input type="file" id="foto-clube" accept="image/jpeg,image/png,image/webp,image/heic"></label>${foto ? '<button type="button" class="clube-admin-btn" id="tirar-foto-clube">Tirar foto</button>' : ""}<span>Só a administração vê estes botões.</span></div>` : ""}
       </section>
       <div id="clube-fixado"></div>
@@ -1655,6 +1693,10 @@
         previasComentarios([fx.data]);
       }
     }
+    const logoTopo = document.querySelector(".topo-logo");
+    const abanoCapa = centro.querySelector(".cc-abano");
+    if (abanoCapa && logoTopo) abanoCapa.innerHTML = logoTopo.innerHTML;
+    avataresClube(c);
     ligarAdminClube(c);
     destaqueNoClube(c);
     if (!logado) {
