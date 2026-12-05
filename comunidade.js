@@ -1654,6 +1654,7 @@
     centro.innerHTML = `
       ${voltar("comunidade/?v=clubes")}
       <section class="clube-capa cc t-${esc(c.tipo)}${arte.foto ? " cc-com-arte" : ""}" data-clube="${esc(c.id)}">
+        <div class="cc-fundo" aria-hidden="true"></div>
         <div class="cc-heroi">
           <div class="cc-foto">${arte.foto ? `<img src="${esc(arte.foto)}" alt="${esc(arte.alt || "")}" width="760" height="702" decoding="async" fetchpriority="high">` : `<span class="clube-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(c.nome.charAt(0))}</span>`}</div>
           <div class="cc-titulo">
@@ -1675,15 +1676,14 @@
         <div class="cc-botoes"><button type="button" class="btn btn-convidar" data-acao="convidar" data-id="${esc(c.id)}">${ICONE.convidar}<span>Convidar para o clube</span></button><button type="button" class="btn${dentro ? " btn-sec" : ""} cc-participar" data-acao="participar" data-id="${esc(c.id)}" aria-pressed="${dentro}">${dentro ? "Participando" : "Participar"}</button></div>
         ${est.admin ? `<div class="clube-admin"><label class="clube-admin-btn">Trocar foto do clube<input type="file" id="foto-clube" accept="image/jpeg,image/png,image/webp,image/heic"></label>${foto ? '<button type="button" class="clube-admin-btn" id="tirar-foto-clube">Tirar foto</button>' : ""}<span>Só a administração vê estes botões.</span></div>` : ""}
       </section>
-      <div id="clube-fixado"></div>
-      <div id="clube-destaque"></div>
       ${!logado ? "" : dentro || est.admin ? caixaPublicar({ clube: c.id }) : `<p class="convite-clube">Participe do clube para publicar e perguntar aqui.</p>`}
       ${logado ? `<nav class="abas-feed" aria-label="Seções do clube">
         <a href="${linkClube(c.id)}"${aba === "posts" ? ' aria-current="page"' : ""}>Publicações</a>
         <a href="${linkClube(c.id)}&aba=perguntas"${aba === "perguntas" ? ' aria-current="page"' : ""}>Perguntas e respostas</a>
       </nav>` : ""}
+      <div id="clube-fixado"></div>
       <div id="feed"></div>`;
-    // Publicação fixada pela administração (regras do clube): aparece para todos, logo abaixo da capa
+    // Publicação fixada pela administração (regras do clube): aparece para todos, no topo das publicações
     if (c.post_fixado) {
       const fx = await sb.from("posts").select(SEL).eq("id", c.post_fixado).maybeSingle();
       if (fx.data && !fx.data.removido) {
@@ -1698,7 +1698,6 @@
     if (abanoCapa && logoTopo) abanoCapa.innerHTML = logoTopo.innerHTML;
     avataresClube(c);
     ligarAdminClube(c);
-    destaqueNoClube(c);
     if (!logado) {
       // Visitante: vê a apresentação do clube; as publicações ficam para quem entra
       document.getElementById("feed").innerHTML = `<div class="clube-trancado">
@@ -2247,18 +2246,6 @@
       : `<li class="avisos-vazio">${vazio("O mural está esperando você", "Ainda ninguém somou pontos suficientes este mês. Publique, comente e responda para aparecer aqui primeiro!", '<a class="btn" href="comunidade/">Ir para o feed</a>')}</li>`;
   }
   // Caixa no clube: chama para virar destaque e mostra os 3 que mais participam ali
-  async function destaqueNoClube(c) {
-    const caixa = document.getElementById("clube-destaque");
-    if (!caixa) return;
-    const r = await destaquesSemOficial(c.id, 3);
-    const top = (!r.error && r.data) ? r.data : [];
-    caixa.innerHTML = `<div class="caixa-destaque compacta">
-      <h2>${ICONE.estrela}Torne-se um membro destaque</h2>
-      <p>Quem mais participa em ${esc(c.nome)} e na Comunidade ganha espaço no <a href="comunidade/?v=destaques">mural de destaques</a>, com o @ do Instagram embaixo da foto.</p>
-      ${top.length ? `<ul class="top-clube">${top.map((m, i) => `<li><a href="${linkPerfil(m.usuario)}">${avatar(m)}<span><b>${i + 1}º ${esc(m.nome.split(" ")[0])}</b>${m.instagram ? `<small>@${esc(m.instagram)}</small>` : ""}</span></a></li>`).join("")}</ul>` : ""}
-      <details><summary>Como virar destaque</summary>${COMO_DESTAQUE}</details></div>`;
-  }
-
   function telaSalvos() {
     definirMeta("Salvos | Comunidade Abanô", null, "comunidade/?v=salvos");
     if (!exigir({ tipo: "salvos" })) { centro.innerHTML = vazio("Suas publicações salvas", "Entre na sua conta para ver o que você salvou."); return; }
