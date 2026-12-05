@@ -39,9 +39,11 @@ const bloqueada = (loja, id, nome) => (bloqueadas[loja] || []).some((b) => Strin
   String(b).trim().toLowerCase() === String(nome || "").trim().toLowerCase());
 
 const catalogo = JSON.parse(await readFile(new URL("../dados/loja-catalogo.json", import.meta.url), "utf8")).itens;
-// Cada rodada começa num ponto diferente do catálogo: se o tempo acabar, a próxima continua de onde esta parou
-const giro = Math.floor(Date.now() / (6 * 3600e3)) * 97 % catalogo.length;
-const itens = LIMITE ? catalogo.slice(0, LIMITE) : [...catalogo.slice(giro), ...catalogo.slice(0, giro)];
+// As rações por marca vêm sempre primeiro: todas as marcas precisam estar no site em toda rodada.
+// O resto do catálogo começa num ponto diferente a cada rodada: se o tempo acabar, a próxima continua de onde esta parou.
+const marcas = catalogo.filter((i) => i.porMarca), resto = catalogo.filter((i) => !i.porMarca);
+const giro = resto.length ? Math.floor(Date.now() / (6 * 3600e3)) * 97 % resto.length : 0;
+const itens = LIMITE ? catalogo.slice(0, LIMITE) : [...marcas, ...resto.slice(giro), ...resto.slice(0, giro)];
 const INICIO = Date.now();
 const MINUTOS = Number(process.env.MINUTOS || 75);         // tempo máximo de busca por rodada (o GitHub corta em 90)
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -326,9 +328,12 @@ async function gravar(linhas) {
     if (!r.ok) throw new Error(`Supabase não gravou (${r.status}): ${await r.text()}`);
   }
 }
-async function tirarAntigas(loja) {
+// manter: itens do catálogo cujos anúncios antigos ficam no site mesmo sem atualização
+// (marca de ração que não achou nada nesta rodada continua aparecendo com os anúncios da rodada anterior)
+async function tirarAntigas(loja, manter = []) {
   const limite = new Date(Date.now() - DIAS_PARA_SAIR * 864e5).toISOString();
-  const r = await fetch(`${SB}/rest/v1/ofertas?origem=eq.robo&loja=eq.${loja}&ativo=eq.true&atualizado_em=lt.${limite}`, {
+  const fora = manter.length ? `&produto=not.in.(${manter.map((id) => `"${encodeURIComponent(id)}"`).join(",")})` : "";
+  const r = await fetch(`${SB}/rest/v1/ofertas?origem=eq.robo&loja=eq.${loja}&ativo=eq.true&atualizado_em=lt.${limite}${fora}`, {
     method: "PATCH", headers: { ...cab, Prefer: "return=representation" }, body: JSON.stringify({ ativo: false }),
   });
   if (!r.ok) throw new Error(`Supabase não tirou as antigas (${r.status}): ${await r.text()}`);
@@ -353,7 +358,7 @@ for (const loja of LOJAS) {
   if (!loja.pronta) { aviso(`${loja.rotulo}: faltam os segredos de afiliado. Loja pulada.`); continue; }
   console.log(`\n=== ${loja.rotulo}: ${itens.length} produtos do catálogo ===`);
   try { if (loja.preparar) await loja.preparar(); } catch (e) { aviso(`${loja.rotulo}: ${e.message}`); falhou = true; continue; }
-  const usados = new Set(), linhas = [], faltaram = [];
+  const usados = new Set(), linhas = [], faltaram = [], marcasAchadas = new Set();
   let erros = 0, seguidos = 0, gravadas = 0, vistos = 0;
   // Grava aos poucos: se a rodada for interrompida, o que já foi achado não se perde
   const gravarPendentes = async () => {
@@ -374,6 +379,7 @@ for (const loja of LOJAS) {
         console.log(`ok   ${item.nome} → ${o.titulo.slice(0, 60)} | R$ ${o.preco} | ${o.vendas} vendas | nota ${o.avaliacao || "-"} | loja ${loja_nome || loja_id}${comissao ? ` | comissão ${(comissao * 100).toFixed(1)}%` : ""}`);
       }
       if (!achados.length) faltaram.push(item.nome);
+      else if (item.porMarca) marcasAchadas.add(item.id);
       if (linhas.length - gravadas >= 15) await gravarPendentes();
     } catch (e) {
       erros++;
@@ -390,7 +396,10 @@ for (const loja of LOJAS) {
   try {
     await gravarPendentes();
     // Só limpa as antigas se a rodada foi boa (assim um dia com a loja fora do ar não esvazia a vitrine)
-    const saiu = linhas.length >= 40 ? await tirarAntigas(loja.nome) : 0;
+    // Marca de ração sem anúncio novo (busca falhou ou o tempo acabou) não perde os anúncios que já tem
+    const manter = marcas.filter((i) => !marcasAchadas.has(i.id)).map((i) => i.id);
+    if (manter.length) console.log(`${loja.rotulo}: ${manter.length} item(ns) de marca sem anúncio novo mantêm os anúncios anteriores.`);
+    const saiu = linhas.length >= 40 ? await tirarAntigas(loja.nome, manter) : 0;
     console.log(`${loja.rotulo}: publicado no site. ${saiu} anúncio(s) antigo(s) saíram da vitrine.`);
   } catch (e) { aviso(`${loja.rotulo}: ${e.message}`); falhou = true; }
   if (erros > linhas.length) falhou = true;

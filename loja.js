@@ -763,7 +763,7 @@
     if (!C || !C.sb) { centro.innerHTML = '<p class="carregando">Não deu para carregar os achadinhos. Recarregue a página.</p>'; return; }
     carregando();
     contarVisita();
-    var cat = fetch("dados/loja-catalogo.json?v=20261123").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    var cat = fetch("dados/loja-catalogo.json?v=20261205").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
     var ofertas = C.sb.from("ofertas")
       .select("id,titulo,loja,link,imagem_url,preco,preco_antigo,pet,categoria,produto,destaque,valido_ate,criado_em,atualizado_em,avaliacao,vendas")
       .eq("ativo", true).limit(2000).then(function (r) {

@@ -4668,6 +4668,554 @@
    ]
   },
   {
+   "id": "cao-racao-golden",
+   "nome": "Ração Golden para cães (todos os pesos e tipos)",
+   "busca": "ração Golden cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Golden"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Golden cachorro filhote",
+    "ração Golden cachorro adulto porte pequeno",
+    "ração Golden cachorro adulto porte médio",
+    "ração Golden cachorro adulto porte grande",
+    "ração Golden cachorro sênior",
+    "ração Golden cachorro castrado",
+    "ração Golden cachorro light"
+   ],
+   "exige": "^(?!.*\\bretriever\\b)"
+  },
+  {
+   "id": "cao-umida-golden",
+   "nome": "Ração úmida Golden para cães (sachê, patê e lata)",
+   "busca": "sachê Golden cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Golden"
+   ],
+   "exige": "^(?!.*\\bretriever\\b)(?=.*\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b)",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Golden cachorro filhote",
+    "sachê Golden cachorro adulto"
+   ]
+  },
+  {
+   "id": "gato-racao-golden",
+   "nome": "Ração Golden para gatos (todos os pesos e tipos)",
+   "busca": "ração Golden gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Golden"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Golden gato filhote",
+    "ração Golden gato adulto",
+    "ração Golden gato castrado",
+    "ração Golden gato sênior",
+    "ração Golden gato sensível"
+   ],
+   "exige": "^(?!.*\\bretriever\\b)"
+  },
+  {
+   "id": "gato-umida-golden",
+   "nome": "Ração úmida Golden para gatos (sachê, patê e lata)",
+   "busca": "sachê Golden gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Golden"
+   ],
+   "exige": "^(?!.*\\bretriever\\b)(?=.*\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b)",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Golden gato filhote",
+    "sachê Golden gato adulto"
+   ]
+  },
+  {
+   "id": "cao-racao-pedigree",
+   "nome": "Ração Pedigree para cães (todos os pesos e tipos)",
+   "busca": "ração Pedigree cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Pedigree"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Pedigree cachorro filhote",
+    "ração Pedigree cachorro adulto porte pequeno",
+    "ração Pedigree cachorro adulto porte médio",
+    "ração Pedigree cachorro adulto porte grande",
+    "ração Pedigree cachorro sênior",
+    "ração Pedigree cachorro castrado",
+    "ração Pedigree cachorro light"
+   ]
+  },
+  {
+   "id": "cao-umida-pedigree",
+   "nome": "Ração úmida Pedigree para cães (sachê, patê e lata)",
+   "busca": "sachê Pedigree cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Pedigree"
+   ],
+   "exige": "\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Pedigree cachorro filhote",
+    "sachê Pedigree cachorro adulto"
+   ]
+  },
+  {
+   "id": "gato-racao-whiskas",
+   "nome": "Ração Whiskas para gatos (todos os pesos e tipos)",
+   "busca": "ração Whiskas gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Whiskas"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Whiskas gato filhote",
+    "ração Whiskas gato adulto",
+    "ração Whiskas gato castrado",
+    "ração Whiskas gato sênior",
+    "ração Whiskas gato sensível"
+   ]
+  },
+  {
+   "id": "gato-umida-whiskas",
+   "nome": "Ração úmida Whiskas para gatos (sachê, patê e lata)",
+   "busca": "sachê Whiskas gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Whiskas"
+   ],
+   "exige": "\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Whiskas gato filhote",
+    "sachê Whiskas gato adulto"
+   ]
+  },
+  {
+   "id": "cao-racao-dog-chow",
+   "nome": "Ração Dog Chow para cães (todos os pesos e tipos)",
+   "busca": "ração Dog Chow cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Dog Chow",
+    "Dogchow"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Dog Chow cachorro filhote",
+    "ração Dog Chow cachorro adulto porte pequeno",
+    "ração Dog Chow cachorro adulto porte médio",
+    "ração Dog Chow cachorro adulto porte grande",
+    "ração Dog Chow cachorro sênior",
+    "ração Dog Chow cachorro castrado",
+    "ração Dog Chow cachorro light"
+   ]
+  },
+  {
+   "id": "cao-umida-dog-chow",
+   "nome": "Ração úmida Dog Chow para cães (sachê, patê e lata)",
+   "busca": "sachê Dog Chow cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Dog Chow",
+    "Dogchow"
+   ],
+   "exige": "\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Dog Chow cachorro filhote",
+    "sachê Dog Chow cachorro adulto"
+   ]
+  },
+  {
+   "id": "gato-racao-cat-chow",
+   "nome": "Ração Cat Chow para gatos (todos os pesos e tipos)",
+   "busca": "ração Cat Chow gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Cat Chow",
+    "Catchow"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Cat Chow gato filhote",
+    "ração Cat Chow gato adulto",
+    "ração Cat Chow gato castrado",
+    "ração Cat Chow gato sênior",
+    "ração Cat Chow gato sensível"
+   ]
+  },
+  {
+   "id": "gato-umida-cat-chow",
+   "nome": "Ração úmida Cat Chow para gatos (sachê, patê e lata)",
+   "busca": "sachê Cat Chow gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Cat Chow",
+    "Catchow"
+   ],
+   "exige": "\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Cat Chow gato filhote",
+    "sachê Cat Chow gato adulto"
+   ]
+  },
+  {
+   "id": "gato-racao-friskies",
+   "nome": "Ração Friskies para gatos (todos os pesos e tipos)",
+   "busca": "ração Friskies gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Friskies"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Friskies gato filhote",
+    "ração Friskies gato adulto",
+    "ração Friskies gato castrado",
+    "ração Friskies gato sênior",
+    "ração Friskies gato sensível"
+   ]
+  },
+  {
+   "id": "gato-umida-friskies",
+   "nome": "Ração úmida Friskies para gatos (sachê, patê e lata)",
+   "busca": "sachê Friskies gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Friskies"
+   ],
+   "exige": "\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Friskies gato filhote",
+    "sachê Friskies gato adulto"
+   ]
+  },
+  {
+   "id": "gato-umida-felix",
+   "nome": "Ração úmida Felix para gatos (sachê, patê e lata)",
+   "busca": "sachê Felix gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Felix"
+   ],
+   "exige": "\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Felix gato filhote",
+    "sachê Felix gato adulto"
+   ]
+  },
+  {
+   "id": "cao-racao-optimum",
+   "nome": "Ração Optimum para cães (todos os pesos e tipos)",
+   "busca": "ração Optimum cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Optimum"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Optimum cachorro filhote",
+    "ração Optimum cachorro adulto porte pequeno",
+    "ração Optimum cachorro adulto porte médio",
+    "ração Optimum cachorro adulto porte grande",
+    "ração Optimum cachorro sênior",
+    "ração Optimum cachorro castrado",
+    "ração Optimum cachorro light"
+   ]
+  },
+  {
+   "id": "gato-racao-optimum",
+   "nome": "Ração Optimum para gatos (todos os pesos e tipos)",
+   "busca": "ração Optimum gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Optimum"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Optimum gato filhote",
+    "ração Optimum gato adulto",
+    "ração Optimum gato castrado",
+    "ração Optimum gato sênior",
+    "ração Optimum gato sensível"
+   ]
+  },
+  {
+   "id": "cao-racao-vitta-natural",
+   "nome": "Ração Vitta Natural para cães (todos os pesos e tipos)",
+   "busca": "ração Vitta Natural cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Vitta Natural"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Vitta Natural cachorro filhote",
+    "ração Vitta Natural cachorro adulto porte pequeno",
+    "ração Vitta Natural cachorro adulto porte médio",
+    "ração Vitta Natural cachorro adulto porte grande",
+    "ração Vitta Natural cachorro sênior",
+    "ração Vitta Natural cachorro castrado",
+    "ração Vitta Natural cachorro light"
+   ]
+  },
+  {
+   "id": "gato-racao-vitta-natural",
+   "nome": "Ração Vitta Natural para gatos (todos os pesos e tipos)",
+   "busca": "ração Vitta Natural gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Vitta Natural"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Vitta Natural gato filhote",
+    "ração Vitta Natural gato adulto",
+    "ração Vitta Natural gato castrado",
+    "ração Vitta Natural gato sênior",
+    "ração Vitta Natural gato sensível"
+   ]
+  },
+  {
+   "id": "cao-racao-three-dogs",
+   "nome": "Ração Three Dogs para cães (todos os pesos e tipos)",
+   "busca": "ração Three Dogs cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Three Dogs"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Three Dogs cachorro filhote",
+    "ração Three Dogs cachorro adulto porte pequeno",
+    "ração Three Dogs cachorro adulto porte médio",
+    "ração Three Dogs cachorro adulto porte grande",
+    "ração Three Dogs cachorro sênior",
+    "ração Three Dogs cachorro castrado",
+    "ração Three Dogs cachorro light"
+   ]
+  },
+  {
+   "id": "gato-racao-three-cats",
+   "nome": "Ração Three Cats para gatos (todos os pesos e tipos)",
+   "busca": "ração Three Cats gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Three Cats"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Three Cats gato filhote",
+    "ração Three Cats gato adulto",
+    "ração Three Cats gato castrado",
+    "ração Three Cats gato sênior",
+    "ração Three Cats gato sensível"
+   ]
+  },
+  {
    "id": "limpeza-limpador-enzimatico-tira-xixi-e-cheiro",
    "nome": "Limpador enzimático (tira xixi e cheiro)",
    "busca": "limpador enzimático xixi pet",
