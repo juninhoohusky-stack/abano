@@ -1616,13 +1616,20 @@
     g.innerHTML = lista.length ? lista.map(cartaoClube).join("") : vazio("Você ainda não participa de nenhum clube", "Escolha um clube da sua raça ou da sua cidade.", '<a class="btn" href="comunidade/?v=clubes">Explorar clubes</a>');
   }
 
-  // Arte própria de cada clube na capa (opcional): foto recortada, logo e frase. Sem arte, a capa usa a foto do clube e o fundo de montanhas.
+  // Arte própria de cada clube na capa (opcional): foto recortada, logo, frase e fundo. Sem arte, a capa usa a foto do clube e o fundo de montanhas.
   const CLUBE_ARTE = {
     huskies: {
       foto: "imagens/clube-huskies-foto.webp", alt: "Husky Siberiano de olhos azuis sorrindo", logo: "imagens/clube-huskies-logo.webp",
       titulo: ["Clube dos", "Huskies"], frase: "A nossa matilha pelo Brasil!",
       texto: "Uma comunidade que conecta tutores de Huskies de todo o Brasil. Aqui você pode compartilhar histórias, fotos e experiências, trocar conhecimentos, tirar dúvidas, fazer amizades e participar de encontros.",
       regiao: "Huskies na sua região", crescendo: "A matilha está crescendo!"
+    },
+    golden: {
+      foto: "imagens/clube-golden-foto.webp", fotoTam: [760, 773], alt: "Golden Retriever sorrindo com a língua de fora", logo: "imagens/clube-golden-logo.webp", logoTam: [334, 360],
+      fundo: "imagens/clube-golden-fundo.webp",
+      titulo: ["Clube dos", "Goldens"], frase: "Amor, parceria e muita alegria!",
+      texto: "A comunidade para quem é apaixonado pelo Golden Retriever. Um espaço para compartilhar histórias, fotos, cuidados, trocar experiências, tirar dúvidas, fazer amizades e participar de encontros.",
+      regiao: "Goldens na sua região", crescendo: "A turma está crescendo!"
     }
   };
   const ICO_LINHA = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -1653,13 +1660,13 @@
     est.fixados.set(c.id, c.post_fixado || null);
     centro.innerHTML = `
       ${voltar("comunidade/?v=clubes")}
-      <section class="clube-capa cc t-${esc(c.tipo)}${arte.foto ? " cc-com-arte" : ""}" data-clube="${esc(c.id)}">
+      <section class="clube-capa cc t-${esc(c.tipo)}${arte.foto ? " cc-com-arte" : ""}" data-clube="${esc(c.id)}"${arte.fundo ? ` style="--cc-fundo-img:url('${esc(arte.fundo)}')"` : ""}>
         <div class="cc-fundo" aria-hidden="true"></div>
         <div class="cc-heroi">
-          <div class="cc-foto">${arte.foto ? `<img src="${esc(arte.foto)}" alt="${esc(arte.alt || "")}" width="760" height="702" decoding="async" fetchpriority="high">` : `<span class="clube-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(c.nome.charAt(0))}</span>`}</div>
+          <div class="cc-foto">${arte.foto ? `<img src="${esc(arte.foto)}" alt="${esc(arte.alt || "")}" width="${(arte.fotoTam || [760, 702])[0]}" height="${(arte.fotoTam || [760, 702])[1]}" decoding="async" fetchpriority="high">` : `<span class="clube-foto">${foto ? `<img src="${esc(foto)}" alt="">` : esc(c.nome.charAt(0))}</span>`}</div>
           <div class="cc-titulo">
             <span class="cc-abano" aria-hidden="true"></span>
-            <div class="cc-marca">${arte.logo ? `<img class="cc-logo" src="${esc(arte.logo)}" alt="" width="360" height="351" decoding="async">` : ""}
+            <div class="cc-marca">${arte.logo ? `<img class="cc-logo" src="${esc(arte.logo)}" alt="" width="${(arte.logoTam || [360, 351])[0]}" height="${(arte.logoTam || [360, 351])[1]}" decoding="async">` : ""}
               <h1>${arte.titulo ? `<span>${esc(arte.titulo[0])}</span> <b>${esc(arte.titulo[1])}</b>` : `<b>${esc(c.nome)}</b>`}</h1>
               <svg class="cc-brilho" viewBox="0 0 48 40" aria-hidden="true"><path d="M8 30 18 6M22 33 40 15M26 38h18" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
             </div>
