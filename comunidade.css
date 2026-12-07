@@ -1229,3 +1229,17 @@ html:not(.tem-sessao) .so-logado{display:none !important}
 @media (prefers-reduced-motion:reduce){.cc-frase{transform:none}}
 .clube-ico.com-logo{background:#fff}
 .clube-ico.com-logo img{object-fit:contain;padding:3px}
+
+/* Negrito e itálico aparecendo enquanto a pessoa escreve: o campo fica com o texto invisível
+   e uma cópia formatada por cima mostra as palavras (os * e _ ficam escondidos) */
+textarea.com-espelho{color:transparent!important;caret-color:var(--tinta);-webkit-text-fill-color:transparent}
+textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transparent;background:color-mix(in srgb,var(--marca) 28%,transparent)}
+.espelho-fmt{position:absolute;margin:0;pointer-events:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;border-style:solid;border-color:transparent;background:transparent;color:var(--tinta);z-index:1;text-align:left}
+.espelho-fmt[hidden]{display:none}
+.espelho-fmt b{font-weight:inherit;-webkit-text-stroke:.5px currentColor}
+.espelho-fmt i{font-style:italic}
+.espelho-fmt .fm{color:transparent}
+/* Links dentro de publicações, comentários e mensagens */
+.c-link{color:var(--marca);font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;word-break:break-word}
+.c-link:hover{text-decoration-thickness:2px}
+.msg.minha .c-link{color:#fff}

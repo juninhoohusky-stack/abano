@@ -225,11 +225,66 @@
     return `<div class="enquete"><ul>${itens}</ul><p class="enq-total">${plural(total, "voto", "votos")}${mostrar ? "" : " · vote para ver o resultado"}</p></div>`;
   }
   // *negrito* e _itálico_, no estilo do WhatsApp. Recebe texto já escapado.
+  const RE_NEGRITO = /(^|[\s(>"“'\u0001])\*(?=\S)([^*\n]*?\S)\*(?=[\s.,!?;:)"”'<\u0001]|$)/g;
+  const RE_ITALICO = /(^|[\s(>"“'\u0001])_(?=\S)([^_\n]*?\S)_(?=[\s.,!?;:)"”'<\u0001]|$)/g;
+  // Links (https://… ou www.…) viram links clicáveis; os de fora do Abanô abrem em outra aba
+  const RE_LINK = /(^|[\s(>"“'*_])((?:https?:\/\/|www\.)[^\s<]+)/gi;
   function formatar(h) {
-    return String(h)
-      .replace(/(^|[\s(>"“'])\*(?=\S)([^*\n]*?\S)\*(?=[\s.,!?;:)"”'<]|$)/g, "$1<strong>$2</strong>")
-      .replace(/(^|[\s(>"“'])_(?=\S)([^_\n]*?\S)_(?=[\s.,!?;:)"”'<]|$)/g, "$1<em>$2</em>");
+    const links = [];
+    h = String(h).replace(RE_LINK, (m, antes, url) => {
+      let resto = "";
+      // Pontuação e marcas de formatação coladas no fim não fazem parte do link
+      const fim = /(?:[.,!?;:*_”'"]|&quot;|&#39;|\)(?![^(]*\())+$/.exec(url);
+      if (fim && fim[0].length < url.length) { resto = fim[0]; url = url.slice(0, -resto.length); }
+      const href = /^www\./i.test(url) ? "https://" + url : url;
+      const interno = /^https?:\/\/(www\.)?abano\.com\.br(\/|$)/i.test(href);
+      links.push(`<a class="c-link" href="${href}"${interno ? "" : ' target="_blank" rel="noopener nofollow ugc"'}>${url}</a>`);
+      return antes + "\u0001" + (links.length - 1) + "\u0001" + resto;
+    });
+    return h
+      .replace(RE_NEGRITO, "$1<strong>$2</strong>")
+      .replace(RE_ITALICO, "$1<em>$2</em>")
+      .replace(/\u0001(\d+)\u0001/g, (m, i) => links[i]);
   }
+  // Enquanto a pessoa escreve, o negrito e o itálico já aparecem no campo (sem mostrar os * e _).
+  // O campo continua sendo o mesmo; por cima dele vai uma cópia desenhada só para mostrar o texto formatado.
+  const espelhos = new Map();
+  const ESTILOS_ESPELHO = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "wordSpacing", "textIndent", "textTransform", "tabSize",
+    "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing", "borderRadius"];
+  function espelhar(ta) {
+    let m = espelhos.get(ta);
+    const temMarca = /[*_]/.test(ta.value) && ta.isConnected;
+    if (!temMarca) { if (m) { m.hidden = true; ta.classList.remove("com-espelho"); } return; }
+    if (!m) {
+      m = document.createElement("div");
+      m.className = "espelho-fmt"; m.setAttribute("aria-hidden", "true");
+      ta.after(m); espelhos.set(ta, m);
+    }
+    const cs = getComputedStyle(ta);
+    ESTILOS_ESPELHO.forEach((k) => { m.style[k] = cs[k]; });
+    const barra = ta.offsetWidth - ta.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    if (barra > 0) m.style.paddingRight = parseFloat(cs.paddingRight) + barra + "px";
+    m.hidden = false; ta.classList.add("com-espelho");
+    m.style.top = "0px"; m.style.left = "0px";
+    m.style.width = ta.offsetWidth + "px"; m.style.height = ta.offsetHeight + "px";
+    const a = ta.getBoundingClientRect(), b = m.getBoundingClientRect();
+    m.style.top = a.top - b.top + "px"; m.style.left = a.left - b.left + "px";
+    m.innerHTML = esc(ta.value)
+      .replace(RE_NEGRITO, '$1<span class="fm">*</span><b>$2</b><span class="fm">*</span>')
+      .replace(RE_ITALICO, '$1<span class="fm">_</span><i>$2</i><span class="fm">_</span>')
+      // Par vazio (botão N ou I clicado sem texto selecionado): fica escondido até a pessoa digitar
+      .replace(/(^|[\s(>"“'])(\*\*|__)(?=[\s.,!?;:)"”'<]|$)/g, '$1<span class="fm">$2</span>') + "​";
+    m.scrollTop = ta.scrollTop;
+    m.dataset.v = ta.value;
+  }
+  ["input", "focusin", "select"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target instanceof HTMLTextAreaElement) espelhar(e.target); }));
+  document.addEventListener("scroll", (e) => { const m = espelhos.get(e.target); if (m) m.scrollTop = e.target.scrollTop; }, true);
+  window.addEventListener("resize", () => espelhos.forEach((m, ta) => espelhar(ta)));
+  // Campos limpos ou trocados pelo próprio site (depois de publicar, por exemplo) também atualizam a cópia
+  setInterval(() => espelhos.forEach((m, ta) => {
+    if (!ta.isConnected) { m.remove(); espelhos.delete(ta); return; }
+    if (m.hidden ? /[*_]/.test(ta.value) : m.dataset.v !== ta.value || m.offsetHeight !== ta.offsetHeight) { espelhar(ta); m.dataset.v = ta.value; }
+  }), 300);
   const fmt = (t) => formatar(esc(t));
   // Botões de negrito e itálico: marcam o trecho selecionado no campo de texto
   document.addEventListener("mousedown", (e) => { if (e.target.closest("[data-fmt]")) e.preventDefault(); });
