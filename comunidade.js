@@ -519,7 +519,7 @@
   }
   function atualizarCartao(id) {
     const p = est.posts.get(id);
-    document.querySelectorAll(`[data-post="${id}"]`).forEach((el) => {
+    document.querySelectorAll(`article[data-post="${id}"]`).forEach((el) => {
       const completo = el.closest(".ver-post") != null;
       const novo = document.createElement("div");
       novo.innerHTML = cartao(p, completo);
