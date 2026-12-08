@@ -98,8 +98,17 @@
   // ---------- Estado ----------
   const est = { sessao: null, eu: null, criador: null, pendentes: 0, lista: null, favs: new Set(), empresa: null, filtros: { uf: "", cidade: "", especies: [], cats: [], redes: [], tipos: [], busca: "" } };
   const SEL = "*, dono:perfis!influenciadores_perfil_fkey(id,usuario,nome,foto_url), pet_info:pets!influenciadores_pet_fkey(id,nome,foto_url,especie), redes:influenciador_redes(rede,nome_rede,usuario,link,seguidores,ordem)";
-  const publico = (i) => i.vitrine && !i.pausado && !i.retirado && i.dono && i.dono.usuario !== OFICIAL;
   const fotoCard = (i) => fotoOk(i.foto_destaque) || fotoOk(i.pet_info && i.pet_info.foto_url) || fotoOk(i.dono && i.dono.foto_url);
+  // Só entra na vitrine quem tem o que uma empresa precisa ver: foto e rede social (UGC pode ter portfólio no lugar da rede)
+  const temPortfolio = (i) => !!((i.ugc && i.ugc.portfolio && i.ugc.portfolio.length) || i.portfolio);
+  const faltasVitrine = (temFoto, temRede, temPort, tipo) => [
+    temFoto ? null : "foto",
+    temRede || (tipo === "ugc" && temPort) ? null : "rede"
+  ].filter(Boolean);
+  const faltasDe = (i) => faltasVitrine(!!fotoCard(i), (i.redes || []).some((r) => r.usuario), temPortfolio(i), i.tipo_criador);
+  const TEXTO_FALTA = { foto: "uma foto (sua, do pet ou de destaque)", rede: "pelo menos uma rede social, como o Instagram" };
+  const listaFaltas = (f) => f.map((k) => TEXTO_FALTA[k]).join(" e ");
+  const publico = (i) => i.vitrine && !i.pausado && !i.retirado && i.dono && i.dono.usuario !== OFICIAL && !faltasDe(i).length;
   const redesOrdem = (i) => (i.redes || []).slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
   const nomeRede = (r) => r.rede === "outra" ? (r.nome_rede || "Outra rede") : REDES[r.rede].nome;
 
@@ -686,7 +695,8 @@
     const c = meu ? ct.data : null;   // contato nunca é público: só o dono vê aqui
     const fav = est.favs.has(i.perfil);
     document.title = i.nome_criador + " | Pet Influencers Abanô";
-    const status = meu && !publico(i) ? `<p class="inf-aviso">${i.retirado ? "A equipe da Abanô tirou o seu perfil da vitrine." + (i.motivo_retirada ? " Motivo: " + esc(i.motivo_retirada) : "") : i.pausado ? "Seu perfil está pausado e não aparece na vitrine." : "Seu cadastro está privado: só você vê esta página."} <a href="influencers.html?v=cadastro" data-ir="cadastro">Mudar</a></p>` : "";
+    const faltam = faltasDe(i);
+    const status = meu && !publico(i) ? `<p class="inf-aviso">${i.retirado ? "A equipe da Abanô tirou o seu perfil da vitrine." + (i.motivo_retirada ? " Motivo: " + esc(i.motivo_retirada) : "") : i.pausado ? "Seu perfil está pausado e não aparece na vitrine." : !i.vitrine ? "Seu cadastro está privado: só você vê esta página." : "Seu perfil ainda não aparece na vitrine. Para as empresas conhecerem você, falta " + listaFaltas(faltam) + "."} <a href="influencers.html?v=cadastro" data-ir="cadastro">${i.vitrine && faltam.length && !i.pausado && !i.retirado ? "Completar agora" : "Mudar"}</a></p>` : "";
     tela.innerHTML = `${voltar}${status}
     <article class="inf-perfil">
       <div class="inf-capa">${capa ? `<img src="${esc(capa)}" alt="" decoding="async">` : ""}</div>
@@ -843,14 +853,16 @@
     const campoRedeUGC = (k, rotulo) => { const r = redeDe(k); return `<label>${rotulo}<input name="u_${k}" maxlength="300" autocomplete="off" placeholder="@seuperfil ou link do perfil" value="${esc(r ? "@" + r.usuario : "")}"></label>`; };
     // Etapas: [chave, quem vê]. Pet Influencer continua com as 4 etapas de sempre.
     const PASSOS = [["sobre", "influencer ugc ambos"], ["habilidades", "ugc ambos"], ["universo", "ugc ambos"], ["redes", "influencer ambos"], ["portfolio", "ugc ambos"], ["conteudo", "influencer"], ["parcerias", "influencer ambos"], ["comercial", "ugc ambos"]];
-    const publicoAgora = atual && atual.vitrine && !atual.pausado && !atual.retirado;
+    const fotoPetDe = (id) => { const x = pets.find((p) => p.id === id); return x ? fotoOk(x.foto_url) : null; };
+    const faltamAtual = atual ? faltasVitrine(!!(fotoOk(atual.foto_destaque) || fotoPetDe(atual.pet) || fotoOk(eu.foto_url)), todasRedes.some((r) => r.usuario), temPortfolio(atual), atual.tipo_criador) : [];
+    const publicoAgora = atual && atual.vitrine && !atual.pausado && !atual.retirado && !faltamAtual.length;
     tela.innerHTML = `<a class="inf-voltar" href="influencers.html" data-ir="vitrine">${ICO.voltar}Vitrine de Influencers</a>
     <section class="inf-cad">
       <header class="inf-cad-topo">
         <h1>${atual ? "Meu cadastro de criador" : "Sou Pet Influencer ou UGC Creator"}</h1>
         <p>${atual ? "Atualize seus dados e seus seguidores sempre que quiser." : "Conte sobre você e o seu pet. Leva uns 3 minutos e você pode editar depois."}</p>
         ${atual ? `<div class="inf-cad-status ${publicoAgora ? "ok" : ""}">
-          <span>${atual.retirado ? "A equipe da Abanô tirou o seu perfil da vitrine." : publicoAgora ? "Seu perfil está na vitrine." : atual.pausado ? "Seu perfil está pausado." : "Seu cadastro está privado."}</span>
+          <span>${atual.retirado ? "A equipe da Abanô tirou o seu perfil da vitrine." : publicoAgora ? "Seu perfil está na vitrine." : atual.pausado ? "Seu perfil está pausado." : !atual.vitrine ? "Seu cadastro está privado." : "Seu perfil ainda não aparece na vitrine: falta " + listaFaltas(faltamAtual) + "."}</span>
           <a href="influencers.html?u=${esc(eu.usuario)}" data-ir="perfil" data-u="${esc(eu.usuario)}">Ver meu perfil</a>
           ${atual.vitrine && !atual.retirado ? `<button type="button" class="btn btn-sec btn-peq" id="inf-pausar">${atual.pausado ? "Voltar para a vitrine" : "Pausar exibição"}</button>` : ""}
         </div>` : ""}
@@ -1164,9 +1176,42 @@
       else if (k > passo) { for (let x = passo; x < k; x++) if (!validar(x)) { irPasso(x); return; } irPasso(k); }
     });
 
+    // O que ainda falta para aparecer na vitrine, olhando o que está preenchido agora no formulário
+    function faltasForm() {
+      const t = tipoAtual();
+      const temFoto = !!(fotos.destaque.nova || (fotos.destaque.atual && !fotos.destaque.tirar) || fotoPetDe(form.pet.value) || fotoOk(eu.foto_url));
+      let temRede, temPort = [...form.querySelectorAll("[data-port-linha] input[name=p_url]")].some((x) => x.value.trim());
+      if (t === "ugc") temRede = ["instagram", "tiktok", "youtube"].some((k) => { const x = lerRede(k, form["u_" + k].value); return x && !x.erro; }) || todasRedes.some((r) => ["instagram", "tiktok", "youtube"].indexOf(r.rede) < 0);
+      else temRede = [...form.querySelectorAll('[data-rede-linha] input[name="usuario"]')].some((x) => x.value.trim().replace(/^@/, ""));
+      return faltasVitrine(temFoto, temRede, temPort, t);
+    }
+    // Leva a pessoa direto ao campo que falta
+    function irParaFalta(k) {
+      const t = tipoAtual();
+      if (k === "foto") { irPasso(1, false); const c = form.querySelector(".inf-fotos-cad"); c.scrollIntoView({ block: "center", behavior: "smooth" }); c.classList.add("inf-destacar"); setTimeout(() => c.classList.remove("inf-destacar"), 2500); return; }
+      const n = ordem.indexOf(t === "ugc" ? "portfolio" : "redes") + 1;
+      irPasso(n);
+      const campo = t === "ugc" ? form.u_instagram : form.querySelector('[data-rede-linha] input[name="usuario"]');
+      if (campo) setTimeout(() => campo.focus(), 300);
+    }
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       for (let x = 1; x <= ordem.length; x++) if (!validar(x)) { irPasso(x); return; }
+      const faltam = val0("vitrine") === "sim" ? faltasForm() : [];
+      if (faltam.length) {
+        dialogo(`<h2>Falta pouco para você aparecer na vitrine</h2>
+          <p>Seu cadastro só vai aparecer na vitrine depois que todas as informações estiverem preenchidas. Assim as empresas conseguem conhecer você e o seu pet.</p>
+          <p><b>Ainda falta:</b> ${esc(listaFaltas(faltam))}.</p>
+          <div class="inf-botoes"><button type="button" class="btn" data-agora>Preencher agora</button><button type="button" class="btn btn-sec" data-depois>Preencher depois</button></div>`, (d) => {
+          d.querySelector("[data-agora]").addEventListener("click", () => { d.close(); irParaFalta(faltam[0]); });
+          d.querySelector("[data-depois]").addEventListener("click", () => { d.close(); salvar(faltam); });
+        });
+        return;
+      }
+      salvar(faltam);
+    });
+    async function salvar(faltam) {
       const botao = $("inf-salvar"); botao.disabled = true; botao.textContent = "Salvando…";
       const enviadas = [];
       try {
@@ -1235,7 +1280,7 @@
         // Fotos que saíram ou foram trocadas: apaga do armazenamento
         for (const k of ["destaque", "capa"]) if (fotos[k].atual && fotos[k].atual !== urls[k]) C.apagarFoto(fotos[k].atual);
         est.lista = null;
-        toast(atual ? "Cadastro atualizado." : dados.vitrine ? "Pronto! Seu perfil já está na vitrine." : "Cadastro salvo. Ele está privado.");
+        toast(faltam.length ? "Cadastro salvo. Ele aparece na vitrine assim que você completar: " + listaFaltas(faltam) + "." : atual ? "Cadastro atualizado." : dados.vitrine ? "Pronto! Seu perfil já está na vitrine." : "Cadastro salvo. Ele está privado.");
         await carregarPapel();
         ir("perfil", eu.usuario);
       } catch (err) {
@@ -1243,7 +1288,7 @@
         botao.disabled = false; botao.textContent = atual ? "Salvar alterações" : "Concluir cadastro";
         mostrarErro(erroMsg(err));
       }
-    });
+    }
 
     if ($("inf-pausar")) $("inf-pausar").addEventListener("click", async (e) => {
       const b = e.currentTarget; b.disabled = true;
