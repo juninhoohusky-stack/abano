@@ -718,6 +718,7 @@
     var a = e.target.closest && e.target.closest('a[rel~="sponsored"]'); if (!a) return;
     var card = a.closest(".lj-card"), f = card && card.querySelector("[data-fav]");
     if (f) contar("clique", f.dataset.fav);
+    if (window.abanoMeta) window.abanoMeta("trackCustom", "CliqueOferta", f ? { oferta: f.dataset.fav } : {});
   }
   centro.addEventListener("click", contarClique);
   centro.addEventListener("auxclick", contarClique);
@@ -763,6 +764,7 @@
     if (!C || !C.sb) { centro.innerHTML = '<p class="carregando">Não deu para carregar os achadinhos. Recarregue a página.</p>'; return; }
     carregando();
     contarVisita();
+    if (window.abanoMeta) window.abanoMeta("track", "ViewContent", { content_category: "achadinhos" });
     var cat = fetch("dados/loja-catalogo.json?v=20261205").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
     var ofertas = C.sb.from("ofertas")
       .select("id,titulo,loja,link,imagem_url,preco,preco_antigo,pet,categoria,produto,destaque,valido_ate,criado_em,atualizado_em,avaliacao,vendas")

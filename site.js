@@ -681,3 +681,79 @@ window.abanoMarca = (function () {
   document.addEventListener("click", pegar, true);
   document.addEventListener("auxclick", pegar, true);
 })();
+
+/* ---------- Pixel da Meta (anúncios), só com consentimento ----------
+   O pixel mede visitas e cliques em ofertas vindos dos anúncios. Ele só é
+   carregado depois que a pessoa aceita no aviso de cookies (LGPD).
+   Outras páginas registram eventos com window.abanoMeta("track", "ViewContent"). */
+(function () {
+  var PIXEL = "1681492520191471";
+  var CHAVE = "abano-cookies";            // "sim" | "nao"
+  var producao = /(^|\.)abano\.com\.br$/.test(location.hostname);
+  var fila = [];
+
+  function escolha() { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } }
+  function guardar(v) { try { localStorage.setItem(CHAVE, v); } catch (e) {} }
+
+  window.abanoMeta = function () {
+    if (window.fbq) window.fbq.apply(window, arguments); else fila.push(arguments);
+  };
+
+  function ligarPixel() {
+    if (!producao || window.fbq) return;
+    var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!window._fbq) window._fbq = n;
+    n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
+    var s = document.createElement("script");
+    s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js";
+    document.head.appendChild(s);
+    window.fbq("init", PIXEL);
+    window.fbq("track", "PageView");
+    fila.splice(0).forEach(function (a) { window.fbq.apply(window, a); });
+  }
+
+  function aviso() {
+    if (document.getElementById("aviso-cookies")) return;
+    var st = document.createElement("style");
+    st.textContent =
+      "#aviso-cookies{position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483000;max-width:560px;margin:0 auto;" +
+      "background:var(--superficie,#fff);color:var(--tinta,#2B1622);border:1px solid var(--linha,rgba(120,30,70,.13));" +
+      "border-radius:18px;box-shadow:0 12px 40px rgba(80,10,40,.18);padding:16px 18px;font:15px/1.45 inherit;display:grid;gap:12px}" +
+      "#aviso-cookies p{margin:0}#aviso-cookies a{color:var(--marca,#D10F5E);font-weight:600}" +
+      "#aviso-cookies .ac-botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}" +
+      "#aviso-cookies button{font:inherit;font-weight:700;border-radius:999px;padding:9px 18px;cursor:pointer;border:1.5px solid var(--marca,#D10F5E)}" +
+      "#aviso-cookies .ac-sim{background:var(--marca,#D10F5E);color:var(--sobre-marca,#fff)}" +
+      "#aviso-cookies .ac-nao{background:transparent;color:var(--marca,#D10F5E)}";
+    // Se houver a barra de abas fixa no rodapé (celular), o aviso fica acima dela
+    var abas = document.querySelector(".abas");
+    var alturaAbas = abas && getComputedStyle(abas).position === "fixed" ? abas.getBoundingClientRect().height : 0;
+    document.head.appendChild(st);
+    var box = document.createElement("div");
+    box.id = "aviso-cookies";
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Aviso de cookies");
+    box.innerHTML =
+      '<p>🐾 Usamos cookies da Meta (Facebook e Instagram) para medir nossos anúncios e mostrar o Abanô para mais tutores. ' +
+      'Você escolhe. <a href="privacidade.html#cookies">Saiba mais</a></p>' +
+      '<div class="ac-botoes"><button type="button" class="ac-nao">Recusar</button><button type="button" class="ac-sim">Aceitar</button></div>';
+    box.querySelector(".ac-sim").addEventListener("click", function () { guardar("sim"); box.remove(); ligarPixel(); });
+    box.querySelector(".ac-nao").addEventListener("click", function () { guardar("nao"); box.remove(); });
+    if (alturaAbas) box.style.bottom = (alturaAbas + 12) + "px";
+    document.body.appendChild(box);
+  }
+
+  function iniciar() {
+    var e = escolha();
+    if (e === "sim") ligarPixel();
+    else if (e !== "nao") aviso();
+    // Botão "Preferências de cookies" (na Política de privacidade): mostra o aviso de novo
+    document.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-preferencias-cookies]");
+      if (!b) return;
+      ev.preventDefault();
+      try { localStorage.removeItem(CHAVE); } catch (er) {}
+      aviso();
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+})();

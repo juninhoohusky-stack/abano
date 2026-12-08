@@ -272,6 +272,7 @@
         }
       }).then(function (r) {
         if (r.error) { renovarCaptcha("captcha-criar"); ocupado(botao, false); aviso(avisoCriar, erroCaptcha(r.error)); return; }
+        if (window.abanoMeta) window.abanoMeta("track", "CompleteRegistration");
         if (r.data.session) { ir(destino()); return; }
         // Precisa confirmar o e-mail (a mesma tela aparece se o e-mail já tinha conta)
         formCriar.hidden = true;
