@@ -551,7 +551,9 @@
     const previa = (est.previas.get(p.id) || []).filter((c) => !est.bloqueados.has(c.autor));
     const verTodos = n > previa.length ? `<button type="button" class="ver-coment" data-ver-coment="${esc(p.id)}">${textoVerTodos(p)}</button>` : "";
     const itens = previa.map((c) => conversa(c, new Map(), p)).join("");
-    const campo = est.eu && est.eu.aceitou
+    const campo = foraDoClube(p)
+      ? `<button type="button" class="coment-rapido coment-login" data-acao="comentar-login" data-id="${esc(p.id)}">${avatar(est.eu)}<span>Participe do clube para ${pergunta ? "responder" : "comentar"}…</span></button>`
+      : est.eu && est.eu.aceitou
       ? `<form class="coment-rapido" data-post="${esc(p.id)}">${avatar(est.eu)}<label class="sr" for="cr-${esc(p.id)}">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="cr-${esc(p.id)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="${pergunta ? "Responda com a sua experiência…" : "Adicione um comentário…"}"></textarea>${botaoEmoji("cr-" + esc(p.id))}<button type="submit" disabled>Publicar</button></form>`
       : `<button type="button" class="coment-rapido coment-login" data-acao="comentar-login" data-id="${esc(p.id)}">${avatar(null)}<span>${pergunta ? "Entre para responder…" : "Entre para comentar…"}</span></button>`;
     return `<div class="post-coment" data-coment="${esc(p.id)}">${verTodos}<ol class="lista-comentarios lista-feed" data-lista-c="${esc(p.id)}">${itens}</ol>${campo}</div>`;
@@ -1246,7 +1248,7 @@
     if (!f) return;
     e.preventDefault();
     const id = f.dataset.post, campo = f.querySelector("textarea"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
-    if (!texto || !exigir({ tipo: "comentar", id: id })) return;
+    if (!texto || !exigir({ tipo: "comentar", id: id }) || !liberadoNoClube(est.posts.get(id))) return;
     if (pareceVenda(texto)) { toast("Venda de animais não é permitida na Comunidade Abanô."); return; }
     botao.disabled = true; campo.disabled = true;
     const r = await sb.from("comentarios").insert({ post: id, autor: est.eu.id, texto: texto }).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
@@ -1277,7 +1279,8 @@
     if (tipo === "compartilhar") { acoes.compartilhar(id); return; }
     if (PRECISA_LOGIN[tipo] && !exigir({ tipo: tipo, id: id, opcao: b.dataset.opcao != null ? Number(b.dataset.opcao) : null })) return;
     if (tipo === "publicar") { const c = document.getElementById("compor-texto"); if (c) c.focus(); return; }
-    if (tipo === "comentar-login") return;
+    if (tipo === "comentar-login") { const p = est.posts.get(id); if (p) liberadoNoClube(p); return; }
+    if ((tipo === "curtir" || tipo === "votar") && !liberadoNoClube(est.posts.get(id))) return;
     if (acoes[tipo]) acoes[tipo](id, b.dataset.opcao, b);
   });
 
@@ -1366,14 +1369,16 @@
     return `<section class="comentarios" id="comentarios" aria-label="${pergunta ? "Respostas" : "Comentários"}">
         <h2>${pergunta ? "Respostas" : "Comentários"} <small id="num-coment">${p.total_comentarios ? num(p.total_comentarios) : ""}</small></h2>
         <ol class="lista-comentarios" id="lista-comentarios" data-lista-c="${esc(p.id)}"><li class="carregando">Carregando…</li></ol>
-        ${est.eu && est.eu.aceitou
+        ${foraDoClube(p)
+          ? `<button type="button" class="compor-fake" id="comentar-login">${avatar(est.eu)}<span>Participe do clube para ${pergunta ? "responder" : "comentar"}</span></button>`
+          : est.eu && est.eu.aceitou
           ? `<form class="comentar" id="form-comentar" novalidate>${avatar(est.eu)}<label class="sr" for="comentario-texto">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="comentario-texto" maxlength="2000" rows="1" placeholder="${pergunta ? "Escreva uma resposta…" : "Escreva um comentário…"}"></textarea>${barraFmt("comentario-texto")}<button type="submit" class="btn">${pergunta ? "Responder" : "Publicar"}</button><p class="aviso-conta" id="comentar-aviso" role="alert" hidden></p></form>`
           : `<button type="button" class="compor-fake" id="comentar-login">${avatar(null)}<span>${pergunta ? "Entre para responder" : "Entre para comentar"}</span></button>`}
       </section>`;
   }
   function ligarComentarios(p) {
     const lb = document.getElementById("comentar-login");
-    if (lb) lb.addEventListener("click", () => exigir({ tipo: "comentar", id: p.id }));
+    if (lb) lb.addEventListener("click", () => { if (exigir({ tipo: "comentar", id: p.id })) liberadoNoClube(p); });
     carregarComentarios(p, document.getElementById("lista-comentarios"));
     const f = document.getElementById("form-comentar");
     if (!f) return;
@@ -1415,6 +1420,33 @@
     document.documentElement.classList.add("sem-rolar");
     return { d, corpo: d.querySelector(".jc-corpo"), fechar, aberta: () => d.open };
   }
+  // Clubes: qualquer pessoa vê as publicações; curtir, comentar e votar é só para quem participa do clube
+  const foraDoClube = (p) => !!(p && p.clube && est.eu && !est.admin && !est.clubes.has(p.clube) && p.autor !== est.eu.id);
+  function pedirClube(p) {
+    const nome = nomesClubes[p.clube] || "do clube";
+    const j = janelaSimples("Participe do clube para interagir");
+    j.d.classList.add("janela-pedir-clube");
+    j.corpo.innerHTML = `<p class="pedir-clube-txt">As publicações de ${esc(nome)} são abertas para todo mundo ver. Para curtir, comentar e responder, participe do clube.</p>
+      <div class="porta-botoes"><button type="button" class="btn" data-pedir-participar>Participar do clube</button><button type="button" class="btn btn-sec" data-pedir-fechar>Agora não</button></div>`;
+    j.corpo.querySelector("[data-pedir-fechar]").addEventListener("click", j.fechar);
+    j.corpo.querySelector("[data-pedir-participar]").addEventListener("click", async () => { j.fechar(); if (!est.clubes.has(p.clube)) await acoes.participar(p.clube);
+      if (est.clubes.has(p.clube)) trocarCamposComentario(p.clube);
+    });
+  }
+  // Troca o "Participe do clube para comentar" pelo campo de comentar (ou vice-versa) nos posts do clube
+  function trocarCamposComentario(clube) {
+    est.posts.forEach((x, id) => {
+      if (x.clube !== clube) return;
+      atualizarCartao(id);
+      document.querySelectorAll(`[data-coment="${id}"] > .coment-rapido`).forEach((velho) => {
+        const tmp = document.createElement("div"); tmp.innerHTML = blocoComentarios(x);
+        const campo = tmp.querySelector(":scope > .post-coment > .coment-rapido");
+        if (campo) velho.replaceWith(campo);
+      });
+    });
+  }
+  // true quando pode seguir; senão mostra o convite do clube
+  const liberadoNoClube = (p) => { if (foraDoClube(p)) { pedirClube(p); return false; } return true; };
   function avisoSeguir(perfilId, usuario) {
     const j = janelaSimples("Siga para conversar");
     const sigo = est.seguindo.has(perfilId);
@@ -1514,8 +1546,8 @@
     if (!alvo) return;
     const p = postDaLista(alvo); if (!p) return;
     if (alvo.matches(".c-denunciar")) { abrirDenuncia({ tipo: "comentario", id: alvo.dataset.c }); return; }
-    if (alvo.matches(".c-curtir")) { curtirComentario(alvo); return; }
-    if (alvo.matches(".c-responder")) { abrirResposta(alvo, p); return; }
+    if (alvo.matches(".c-curtir")) { if (exigir({ tipo: "comentar" }) && liberadoNoClube(p)) curtirComentario(alvo); return; }
+    if (alvo.matches(".c-responder")) { if (exigir({ tipo: "comentar" }) && liberadoNoClube(p)) abrirResposta(alvo, p); return; }
     if (alvo.matches(".c-editar")) { editarComentario(alvo); return; }
     if (alvo.matches("[data-cancelar-c]")) { fecharEdicaoComentario(alvo.closest(".comentario")); return; }
     if (!confirm("Excluir este comentário? As respostas a ele também somem.")) return;
@@ -1760,10 +1792,10 @@
         ${est.admin ? `<div class="clube-admin"><label class="clube-admin-btn">Trocar foto do clube<input type="file" id="foto-clube" accept="image/jpeg,image/png,image/webp,image/heic"></label>${foto ? '<button type="button" class="clube-admin-btn" id="tirar-foto-clube">Tirar foto</button>' : ""}<span>Só a administração vê estes botões.</span></div>` : ""}
       </section>
       ${!logado ? "" : dentro || est.admin ? caixaPublicar({ clube: c.id }) : `<p class="convite-clube">Participe do clube para publicar e perguntar aqui.</p>`}
-      ${logado ? `<nav class="abas-feed" aria-label="Seções do clube">
+      <nav class="abas-feed" aria-label="Seções do clube">
         <a href="${linkClube(c.id)}"${aba === "posts" ? ' aria-current="page"' : ""}>Publicações</a>
         <a href="${linkClube(c.id)}&aba=perguntas"${aba === "perguntas" ? ' aria-current="page"' : ""}>Perguntas e respostas</a>
-      </nav>` : ""}
+      </nav>
       <div id="clube-fixado"></div>
       <div id="feed"></div>`;
     // Publicação fixada pela administração (regras do clube): aparece para todos, no topo das publicações
@@ -1781,16 +1813,6 @@
     if (abanoCapa && logoTopo) abanoCapa.innerHTML = logoTopo.innerHTML;
     avataresClube(c);
     ligarAdminClube(c);
-    if (!logado) {
-      // Visitante: vê a apresentação do clube; as publicações ficam para quem entra
-      document.getElementById("feed").innerHTML = `<div class="clube-trancado">
-        <span class="vazio-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
-        <h2>As publicações do clube são para quem faz parte da Comunidade</h2>
-        <p>Entre ou crie sua conta grátis para ver as fotos, as dúvidas e as conversas de ${esc(c.nome)}.</p>
-        <div class="clube-trancado-botoes"><a class="btn" href="entrar.html?volta=${encodeURIComponent(location.pathname + location.search)}">Entrar</a><a class="btn btn-sec" href="cadastro.html?volta=${encodeURIComponent(location.pathname + location.search)}">Criar conta grátis</a></div>
-      </div>`;
-      return;
-    }
     const l = lista(document.getElementById("feed"), { tipo: "clube", clube: c.id, soPerguntas: aba === "perguntas", excluir: c.post_fixado || null },
       vazio(aba === "perguntas" ? "Nenhuma pergunta no clube ainda" : "O clube está começando", aba === "perguntas" ? "Faça a primeira pergunta para os tutores do clube." : "Ainda não há publicações aqui. Participe e seja o primeiro a publicar!"));
     ligarPublicar((p) => { if (p.clube === c.id && (aba === "posts" || p.tipo === "pergunta")) l.inserirNoTopo(p); });

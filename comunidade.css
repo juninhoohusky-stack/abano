@@ -1243,3 +1243,9 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .c-link{color:var(--marca);font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;word-break:break-word}
 .c-link:hover{text-decoration-thickness:2px}
 .msg.minha .c-link{color:#fff}
+
+/* Convite para participar do clube antes de curtir/comentar */
+.janela-pedir-clube .jc-corpo{padding:var(--e-4) var(--e-5) var(--e-5)}
+.pedir-clube-txt{margin:0 0 var(--e-4);color:var(--suave);line-height:1.5}
+.janela-pedir-clube .porta-botoes{display:flex;flex-wrap:wrap;gap:var(--e-2)}
+.janela-pedir-clube .porta-botoes .btn{flex:1 1 auto;width:auto;margin:0}
