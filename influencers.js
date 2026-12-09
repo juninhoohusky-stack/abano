@@ -876,19 +876,22 @@
           </fieldset>
           <div class="inf-campos">
             <label data-mostra="ugc ambos">Nome completo<input name="nome_completo" maxlength="120" autocomplete="name" value="${esc(contato.nome_completo || eu.nome || "")}"><small>Não aparece no seu perfil. Fica só com você e a equipe da Abanô.</small></label>
-            <label><span data-mostra="influencer">Nome do criador ou do perfil</span><span data-mostra="ugc ambos">Nome profissional ou artístico</span><input name="nome_criador" maxlength="60" required value="${esc(v.nome_criador)}"><small>Como você quer aparecer na vitrine. Ex.: Juninho &amp; Lua</small></label>
+            <label><span data-mostra="influencer">Seu nome (tutor responsável pelo pet)</span><span data-mostra="ugc ambos">Nome profissional ou artístico</span><input name="nome_criador" maxlength="60" required value="${esc(v.nome_criador)}"><small data-mostra="influencer">O nome da pessoa que cuida do pet e conversa com as marcas. Ex.: Ana Souza</small><small data-mostra="ugc ambos">Como você quer aparecer na vitrine. Ex.: Ana Souza UGC</small></label>
             <label><span>Pet principal <small data-mostra="ugc">(opcional)</small></span><select name="pet"><option value="">${v.tipo_criador === "ugc" && !v.pet && atual ? "Nenhum ou vários pets" : "Outro pet ou vários pets"}</option>${pets.map((p) => `<option value="${esc(p.id)}" data-nome="${esc(p.nome)}" data-especie="${esc(p.especie)}"${v.pet === p.id ? " selected" : ""}>${esc(p.nome)}</option>`).join("")}</select><small>${pets.length ? "A foto e a espécie vêm do perfil do pet." : 'Você ainda não cadastrou pets. <a href="conta.html#pets">Cadastrar um pet</a>'}</small></label>
-            <label><span>Nome do pet (ou dos pets) <small data-mostra="ugc">(opcional)</small></span><input name="nome_pet" maxlength="80" value="${esc(v.nome_pet || "")}"><small>Ex.: Lua, ou Thor e Mel</small></label>
+            <label><span><span data-mostra="influencer ambos">Nome do pet influencer</span><span data-mostra="ugc">Nome do pet</span> <small data-mostra="ugc">(opcional)</small></span><input name="nome_pet" maxlength="80" value="${esc(v.nome_pet || "")}"><small>O nome do pet que aparece nos conteúdos. Ex.: Lua, ou Thor e Mel</small></label>
             <fieldset class="inf-col2" data-mostra="influencer ambos"><legend>Espécie</legend><div class="inf-ops">${radios("especie", ESPECIES, v.especie)}</div></fieldset>
             <label>Cidade<input name="cidade" maxlength="80" required value="${esc(v.cidade)}" autocomplete="address-level2"></label>
             <label>Estado<select name="estado" required><option value="">Escolha</option>${UFS.map((x) => `<option${v.estado === x ? " selected" : ""}>${x}</option>`).join("")}</select></label>
             <label class="inf-col2"><span data-mostra="influencer">Apresentação</span><span data-mostra="ugc ambos">Breve apresentação profissional</span><textarea name="apresentacao" rows="4" minlength="20" maxlength="600" required>${esc(v.apresentacao)}</textarea><small><span id="inf-conta-apres">0</span>/600 · mínimo de 20 letras</small></label>
             <fieldset class="inf-col2" data-mostra="ugc ambos"><legend>Você aparece nos conteúdos que produz?</legend><div class="inf-ops">${ur("aparece")}</div></fieldset>
             <div class="inf-col2 inf-fotos-cad">
-              <div class="inf-foto-campo"><b><span data-mostra="influencer">Foto de destaque</span><span data-mostra="ugc ambos">Foto de perfil</span> <small>(opcional)</small></b><small>Aparece no card da vitrine. Sem ela, usamos a foto do pet.</small>
+              <div class="inf-foto-campo"><b>Sua foto <small>(tutor responsável)</small></b><small>Uma foto sua, a pessoa por trás do perfil. É a mesma foto da sua conta na Comunidade.</small>
+                <div class="inf-foto-prev" id="prev-tutor">${fotoOk(eu.foto_url) ? `<img src="${esc(eu.foto_url)}" alt="">` : ""}</div>
+                <label class="btn btn-sec btn-peq">${fotoOk(eu.foto_url) ? "Trocar foto" : "Escolher foto"}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" data-foto="tutor" hidden></label></div>
+              <div class="inf-foto-campo"><b>Foto do pet influencer</b><small>Só o pet. Aparece no card da vitrine. Sem ela, usamos a foto do perfil do pet.</small>
                 <div class="inf-foto-prev" id="prev-destaque">${fotoOk(v.foto_destaque) ? `<img src="${esc(v.foto_destaque)}" alt="">` : ""}</div>
                 <label class="btn btn-sec btn-peq">Escolher foto<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" data-foto="destaque" hidden></label>${fotoOk(v.foto_destaque) ? ' <button type="button" class="btn btn-sec btn-peq" data-tirar-foto="destaque">Tirar</button>' : ""}</div>
-              <div class="inf-foto-campo"><b>Foto de capa <small>(opcional)</small></b><small>Aparece no topo do seu perfil de criador.</small>
+              <div class="inf-foto-campo"><b>Foto de capa <small>(opcional)</small></b><small>Uma foto larga para o topo do seu perfil, como o pet passeando.</small>
                 <div class="inf-foto-prev larga" id="prev-capa">${fotoOk(v.foto_capa) ? `<img src="${esc(v.foto_capa)}" alt="">` : ""}</div>
                 <label class="btn btn-sec btn-peq">Escolher foto<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" data-foto="capa" hidden></label>${fotoOk(v.foto_capa) ? ' <button type="button" class="btn btn-sec btn-peq" data-tirar-foto="capa">Tirar</button>' : ""}</div>
             </div>
@@ -970,7 +973,7 @@
     </section>`;
 
     const form = $("inf-cad-form"), erro = $("inf-cad-erro");
-    const fotos = { destaque: { atual: fotoOk(v.foto_destaque), nova: null, tirar: false }, capa: { atual: fotoOk(v.foto_capa), nova: null, tirar: false } };
+    const fotos = { tutor: { atual: fotoOk(eu.foto_url), nova: null, tirar: false }, destaque: { atual: fotoOk(v.foto_destaque), nova: null, tirar: false }, capa: { atual: fotoOk(v.foto_capa), nova: null, tirar: false } };
     let passo = 1, ordem = [];
     const mostrarErro = (m, campo) => { erro.textContent = m; erro.hidden = !m; if (campo) { campo.focus(); campo.scrollIntoView({ block: "center", behavior: "smooth" }); } };
     const contaApres = () => { $("inf-conta-apres").textContent = form.apresentacao.value.trim().length; };
@@ -1179,7 +1182,7 @@
     // O que ainda falta para aparecer na vitrine, olhando o que está preenchido agora no formulário
     function faltasForm() {
       const t = tipoAtual();
-      const temFoto = !!(fotos.destaque.nova || (fotos.destaque.atual && !fotos.destaque.tirar) || fotoPetDe(form.pet.value) || fotoOk(eu.foto_url));
+      const temFoto = !!(fotos.destaque.nova || fotos.tutor.nova || (fotos.destaque.atual && !fotos.destaque.tirar) || fotoPetDe(form.pet.value) || fotoOk(eu.foto_url));
       let temRede, temPort = [...form.querySelectorAll("[data-port-linha] input[name=p_url]")].some((x) => x.value.trim());
       if (t === "ugc") temRede = ["instagram", "tiktok", "youtube"].some((k) => { const x = lerRede(k, form["u_" + k].value); return x && !x.erro; }) || todasRedes.some((r) => ["instagram", "tiktok", "youtube"].indexOf(r.rede) < 0);
       else temRede = [...form.querySelectorAll('[data-rede-linha] input[name="usuario"]')].some((x) => x.value.trim().replace(/^@/, ""));
@@ -1216,6 +1219,14 @@
       const enviadas = [];
       try {
         const urls = {};
+        // Foto do tutor: vira a foto da conta (a mesma da Comunidade)
+        if (fotos.tutor.nova) {
+          const url = await C.enviarFoto(uid, "perfil", fotos.tutor.nova); enviadas.push(url);
+          const rp = await sb.from("perfis").update({ foto_url: url }).eq("id", uid);
+          if (rp.error) throw rp.error;
+          if (fotos.tutor.atual) C.apagarFoto(fotos.tutor.atual);
+          fotos.tutor.atual = url; fotos.tutor.nova = null; enviadas.pop(); eu.foto_url = url;
+        }
         for (const k of ["destaque", "capa"]) {
           if (fotos[k].nova) { urls[k] = await C.enviarFoto(uid, "influencer", fotos[k].nova); enviadas.push(urls[k]); }
           else urls[k] = fotos[k].tirar ? null : fotos[k].atual;
