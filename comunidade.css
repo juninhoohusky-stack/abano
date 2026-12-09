@@ -1249,3 +1249,11 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .pedir-clube-txt{margin:0 0 var(--e-4);color:var(--suave);line-height:1.5}
 .janela-pedir-clube .porta-botoes{display:flex;flex-wrap:wrap;gap:var(--e-2)}
 .janela-pedir-clube .porta-botoes .btn{flex:1 1 auto;width:auto;margin:0}
+
+/* Resposta a comentário no celular: o campo ocupa a linha toda; foto, emoji e Enviar vão para a linha de baixo */
+@media (max-width:700px){
+  .form-resposta{row-gap:4px}
+  .form-resposta textarea.campo-linhas{flex:1 1 calc(100% - 40px)}
+  .form-resposta .btn-foto-c{margin-left:auto}
+  .form-resposta .av{align-self:flex-start;margin-top:6px}
+}
