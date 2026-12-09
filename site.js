@@ -733,8 +733,7 @@ window.abanoMarca = (function () {
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", "Aviso de cookies");
     box.innerHTML =
-      '<p>🐾 Usamos cookies da Meta (Facebook e Instagram) para medir nossos anúncios e mostrar o Abanô para mais tutores. ' +
-      'Você escolhe. <a href="privacidade.html#cookies">Saiba mais</a></p>' +
+      '<p>🐾 Usamos cookies para melhorar a sua experiência no Abanô. <a href="privacidade.html#cookies">Saiba mais</a></p>' +
       '<div class="ac-botoes"><button type="button" class="ac-nao">Recusar</button><button type="button" class="ac-sim">Aceitar</button></div>';
     box.querySelector(".ac-sim").addEventListener("click", function () { guardar("sim"); box.remove(); ligarPixel(); });
     box.querySelector(".ac-nao").addEventListener("click", function () { guardar("nao"); box.remove(); });
