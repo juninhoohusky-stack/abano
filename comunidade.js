@@ -2070,7 +2070,7 @@
     comentario: () => "comentou na sua publicação",
     resposta: () => "respondeu seu comentário",
     curtida_comentario: (n) => n > 1 ? "curtiram seu comentário" : "curtiu seu comentário",
-    seguidor: () => "começou a seguir você",
+    seguidor: (n) => n > 1 ? "começaram a seguir você" : "começou a seguir você",
     pedido_adocao: (n, g) => `enviou um pedido para adotar <b>${esc(g.pet_nome || "um dos seus pets")}</b>. Toque para ver as respostas`,
     pedido_aceito: (n, g) => `aceitou seu pedido para adotar <b>${esc(g.pet_nome || "o pet")}</b>! O WhatsApp está liberado`,
     convite_clube: (n, g) => `convidou você para participar do clube <b>${esc(g.clube_nome || "da Comunidade")}</b>`,
@@ -2106,12 +2106,22 @@
     mencao: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.5 7"/>',
     boas_vindas: '<circle cx="7.5" cy="9" r="1.8"/><circle cx="12" cy="6.8" r="1.8"/><circle cx="16.5" cy="9" r="1.8"/><path d="M12 12c-3 0-5.5 3.2-5.5 5.4 0 1.5 1.3 2.3 2.8 1.8l1.4-.5a4 4 0 0 1 2.6 0l1.4.5c1.5.5 2.8-.3 2.8-1.8C17.5 15.2 15 12 12 12z"/>'
   };
+  // Período do aviso, como no Instagram: Hoje, Esta semana, Este mês e Antes
+  const PERIODOS = [["hoje", "Hoje"], ["semana", "Esta semana"], ["mes", "Este mês"], ["antes", "Antes"]];
+  function periodoAviso(iso) {
+    const d = new Date(iso), agora = new Date();
+    if (d.toDateString() === agora.toDateString()) return "hoje";
+    const dias = (agora - d) / 864e5;
+    return dias < 7 ? "semana" : dias < 30 ? "mes" : "antes";
+  }
+  const fotosAvisos = new Map();
   function agruparAvisos(lista) {
-    // Curtidas no mesmo post (ou no mesmo comentário) viram um aviso só: "Fulana e mais 3 pessoas curtiram"
+    // Curtidas no mesmo post (ou no mesmo comentário) viram um aviso só: "Fulana e mais 3 pessoas curtiram".
+    // Novos seguidores do mesmo período também: "Fulana e mais 5 pessoas começaram a seguir você"
     const grupos = [], porChave = new Map();
     lista.forEach((n) => {
       const agrupa = n.tipo === "curtida" || n.tipo === "curtida_comentario";
-      const chave = agrupa ? n.tipo + ":" + (n.comentario || n.post) : "u" + n.id;
+      const chave = agrupa ? n.tipo + ":" + (n.comentario || n.post) : n.tipo === "seguidor" ? "seguidor:" + periodoAviso(n.criado_em) : "u" + n.id;
       let g = porChave.get(chave);
       if (!g) { g = { ...n, pessoas: [], lida: true }; porChave.set(chave, g); grupos.push(g); }
       if (!g.pessoas.some((x) => x.de === n.de)) g.pessoas.push(n);
@@ -2124,7 +2134,7 @@
     const daOng = g.tipo === "pedido_aceito" || g.tipo === "adocao_concluida";
     const ehParceria = PARCERIA.test(g.tipo);
     const nomes = `<b>${esc(ehParceria ? (g.pet_nome || quem.de_nome) : daOng ? (g.org_nome || quem.de_nome) : quem.de_nome)}</b>${outros ? ` e mais ${outros === 1 ? "1 pessoa" : outros + " pessoas"}` : ""}`;
-    const link = g.tipo === "seguidor" ? linkPerfil(quem.de_usuario)
+    const link = g.tipo === "seguidor" ? (outros ? "comunidade/?u=eu" : linkPerfil(quem.de_usuario))
       : g.tipo === "oportunidade_interesse" ? "influencers.html?v=oportunidades"
       : g.tipo === "advertencia" ? "conta.html#avisos-moderacao"
       : g.tipo === "embaixador" ? "influencers.html?v=candidatura"
@@ -2135,10 +2145,15 @@
       : g.tipo === "adocao_concluida" ? "adocao.html?v=pedidos&compartilhar=" + encodeURIComponent(g.pedido || "")
       : linkPost(g.post) + (g.tipo === "mencao" ? "&marcado=1" : "") + (g.comentario ? "#comentarios" : "");
     const trecho = g.tipo === "boas_vindas" ? "" : g.tipo === "comentario" || g.tipo === "resposta" ? g.trecho_comentario : g.tipo === "curtida_comentario" ? g.trecho_comentario : g.tipo === "curtida" ? g.trecho_post : g.tipo === "mencao" ? (g.comentario ? g.trecho_comentario : g.trecho_post) : "";
-    return `<li><a class="aviso${g.lida ? "" : " novo"}" href="${link}">
+    // À direita: "Seguir de volta" para um novo seguidor, ou a miniatura da foto do post
+    const foto = g.post && fotosAvisos.get(g.post);
+    const lado = g.tipo === "seguidor" && !outros && est.eu && quem.de !== est.eu.id && !est.bloqueados.has(quem.de)
+      ? (est.seguindo.has(quem.de) ? `<button type="button" class="btn btn-peq btn-sec aviso-seguir" data-acao="seguir" data-id="${esc(quem.de)}" aria-pressed="true">Seguindo</button>` : `<button type="button" class="btn btn-peq aviso-seguir" data-acao="seguir" data-id="${esc(quem.de)}" aria-pressed="false">Seguir de volta</button>`)
+      : foto ? `<a class="aviso-mini" href="${link}" tabindex="-1" aria-hidden="true"><img src="${esc(foto)}" alt="" loading="lazy"></a>` : "";
+    return `<li class="aviso-li${lado ? " com-lado" : ""}"><a class="aviso${g.lida ? "" : " novo"}" href="${link}">
       <span class="aviso-av">${avatar(ehParceria ? { nome: g.pet_nome || quem.de_nome, foto_url: null } : { nome: quem.de_nome, foto_url: quem.de_foto })}<span class="aviso-ico t-${g.tipo}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_AVISO[g.tipo] || ICONE_AVISO.curtida}</svg></span></span>
       <span class="aviso-txt">${nomes} ${(TEXTO_AVISO[g.tipo] || (() => "mandou um aviso"))(g.pessoas.length, g)}${trecho ? `: <span class="aviso-trecho">“${esc(trecho)}”</span>` : g.tipo === "adocao_concluida" ? "" : "."}<small>${tempo(g.criado_em)}</small></span>
-    </a></li>`;
+    </a>${lado}</li>`;
   }
   async function telaNotificacoes() {
     definirMeta("Notificações | Comunidade Abanô", null, "comunidade/?v=notificacoes");
@@ -2154,7 +2169,17 @@
     const lista = (r.data || []).filter((n) => !est.bloqueados.has(n.de));
     const msgs = await sb.rpc("mensagens_nao_lidas");
     if (!msgs.error && msgs.data) ul.insertAdjacentHTML("beforebegin", `<a class="aviso-msgs" href="comunidade/?v=mensagens">${ICONE.mensagem}<span>Você tem <b>${msgs.data === 1 ? "1 mensagem nova" : num(msgs.data) + " mensagens novas"}</b></span></a>`);
-    ul.innerHTML = lista.length ? agruparAvisos(lista).map(itemAviso).join("")
+    // Miniaturas: a primeira foto de cada post citado nos avisos
+    const idsPosts = [...new Set(lista.map((n) => n.post).filter(Boolean))];
+    if (idsPosts.length) {
+      const fp = await sb.from("posts").select("id,fotos").in("id", idsPosts.slice(0, 150));
+      if (!fp.error) (fp.data || []).forEach((x) => { if (x.fotos && x.fotos[0]) fotosAvisos.set(x.id, x.fotos[0]); });
+    }
+    const grupos = agruparAvisos(lista);
+    ul.innerHTML = lista.length ? PERIODOS.map(([k, t]) => {
+      const doPeriodo = grupos.filter((g) => periodoAviso(g.criado_em) === k);
+      return doPeriodo.length ? `<li class="avisos-sec"><h2>${t}</h2></li>` + doPeriodo.map(itemAviso).join("") : "";
+    }).join("")
       : `<li class="avisos-vazio">${vazio("Nada por aqui ainda", "Quando alguém curtir, comentar ou começar a seguir você, aparece aqui.", '<a class="btn" href="comunidade/">Ir para o feed</a>')}</li>`;
     if (lista.some((n) => !n.lida)) { await sb.rpc("marcar_notificacoes_lidas"); contarAvisos(); }
   }

@@ -1257,3 +1257,16 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
   .form-resposta .btn-foto-c{margin-left:auto}
   .form-resposta .av{align-self:flex-start;margin-top:6px}
 }
+
+/* Notificações no estilo Instagram: seções por período, miniatura do post e "Seguir de volta" */
+.avisos-sec{list-style:none;padding:var(--e-4) var(--e-4) var(--e-1)}
+.avisos-sec:not(:first-child){border-top:1px solid var(--linha,rgba(0,0,0,.08))}
+.avisos-sec h2{margin:0;font-size:var(--t-md,1rem);font-weight:900}
+.aviso-li{display:flex;align-items:center;min-width:0}
+.aviso-li > .aviso{flex:1;min-width:0}
+.aviso-li.com-lado > .aviso{padding-right:var(--e-2)}
+.aviso-li.com-lado{padding-right:var(--e-4)}
+.aviso-li.com-lado:has(> .aviso.novo){background:color-mix(in srgb,var(--marca) 7%,var(--superficie))}
+.aviso-mini{flex:none;display:block;width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--areia)}
+.aviso-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.aviso-li .aviso-seguir{flex:none;width:auto;min-width:0;min-height:34px;margin:0;padding:0 14px;font-size:13px;white-space:nowrap;box-shadow:none}
