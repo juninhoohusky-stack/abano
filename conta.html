@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261130">
+<link rel="stylesheet" href="site.css?v=20261214a">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261208a" defer></script>
+<script src="conta.js?v=20261214a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
   .conta-grade{display:grid;grid-template-columns:1fr minmax(0,480px);gap:var(--e-16);align-items:start}
@@ -87,6 +87,23 @@
   .fc .arquivo{position:relative;width:auto;margin:0;min-height:44px;padding:0 var(--e-4);font-size:var(--t-ui);cursor:pointer;overflow:hidden}
   .arquivo input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
   .arquivo:focus-within{box-shadow:0 0 0 4px var(--marca-clara),inset 0 0 0 2px var(--marca)}
+  .lista-rotina{list-style:none;padding:0;margin:var(--e-3) 0 0;display:grid;gap:var(--e-3)}
+  .rotina-item{display:grid;grid-template-columns:auto 1fr;gap:var(--e-1) var(--e-3);padding:var(--e-3);border-radius:var(--raio-md);background:var(--fundo);border-left:5px solid #1F9D6B}
+  .rotina-item.perto{border-left-color:var(--laranja)}
+  .rotina-item.atrasado{border-left-color:var(--marca)}
+  .rotina-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--superficie);color:#1F9D6B}
+  .rotina-item.perto .rotina-ico{color:var(--laranja)}
+  .rotina-item.atrasado .rotina-ico{color:var(--marca)}
+  .rotina-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .rotina-item h3{font-size:var(--t-corpo);margin:0 0 2px}
+  .rotina-item p{font-size:var(--t-sm);color:var(--suave);margin:0}
+  .rotina-item .rotina-quando{color:var(--tinta);font-weight:800;margin-top:2px}
+  .rotina-acoes{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-2) var(--e-3);margin-top:var(--e-2)}
+  .rotina-acoes .btn{width:auto;margin:0;min-height:40px;padding:0 var(--e-4);font-size:var(--t-sm)}
+  .rotina-hist{grid-column:1 / -1;font-size:var(--t-xs)!important}
+  .rotina-vazia{margin-top:var(--e-3);padding:var(--e-4);border-radius:var(--raio-md);background:var(--fundo)}
+  .rotina-vazia p{margin:0 0 var(--e-3)}
+  .rotina-vazia .btn{width:auto;margin:0}
   .lista-pets{list-style:none;padding:0;margin:var(--e-3) 0 0;display:grid;gap:var(--e-3)}
   .pet-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--e-3);padding:var(--e-3);border-radius:var(--raio-md);background:var(--fundo)}
   .pet-card .pet-foto{width:56px;height:56px;border-radius:var(--raio-sm);font-size:22px}
@@ -315,6 +332,20 @@
               <p class="aviso-conta" id="aviso-pets" role="alert" hidden></p>
             </section>
 
+            <section class="fc" id="rotina">
+              <div class="titulo-linha">
+                <h2>Rotina do pet</h2>
+                <button type="button" class="btn" id="btn-add-lembrete">Novo lembrete</button>
+              </div>
+              <p class="sub">Ração, vacina, vermífugo e remédio: o Abanô avisa antes de acabar ou de vencer.</p>
+              <div class="rotina-vazia" id="rotina-vazio" hidden>
+                <p>Comece pela ração: diga quanto tempo dura um saco e a gente avisa com 10 dias de antecedência, para dar tempo de a entrega chegar.</p>
+                <button type="button" class="btn btn-sec" id="btn-lembrete-racao">Criar lembrete de ração</button>
+              </div>
+              <ul class="lista-rotina" id="lista-rotina"></ul>
+              <p class="aviso-conta" id="aviso-rotina" role="alert" hidden></p>
+            </section>
+
             <section class="fc" id="adocao">
               <h2>Adoção</h2>
               <p class="sub">Acompanhe seus pedidos de adoção ou, se você é ONG ou protetor, anuncie pets para adoção.</p>
@@ -445,6 +476,94 @@
       <textarea id="pet-desc" name="descricao" maxlength="500"></textarea>
       <p class="aviso-conta" id="aviso-pet" role="alert" hidden></p>
       <button type="submit" class="btn">Salvar pet</button>
+    </form>
+  </dialog>
+
+  <dialog class="dialogo" id="dialogo-lembrete" aria-labelledby="titulo-lembrete">
+    <form class="fc" id="form-lembrete" novalidate>
+      <div class="titulo-linha">
+        <h2 id="titulo-lembrete">Novo lembrete</h2>
+        <button type="button" class="fechar" id="fechar-lembrete" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="duas">
+        <div>
+          <label class="rot" for="lb-tipo">O que lembrar</label>
+          <select id="lb-tipo" name="tipo">
+            <option value="racao">Ração acabando</option>
+            <option value="vacina">Vacina</option>
+            <option value="vermifugo">Vermífugo</option>
+            <option value="antipulgas">Antipulgas e carrapatos</option>
+            <option value="remedio">Remédio</option>
+            <option value="banho">Banho e tosa</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div>
+          <label class="rot" for="lb-pet">Para qual pet</label>
+          <select id="lb-pet" name="pet"></select>
+        </div>
+      </div>
+      <div id="lb-racao">
+        <label class="rot" for="lb-racao-nome">Qual ração <span class="opcional">(opcional)</span></label>
+        <input id="lb-racao-nome" name="produto_racao" type="text" maxlength="120" placeholder="Ex.: Premier Raças Específicas">
+        <div class="duas">
+          <div>
+            <label class="rot" for="lb-kg">Tamanho do saco <span class="opcional">(opcional)</span></label>
+            <input id="lb-kg" name="kg" type="text" maxlength="20" placeholder="Ex.: 20 kg">
+          </div>
+          <div>
+            <label class="rot" for="lb-dura">Um saco dura quantos dias?</label>
+            <input id="lb-dura" name="dura" type="number" min="1" max="365" inputmode="numeric" placeholder="Ex.: 15">
+          </div>
+          <div>
+            <label class="rot" for="lb-compra">Quando você abriu o saco atual?</label>
+            <input id="lb-compra" name="compra" type="date">
+          </div>
+          <div>
+            <label class="rot" for="lb-antes-racao">Avisar quantos dias antes?</label>
+            <input id="lb-antes-racao" name="antes_racao" type="number" min="0" max="60" inputmode="numeric" value="10">
+          </div>
+        </div>
+        <p class="ajuda" id="lb-calculo">10 dias costumam dar tempo de a entrega da Shopee ou do Mercado Livre chegar.</p>
+      </div>
+      <div id="lb-saude" hidden>
+        <label class="rot" for="lb-titulo">Nome do lembrete</label>
+        <input id="lb-titulo" name="titulo" type="text" maxlength="80" placeholder="Ex.: Vacina V10">
+        <label class="rot" for="lb-produto">Produto ou remédio <span class="opcional">(opcional)</span></label>
+        <input id="lb-produto" name="produto" type="text" maxlength="120" placeholder="Ex.: Bravecto, Drontal">
+        <div class="duas">
+          <div>
+            <label class="rot" for="lb-data">Data da próxima vez</label>
+            <input id="lb-data" name="data" type="date">
+          </div>
+          <div>
+            <label class="rot" for="lb-repetir">Repetir</label>
+            <select id="lb-repetir" name="repetir">
+              <option value="">Não repetir</option>
+              <option value="1">Todo dia</option>
+              <option value="7">Toda semana</option>
+              <option value="15">A cada 15 dias</option>
+              <option value="30">Todo mês</option>
+              <option value="90">A cada 3 meses</option>
+              <option value="180">A cada 6 meses</option>
+              <option value="365">Todo ano</option>
+            </select>
+          </div>
+          <div>
+            <label class="rot" for="lb-antes">Avisar</label>
+            <select id="lb-antes" name="antes">
+              <option value="0">No dia</option>
+              <option value="1">1 dia antes</option>
+              <option value="3">3 dias antes</option>
+              <option value="7">1 semana antes</option>
+              <option value="15">15 dias antes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="ajuda">O aviso chega às 8h no sininho da Comunidade e no celular, se você ligou os avisos no celular.</p>
+      <p class="aviso-conta" id="aviso-lembrete" role="alert" hidden></p>
+      <button type="submit" class="btn">Salvar lembrete</button>
     </form>
   </dialog>
 

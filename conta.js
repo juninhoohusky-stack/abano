@@ -532,6 +532,7 @@
         painel.hidden = false;
         preencherPerfil();
         carregarPets();
+        carregarRotina();
         // ONG ou protetor aprovado: o botão vira atalho para os pedidos de adoção
         sb.rpc("minha_organizacao").then(function (o) {
           var l = $("link-ong");
@@ -754,6 +755,7 @@
         if (r.error) { aviso($("aviso-pets"), traduzir(r.error)); return; }
         pets = r.data || [];
         desenharPets();
+        desenharRotina();
       });
     }
     function desenharPets() {
@@ -873,6 +875,214 @@
         carregarPets();
       });
     }
+
+    // ---------- Rotina do pet: lembretes de ração, vacina, vermífugo e remédio ----------
+    var ROTINA = {
+      racao: { nome: "Ração", busca: "ração", icone: '<path d="M6 3h12l1 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7z"/><path d="M5 7h14M9.5 12.5h5"/>' },
+      vacina: { nome: "Vacina", repetir: 365, antes: 7, icone: '<path d="m18 2 4 4M16 4l4 4M14.5 5.5l4 4L9 19H5v-4z"/><path d="m9 11 2 2M12 8l2 2"/>' },
+      vermifugo: { nome: "Vermífugo", busca: "vermífugo", repetir: 90, antes: 3, icone: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.6 8.6 4.8 6.8"/>' },
+      antipulgas: { nome: "Antipulgas", busca: "antipulgas", repetir: 30, antes: 3, icone: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>' },
+      remedio: { nome: "Remédio", busca: "", repetir: 1, antes: 0, icone: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.6 8.6 4.8 6.8"/>' },
+      banho: { nome: "Banho e tosa", repetir: 15, antes: 1, icone: '<path d="M4 12h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M6 12V5.5A2.5 2.5 0 0 1 10.5 4M6 20l-1 1.5M18 20l1 1.5"/>' },
+      outro: { nome: "Lembrete", repetir: null, antes: 0, icone: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>' }
+    };
+    var lembretes = null, registros = {}, editandoLb = null;
+    var dlgLb = $("dialogo-lembrete"), flb = $("form-lembrete"), avisoLb = $("aviso-lembrete");
+    function doisDig(n) { return (n < 10 ? "0" : "") + n; }
+    function isoDe(d) { return d.getFullYear() + "-" + doisDig(d.getMonth() + 1) + "-" + doisDig(d.getDate()); }
+    function hojeIso() { return isoDe(new Date()); }
+    function somarDias(iso, n) { var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoDe(d); }
+    function diasAte(iso) { return Math.round((new Date(iso + "T12:00:00") - new Date(hojeIso() + "T12:00:00")) / 864e5); }
+    function dataCurta(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + (p[0] !== String(new Date().getFullYear()) ? "/" + p[0] : ""); }
+    function nomePet(id) { var p = pets.filter(function (x) { return x.id === id; })[0]; return p ? p.nome : null; }
+
+    function carregarRotina() {
+      Promise.all([
+        sb.from("rotina_lembretes").select("*").eq("dono", conta.id).order("proxima"),
+        sb.from("rotina_registros").select("lembrete,feito_em").eq("dono", conta.id).order("feito_em", { ascending: false }).limit(300)
+      ]).then(function (r) {
+        if (r[0].error) {
+          lembretes = [];
+          aviso($("aviso-rotina"), /rotina_lembretes/.test(r[0].error.message || "") ? "A Rotina do pet está sendo ativada. Volte daqui a pouco." : traduzir(r[0].error));
+          $("btn-add-lembrete").disabled = true;
+          return;
+        }
+        lembretes = r[0].data || [];
+        registros = {};
+        (r[1].data || []).forEach(function (x) { (registros[x.lembrete] = registros[x.lembrete] || []).push(x.feito_em); });
+        desenharRotina();
+        if (location.hash === "#rotina") $("rotina").scrollIntoView({ block: "start" });
+      });
+    }
+    function quandoTexto(l) {
+      var d = diasAte(l.proxima), data = dataCurta(l.proxima);
+      if (l.tipo === "racao") {
+        if (d < 0) return "Já deve ter acabado (" + data + ")";
+        if (d === 0) return "Acaba hoje";
+        if (d === 1) return "Acaba amanhã";
+        return "Acaba em " + d + " dias · " + data;
+      }
+      if (!l.ativo) return "Feito";
+      if (d < 0) return "Atrasado desde " + data;
+      if (d === 0) return "É hoje";
+      if (d === 1) return "É amanhã";
+      return "Em " + d + " dias · " + data;
+    }
+    function desenharRotina() {
+      if (!lembretes) return;
+      var lista = $("lista-rotina");
+      lista.textContent = "";
+      $("rotina-vazio").hidden = lembretes.length > 0;
+      lembretes.forEach(function (l) {
+        var info = ROTINA[l.tipo] || ROTINA.outro, d = diasAte(l.proxima);
+        var li = document.createElement("li");
+        li.className = "rotina-item" + (!l.ativo ? "" : d < 0 ? " atrasado" : d <= Math.max(l.antecedencia_dias, 0) ? " perto" : "");
+        var ico = document.createElement("span"); ico.className = "rotina-ico";
+        ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + info.icone + "</svg>";
+        var txt = document.createElement("div");
+        var h = document.createElement("h3"); h.textContent = l.titulo;
+        var meta = document.createElement("p");
+        meta.textContent = [nomePet(l.pet) || (pets.length > 1 ? "Todos os pets" : null), l.produto && l.produto !== l.titulo ? l.produto : null, l.quantidade,
+          l.tipo === "racao" && l.repetir_dias ? "dura " + l.repetir_dias + " dias" : null].filter(Boolean).join(" · ");
+        var q = document.createElement("p"); q.className = "rotina-quando"; q.textContent = quandoTexto(l);
+        txt.appendChild(h); if (meta.textContent) txt.appendChild(meta); txt.appendChild(q);
+        var acoes = document.createElement("div"); acoes.className = "rotina-acoes";
+        if (l.ativo) {
+          var feito = document.createElement("button"); feito.type = "button"; feito.className = "btn";
+          feito.textContent = l.tipo === "racao" ? "Comprei / abri outro saco" : "Feito";
+          feito.addEventListener("click", function () { marcarFeito(l, feito); });
+          acoes.appendChild(feito);
+        }
+        if (info.busca !== undefined && (l.produto || info.busca)) {
+          var loja = document.createElement("a"); loja.className = "btn btn-sec";
+          loja.href = "loja.html?q=" + encodeURIComponent(l.produto || info.busca);
+          loja.textContent = "Ver nos Achadinhos";
+          acoes.appendChild(loja);
+        }
+        var ed = document.createElement("button"); ed.type = "button"; ed.className = "link-botao"; ed.textContent = "Editar";
+        ed.setAttribute("aria-label", "Editar " + l.titulo);
+        ed.addEventListener("click", function () { abrirLembrete(l); });
+        var rm = document.createElement("button"); rm.type = "button"; rm.className = "link-botao"; rm.textContent = "Apagar";
+        rm.setAttribute("aria-label", "Apagar " + l.titulo);
+        rm.addEventListener("click", function () { apagarLembrete(l); });
+        acoes.appendChild(ed); acoes.appendChild(rm);
+        li.appendChild(ico); li.appendChild(txt); li.appendChild(acoes);
+        var hist = registros[l.id];
+        if (hist && hist.length) {
+          var hp = document.createElement("p"); hp.className = "rotina-hist";
+          hp.textContent = (l.tipo === "racao" ? "Compras: " : "Feito em: ") + hist.slice(0, 6).map(dataCurta).join(", ") + (hist.length > 6 ? "…" : "");
+          li.appendChild(hp);
+        }
+        lista.appendChild(li);
+      });
+    }
+    function marcarFeito(l, botao) {
+      ocupado(botao, true, "Salvando…");
+      sb.rpc("rotina_feito", { p_lembrete: l.id }).then(function (r) {
+        if (r.error) { ocupado(botao, false); aviso($("aviso-rotina"), r.error.message || traduzir(r.error)); return; }
+        aviso($("aviso-rotina"), l.tipo === "racao" ? "Pronto! A contagem do saco novo começou hoje." : "Pronto! Anotado no histórico.", true);
+        carregarRotina();
+      });
+    }
+    function apagarLembrete(l) {
+      if (!confirm("Apagar o lembrete “" + l.titulo + "” e o histórico dele?")) return;
+      sb.from("rotina_lembretes").delete().eq("id", l.id).then(function (r) {
+        if (r.error) { aviso($("aviso-rotina"), traduzir(r.error)); return; }
+        carregarRotina();
+      });
+    }
+    function mostrarCamposLb() {
+      var racao = flb.tipo.value === "racao";
+      $("lb-racao").hidden = !racao; $("lb-saude").hidden = racao;
+      calcularRacao();
+    }
+    function calcularRacao() {
+      var dura = parseInt(flb.dura.value, 10), compra = flb.compra.value, antes = parseInt(flb.antes_racao.value, 10) || 0;
+      var el = $("lb-calculo");
+      if (!(dura > 0) || !compra) { el.textContent = "10 dias costumam dar tempo de a entrega da Shopee ou do Mercado Livre chegar."; return; }
+      var fim = somarDias(compra, dura), avisa = somarDias(fim, -antes);
+      el.textContent = "O saco acaba por volta de " + dataCurta(fim) + ". A gente avisa em " + dataCurta(avisa) + (antes ? ", " + antes + (antes === 1 ? " dia" : " dias") + " antes." : ", no dia.");
+    }
+    function abrirLembrete(l, tipo) {
+      editandoLb = l || null;
+      flb.reset(); aviso(avisoLb, "");
+      flb.pet.innerHTML = '<option value="">' + (pets.length > 1 ? "Todos os pets" : pets.length ? "Meu pet" : "Sem pet cadastrado") + "</option>" +
+        pets.map(function (p) { return '<option value="' + p.id + '">' + p.nome.replace(/[<>&"]/g, "") + "</option>"; }).join("");
+      if (pets.length === 1 && !l) flb.pet.value = pets[0].id;
+      $("titulo-lembrete").textContent = l ? "Editar lembrete" : "Novo lembrete";
+      flb.tipo.value = l ? l.tipo : tipo || "racao";
+      flb.tipo.disabled = !!l;
+      if (l) {
+        flb.pet.value = l.pet || "";
+        if (l.tipo === "racao") {
+          flb.produto_racao.value = l.produto || ""; flb.kg.value = l.quantidade || "";
+          flb.dura.value = l.repetir_dias || ""; flb.compra.value = l.repetir_dias ? somarDias(l.proxima, -l.repetir_dias) : "";
+          flb.antes_racao.value = l.antecedencia_dias;
+        } else {
+          flb.titulo.value = l.titulo; flb.produto.value = l.produto || ""; flb.data.value = l.proxima;
+          flb.repetir.value = l.repetir_dias ? String(l.repetir_dias) : "";
+          if (l.repetir_dias && flb.repetir.value !== String(l.repetir_dias)) {
+            var o = document.createElement("option"); o.value = l.repetir_dias; o.textContent = "A cada " + l.repetir_dias + " dias"; flb.repetir.appendChild(o); flb.repetir.value = String(l.repetir_dias);
+          }
+          flb.antes.value = String(l.antecedencia_dias);
+        }
+      } else {
+        flb.compra.value = hojeIso();
+        preencherPadraoLb();
+      }
+      mostrarCamposLb();
+      dlgLb.showModal();
+    }
+    function preencherPadraoLb() {
+      var info = ROTINA[flb.tipo.value];
+      if (flb.tipo.value === "racao") return;
+      flb.titulo.value = flb.tipo.value === "outro" ? "" : info.nome;
+      flb.repetir.value = info.repetir ? String(info.repetir) : "";
+      flb.antes.value = String(info.antes || 0);
+      if (!flb.data.value) flb.data.value = hojeIso();
+    }
+    flb.tipo.addEventListener("change", function () { preencherPadraoLb(); mostrarCamposLb(); });
+    ["dura", "compra", "antes_racao"].forEach(function (n) { flb[n].addEventListener("input", calcularRacao); });
+    $("btn-add-lembrete").addEventListener("click", function () { abrirLembrete(null); });
+    $("btn-lembrete-racao").addEventListener("click", function () { abrirLembrete(null, "racao"); });
+    $("fechar-lembrete").addEventListener("click", function () { dlgLb.close(); });
+    flb.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var tipo = flb.tipo.value, d = { pet: flb.pet.value || null };
+      if (tipo === "racao") {
+        var dura = parseInt(flb.dura.value, 10), antes = parseInt(flb.antes_racao.value, 10);
+        marcar(flb.dura, !(dura >= 1 && dura <= 365)); marcar(flb.compra, !flb.compra.value);
+        if (!(dura >= 1 && dura <= 365)) { aviso(avisoLb, "Diga quantos dias dura um saco de ração (de 1 a 365)."); flb.dura.focus(); return; }
+        if (!flb.compra.value) { aviso(avisoLb, "Diga quando você abriu o saco atual."); flb.compra.focus(); return; }
+        if (!(antes >= 0 && antes <= 60)) antes = 10;
+        d.produto = flb.produto_racao.value.trim() || null;
+        d.titulo = "Ração" + (nomePet(d.pet) ? " de " + nomePet(d.pet) : "");
+        d.quantidade = flb.kg.value.trim() || null;
+        d.repetir_dias = dura; d.antecedencia_dias = Math.min(antes, dura);
+        d.proxima = somarDias(flb.compra.value, dura);
+      } else {
+        d.titulo = flb.titulo.value.trim();
+        marcar(flb.titulo, !d.titulo); marcar(flb.data, !flb.data.value);
+        if (!d.titulo) { aviso(avisoLb, "Dê um nome ao lembrete, por exemplo: Vacina V10."); flb.titulo.focus(); return; }
+        if (!flb.data.value) { aviso(avisoLb, "Escolha a data da próxima vez."); flb.data.focus(); return; }
+        d.produto = flb.produto.value.trim() || null;
+        d.proxima = flb.data.value;
+        d.repetir_dias = parseInt(flb.repetir.value, 10) || null;
+        d.antecedencia_dias = parseInt(flb.antes.value, 10) || 0;
+        d.ativo = true;
+      }
+      if (!editandoLb || editandoLb.proxima !== d.proxima || editandoLb.antecedencia_dias !== d.antecedencia_dias) d.avisado_para = null;
+      var botao = flb.querySelector("button[type=submit]");
+      ocupado(botao, true, "Salvando…");
+      (editandoLb ? sb.from("rotina_lembretes").update(d).eq("id", editandoLb.id)
+        : sb.from("rotina_lembretes").insert(Object.assign({ dono: conta.id, tipo: tipo }, d))).then(function (r) {
+        ocupado(botao, false);
+        if (r.error) { aviso(avisoLb, r.error.message && /limite/.test(r.error.message) ? r.error.message : traduzir(r.error)); return; }
+        dlgLb.close();
+        aviso($("aviso-rotina"), "Lembrete salvo! A gente avisa no sininho às 8h.", true);
+        carregarRotina();
+      });
+    });
 
     // Preferências e conta
     $("pref-novidades").addEventListener("change", function () {

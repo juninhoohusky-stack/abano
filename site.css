@@ -386,7 +386,7 @@ img,svg{display:block}
 .fc .sub{color:var(--suave);font-size:var(--t-base);margin-bottom:var(--e-1)}
 .fc label.rot{display:block;font-weight:800;font-size:var(--t-sm);margin:var(--e-4) 0 var(--e-2);color:var(--tinta)}
 .fc .opcional{font-weight:600;color:var(--suave)}
-.fc input[type=text],.fc input[type=email],.fc input[type=password],.fc select,.fc textarea{width:100%;min-height:48px;padding:var(--e-3) var(--e-3);border:1.5px solid transparent;border-radius:var(--raio-sm);font-size:var(--t-corpo);font-family:inherit;color:var(--tinta);background:var(--areia);transition:border-color .2s,box-shadow .2s,background-color .2s}
+.fc input[type=text],.fc input[type=email],.fc input[type=password],.fc input[type=number],.fc input[type=date],.fc select,.fc textarea{width:100%;min-height:48px;padding:var(--e-3) var(--e-3);border:1.5px solid transparent;border-radius:var(--raio-sm);font-size:var(--t-corpo);font-family:inherit;color:var(--tinta);background:var(--areia);transition:border-color .2s,box-shadow .2s,background-color .2s}
 .fc textarea{min-height:96px;resize:vertical;line-height:1.45}
 .fc input:focus,.fc select:focus,.fc textarea:focus{outline:none;border-color:var(--marca);background:var(--superficie);box-shadow:0 0 0 4px var(--marca-clara)}
 .fc [aria-invalid=true]{border-color:var(--marca)}
