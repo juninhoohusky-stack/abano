@@ -787,7 +787,9 @@
         qr.setAttribute("aria-label", "Perfil com QR Code de " + p.nome);
         var cd = document.createElement("a"); cd.className = "link-botao pet-qr"; cd.href = "card-pet.html?pet=" + encodeURIComponent(p.id); cd.textContent = "Criar card";
         cd.setAttribute("aria-label", "Criar card para compartilhar " + p.nome);
-        acoes.appendChild(ed); acoes.appendChild(cd); acoes.appendChild(qr); acoes.appendChild(rm);
+        var dc = document.createElement("a"); dc.className = "link-botao pet-qr"; dc.href = "documentos-pet.html?pet=" + encodeURIComponent(p.id); dc.textContent = "Carteirinha e certidão";
+        dc.setAttribute("aria-label", "Carteirinha e certidão de nascimento de " + p.nome);
+        acoes.appendChild(ed); acoes.appendChild(cd); acoes.appendChild(qr); acoes.appendChild(dc); acoes.appendChild(rm);
         li.appendChild(foto); li.appendChild(txt); li.appendChild(acoes);
         lista.appendChild(li);
       });
