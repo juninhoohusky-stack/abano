@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Abanô Care: gestão para clínicas veterinárias e negócios pet</title>
+<meta name="description" content="Plataforma de gestão empresarial para o mercado pet: clientes, animais, agenda, atendimentos, vacinas, financeiro, estoque e equipe em um só lugar, integrada ao ecossistema Abanô.">
+<meta name="theme-color" content="#203B59">
+<link rel="canonical" href="https://abano.com.br/care/">
+<link rel="icon" href="care/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="care/img/icone-512.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Abanô Care: muito mais que gestão">
+<meta property="og:description" content="Gestão para clínicas veterinárias e negócios pet, integrada ao ecossistema Abanô.">
+<meta property="og:url" content="https://abano.com.br/care/">
+<meta property="og:image" content="https://abano.com.br/care/img/icone-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="care/care.css?v=20261215a">
+<script src="lista.js" defer></script>
+<script src="empresas.js?v=20261215a" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h2M14 14h2M8 17.5h2"/></symbol>
+  <symbol id="i-pessoas" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.9.8 3.2 2.6 3.5 5.2"/></symbol>
+  <symbol id="i-pata" viewBox="0 0 24 24"><circle cx="6.5" cy="10" r="1.9"/><circle cx="10" cy="6" r="1.9"/><circle cx="14" cy="6" r="1.9"/><circle cx="17.5" cy="10" r="1.9"/><path d="M12 12c-2.6 0-5 3-5 5.2 0 1.7 1.3 2.4 2.7 2.4 1 0 1.4-.5 2.3-.5s1.3.5 2.3.5c1.4 0 2.7-.7 2.7-2.4C17 15 14.6 12 12 12z"/></symbol>
+  <symbol id="i-prontuario" viewBox="0 0 24 24"><path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h4.5"/></symbol>
+  <symbol id="i-vacina" viewBox="0 0 24 24"><path d="m17 3 4 4M19 5l-3 3M14.5 5.5l4 4M16.5 7.5 8 16l-3 .5.5-3L14 5M10 11l1.5 1.5M8 13l1.5 1.5M5.5 16.5 3 19"/></symbol>
+  <symbol id="i-financeiro" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h3"/></symbol>
+  <symbol id="i-estoque" viewBox="0 0 24 24"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+  <symbol id="i-equipe" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/></symbol>
+  <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M4 20.5h16M7 17v-5M12 17V7M17 17v-8"/></symbol>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-raio" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></symbol>
+  <symbol id="i-conexao" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="m10.8 7.7-4.1 8M13.2 7.7l4.1 8M8 18h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16 9.5"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-mensagem" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.2-4.2A8.5 8.5 0 1 1 20.5 12z"/></symbol>
+  <symbol id="i-hospital" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M12 7.5v6M9 10.5h6M9.5 20.5v-3h5v3"/></symbol>
+  <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 9.5V20h16V9.5M3 4h18l-1.5 5.5a2.8 2.8 0 0 1-5.2.4 2.8 2.8 0 0 1-4.6 0 2.8 2.8 0 0 1-5.2-.4z"/><path d="M9.5 20v-5h5v5"/></symbol>
+  <symbol id="i-tesoura" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8l12 10M8 16 20 6"/></symbol>
+  <symbol id="i-apito" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5.5"/><path d="M13 10.2 20.5 6v4.5l-5.6 3M3.5 5l2 2M8 3v2.5"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7"/><path d="M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<a class="pular" href="care/#conteudo">Pular para o conteúdo</a>
+
+<header class="topo">
+  <div class="envolve">
+    <a class="topo-logo" href="care/" aria-label="Abanô Care, início"><img src="care/img/logo-claro.svg" alt="" width="186" height="34"></a>
+    <nav aria-label="Seções da página">
+      <ul>
+        <li><a href="care/#gestao">Gestão</a></li>
+        <li><a href="care/#automacao">Automação</a></li>
+        <li><a href="care/#conexao">Conexão Abanô</a></li>
+        <li><a href="care/#planos">Planos</a></li>
+        <li><a href="care/#perguntas">Dúvidas</a></li>
+      </ul>
+    </nav>
+    <a class="botao botao-principal" href="care/#demonstracao"><span class="so-grande">Solicitar demonstração</span><span class="so-celular">Demonstração</span></a>
+  </div>
+</header>
+
+<main id="conteudo">
+
+  <section class="abertura" aria-labelledby="titulo-principal">
+    <div class="envolve">
+      <div>
+        <span class="selo">Plataforma para o mercado pet</span>
+        <h1 id="titulo-principal">Muito mais que gestão. <span>Um ecossistema de conexões.</span></h1>
+        <p class="linha-fina">Sua empresa merece uma gestão mais simples, organizada e integrada. Clientes, animais, agenda, atendimentos, financeiro e equipe em uma única plataforma.</p>
+        <div class="acoes">
+          <a class="botao botao-claro" href="care/#demonstracao">Solicitar demonstração <svg class="icone" aria-hidden="true"><use href="#i-seta"/></svg></a>
+          <a class="botao botao-contorno" href="care/#gestao">Ver o que tem</a>
+        </div>
+      </div>
+
+      <div class="painel" role="img" aria-label="Exemplo da tela de agenda do Abanô Care, com três atendimentos do dia e um aviso de vacina enviada ao app do tutor">
+        <div class="painel-topo"><div><small>Terça, 15 de dezembro</small><br><b>Agenda de hoje</b></div><img src="care/img/simbolo-claro.svg" alt="" width="46" height="28"></div>
+        <div class="painel-corpo">
+          <div class="numeros">
+            <div><small>Atendimentos</small><strong>12</strong></div>
+            <div><small>Vacinas</small><strong>5</strong></div>
+            <div><small>Retornos</small><strong>3</strong></div>
+          </div>
+          <div class="item-agenda"><time>09:00</time><div><b>Thor</b> · consulta<br><small>Tutora: Marina</small></div><span class="etiqueta etiqueta-conectado">Conectado à Abanô</span></div>
+          <div class="item-agenda"><time>10:30</time><div><b>Mia</b> · vacina V5<br><small>Tutor: Carlos</small></div><span class="etiqueta etiqueta-ok">Confirmado</span></div>
+          <div class="item-agenda"><time>11:15</time><div><b>Bento</b> · retorno<br><small>Tutora: Ana</small></div><span class="etiqueta etiqueta-ok">Confirmado</span></div>
+          <div class="aviso-conexao"><svg class="icone" aria-hidden="true"><use href="#i-conexao"/></svg><span>A vacina da Mia foi registrada e já aparece na carteirinha dela no app do tutor.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-apresenta">
+    <div class="envolve apresenta">
+      <div class="chamada">
+        <p class="sobre">O que é a Abanô Care</p>
+        <h2 id="t-apresenta">Sua clínica em um só lugar.</h2>
+        <p>A Abanô Care é uma plataforma completa de gestão empresarial para o mercado pet. Reúna clientes, animais, atendimentos, agenda, financeiro, estoque, equipe e automações em um único ambiente.</p>
+        <p>E existe algo além da gestão: sua empresa passa a fazer parte do ecossistema Abanô, uma comunidade que conecta tutores, animais, serviços e empresas do mercado pet.</p>
+      </div>
+      <div class="pilares">
+        <div class="pilar"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg></span><div><h3>Gestão</h3><p>Organização e controle do seu negócio, do cadastro ao relatório.</p></div></div>
+        <div class="pilar"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-raio"/></svg></span><div><h3>Inteligência</h3><p>Automação e praticidade para tirar tarefas manuais da rotina.</p></div></div>
+        <div class="pilar pilar-destaque"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-conexao"/></svg></span><div><h3>Conexão</h3><p>Integração com o ecossistema Abanô, com autorização do tutor.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao secao-cinza" id="gestao" aria-labelledby="t-gestao">
+    <div class="envolve">
+      <div class="chamada">
+        <p class="sobre">Gestão</p>
+        <h2 id="t-gestao">Tudo o que a sua rotina precisa, sem planilha espalhada.</h2>
+        <p>Os módulos conversam entre si: o atendimento puxa o histórico do animal, a vacina gera o lembrete e o caixa já sabe o que foi feito.</p>
+      </div>
+      <ul class="modulos">
+        <li><svg class="icone" aria-hidden="true"><use href="#i-pessoas"/></svg><h3>Clientes</h3><p>Cadastro dos tutores com contatos, histórico e preferências.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-pata"/></svg><h3>Animais</h3><p>Ficha de cada paciente com espécie, raça, peso e todo o histórico.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><h3>Agenda</h3><p>Consultas, retornos e procedimentos por profissional e por sala.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-prontuario"/></svg><h3>Atendimento e prontuário</h3><p>Anamnese, exame, diagnóstico, prescrição e anexos no mesmo lugar.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-vacina"/></svg><h3>Vacinas e procedimentos</h3><p>Controle de doses, lotes e próximas datas de cada animal.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-financeiro"/></svg><h3>Financeiro</h3><p>Recebimentos, despesas e caixa do dia, sem fechar conta no papel.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-estoque"/></svg><h3>Estoque</h3><p>Medicamentos, vacinas e produtos com entradas, saídas e alertas.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-equipe"/></svg><h3>Equipe e permissões</h3><p>Cada pessoa vê só o que precisa: veterinário, recepção, financeiro.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-relatorio"/></svg><h3>Relatórios e indicadores</h3><p>Atendimentos, faturamento e retornos em números fáceis de ler.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-organiza">
+    <div class="envolve duas-colunas">
+      <div class="chamada">
+        <p class="sobre">Organização</p>
+        <h2 id="t-organiza">Menos tempo procurando informação, mais tempo cuidando.</h2>
+        <p>A Abanô Care foi pensada para o balcão, o consultório e a gestão, cada um com a informação certa na hora certa.</p>
+      </div>
+      <ul class="lista-check">
+        <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Histórico do animal à mão</b><span>Consultas, vacinas, exames e prescrições em uma linha do tempo.</span></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Recepção sem fila de papel</b><span>Encontre o tutor pelo nome ou telefone e veja a agenda do dia num olhar.</span></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Equipe alinhada</b><span>Permissões por função e registro de quem fez cada alteração.</span></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Decisões com números</b><span>Relatórios simples para acompanhar o mês sem montar planilha.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="secao secao-gelo" id="automacao" aria-labelledby="t-automacao">
+    <div class="envolve duas-colunas">
+      <div>
+        <div class="chamada">
+          <p class="sobre">Inteligência e automação</p>
+          <h2 id="t-automacao">A plataforma lembra por você.</h2>
+          <p>Tarefas repetitivas ficam por conta do sistema, e a equipe ganha tempo para o atendimento.</p>
+        </div>
+        <ul class="lista-check">
+          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Lembretes de vacinas e retornos</b><span>A próxima dose já entra na agenda quando a vacina é aplicada.</span></div></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Comunicação com clientes</b><span>Confirmações e avisos sem precisar mandar mensagem um por um.</span></div></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Integrações</b><span>Preparada para conversar com outros sistemas que você já usa.</span></div></li>
+        </ul>
+      </div>
+      <div class="cartao-lembrete" aria-label="Exemplo de lembretes automáticos">
+        <h3>Próximos lembretes automáticos</h3>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-vacina"/></svg><div>Reforço da antirrábica do Thor<small>Aviso ao tutor 7 dias antes</small></div></div>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><div>Retorno do Bento<small>Confirmação no dia anterior</small></div></div>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg><div>Vermífugo da Mia<small>Lembrete a cada 3 meses</small></div></div>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-estoque"/></svg><div>Vacina V10 abaixo do mínimo<small>Alerta para a equipe</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao conexao" id="conexao" aria-labelledby="t-conexao">
+    <div class="envolve">
+      <div class="chamada">
+        <p class="sobre">Conexão Abanô</p>
+        <h2 id="t-conexao">A sua clínica dentro de um ecossistema que já reúne tutores e seus animais.</h2>
+        <p>A Abanô é uma comunidade gratuita para quem tem pet, com carteirinha de vacinas, lembretes, adoção, clubes e muito mais. Com a Abanô Care, a sua empresa pode se conectar a esse universo.</p>
+      </div>
+      <ol class="passos">
+        <li><h3>Você cadastra o cliente</h3><p>Se o tutor já tem conta na Abanô, a plataforma identifica e oferece o vínculo.</p></li>
+        <li><h3>O tutor autoriza</h3><p>Nada é compartilhado sem a autorização dele, que pode revogar quando quiser.</p></li>
+        <li><h3>As informações conversam</h3><p>A vacina registrada na clínica atualiza o histórico do animal no app, e o tutor recebe os lembretes.</p></li>
+      </ol>
+      <div class="frase-rede">
+        <div>A clínica administra seu negócio.<small>Gestão completa, no seu ritmo.</small></div>
+        <div>O tutor ganha praticidade.<small>Histórico e lembretes no celular.</small></div>
+        <div>A Abanô fortalece sua rede.<small>Mais possibilidades de relacionamento.</small></div>
+      </div>
+      <p class="nota-lgpd"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span>Todas as integrações respeitam a LGPD, as permissões de acesso e a privacidade dos dados. A conexão é uma possibilidade do ecossistema, não uma promessa de número de clientes ou de faturamento.</span></p>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-segmentos">
+    <div class="envolve">
+      <div class="chamada">
+        <p class="sobre">Segmentos</p>
+        <h2 id="t-segmentos">Começa pelas clínicas. Nasce pronta para o mercado pet.</h2>
+        <p>A primeira versão é feita para clínicas veterinárias. A mesma base vai receber módulos próprios para cada tipo de negócio.</p>
+      </div>
+      <ul class="segmentos">
+        <li class="agora"><svg class="icone" aria-hidden="true"><use href="#i-pata"/></svg><div><b>Clínicas veterinárias</b><small>Primeira versão</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-hospital"/></svg><div><b>Hospitais veterinários</b><small>Em seguida</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><div><b>Pet shops</b><small>Em seguida</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-tesoura"/></svg><div><b>Banho e tosa</b><small>Em seguida</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-apito"/></svg><div><b>Adestradores</b><small>Em seguida</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-casa"/></svg><div><b>Hotéis e hospedagens</b><small>Em seguida</small></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="secao secao-cinza" id="planos" aria-labelledby="t-planos">
+    <div class="envolve">
+      <div class="chamada">
+        <p class="sobre">Planos</p>
+        <h2 id="t-planos">Um plano para cada momento da sua empresa.</h2>
+        <p>Assinatura mensal, sem instalação. Os valores serão apresentados na demonstração.</p>
+      </div>
+      <div class="planos">
+        <article class="plano">
+          <h3>Start</h3>
+          <p class="para">Para pequenas empresas e operações em fase inicial.</p>
+          <ul>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Clientes, animais e agenda</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Atendimento e vacinas</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Conexão Abanô</li>
+          </ul>
+          <p class="valor">Valor na demonstração</p>
+        </article>
+        <article class="plano plano-meio">
+          <span class="rotulo">Gestão completa</span>
+          <h3>Pro</h3>
+          <p class="para">Para empresas que precisam de uma gestão mais completa.</p>
+          <ul>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Tudo do Start</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Financeiro e estoque</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Equipe, permissões e relatórios</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Lembretes automáticos</li>
+          </ul>
+          <p class="valor">Valor na demonstração</p>
+        </article>
+        <article class="plano">
+          <h3>Business</h3>
+          <p class="para">Para empresas maiores, com várias unidades e operações avançadas.</p>
+          <ul>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Tudo do Pro</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Várias unidades</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Integrações e automações avançadas</li>
+          </ul>
+          <p class="valor">Valor na demonstração</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" id="perguntas" aria-labelledby="t-perguntas">
+    <div class="envolve">
+      <div class="chamada">
+        <p class="sobre">Perguntas frequentes</p>
+        <h2 id="t-perguntas">Dúvidas sobre a plataforma</h2>
+      </div>
+      <div class="perguntas">
+        <details><summary>Meus clientes precisam ter conta na Abanô?</summary><p>Não. A Abanô Care funciona como sistema de gestão completo para qualquer cliente. A conexão com a Abanô é um recurso a mais para os tutores que já usam o app ou que quiserem usar.</p></details>
+        <details><summary>Os dados do tutor são compartilhados sem autorização?</summary><p>Não. O vínculo entre a clínica e a conta do tutor na Abanô só acontece quando ele autoriza, e pode ser desfeito a qualquer momento. Tudo segue a LGPD.</p></details>
+        <details><summary>Preciso instalar alguma coisa?</summary><p>Não. A plataforma funciona no navegador, no computador, no tablet ou no celular.</p></details>
+        <details><summary>Quanto custa?</summary><p>São três planos de assinatura mensal: Start, Pro e Business. Os valores são apresentados na demonstração, de acordo com o tamanho da sua equipe e o que você precisa.</p></details>
+        <details><summary>Já dá para usar?</summary><p>Estamos começando com um grupo pequeno de clínicas parceiras. Solicite a demonstração e avisamos você sobre as próximas vagas.</p></details>
+        <details><summary>Serve para pet shop, banho e tosa ou adestramento?</summary><p>A primeira versão é para clínicas veterinárias, e os outros segmentos vêm em seguida. Se o seu negócio é de outro tipo, deixe seu contato e avisamos quando o módulo estiver pronto.</p></details>
+        <details><summary>E os dados que tenho no meu sistema atual?</summary><p>Conte na demonstração qual sistema ou planilha você usa hoje. A migração é um dos pontos que combinamos com cada empresa.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao secao-gelo conversao" id="demonstracao" aria-labelledby="t-demo">
+    <div class="envolve">
+      <div>
+        <div class="chamada">
+          <p class="sobre">Solicitar demonstração</p>
+          <h2 id="t-demo">Mais organização para sua rotina. Mais possibilidades para o seu negócio.</h2>
+          <p>Conte um pouco sobre a sua empresa e a nossa equipe entra em contato para mostrar a plataforma.</p>
+        </div>
+        <ul class="lista-depois">
+          <li><svg class="icone" aria-hidden="true"><use href="#i-mensagem"/></svg><span><b>Resposta por e-mail ou WhatsApp</b>, no canal que você preferir.</span></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><span><b>Demonstração por vídeo</b>, no horário que for melhor para você.</span></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span><b>Sem compromisso</b> e sem passar dados de pagamento.</span></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="form-bloco">
+          <form class="emp-form" id="form-care" data-interesse="care" novalidate>
+            <p class="escondido" aria-hidden="true"><label>Não preencha: <input name="campo-robo" tabindex="-1" autocomplete="off"></label></p>
+
+            <label for="c-empresa">Nome da clínica ou empresa</label>
+            <input id="c-empresa" name="empresa" type="text" required maxlength="160" autocomplete="organization">
+
+            <label for="c-tipo">Tipo de negócio</label>
+            <select id="c-tipo" name="tipo_empresa" required>
+              <option value="">Escolha uma opção</option>
+              <option value="clinica">Clínica veterinária</option>
+              <option value="hospital">Hospital veterinário</option>
+              <option value="petshop">Pet shop</option>
+              <option value="banho_tosa">Banho e tosa</option>
+              <option value="adestramento">Adestramento</option>
+              <option value="hospedagem">Hotel ou hospedagem</option>
+              <option value="profissional">Profissional autônomo</option>
+              <option value="outro">Outro</option>
+            </select>
+
+            <div class="duas">
+              <div>
+                <label for="c-profissionais">Pessoas na equipe <span class="opcional">(opcional)</span></label>
+                <select id="c-profissionais" name="profissionais">
+                  <option value="">Escolha</option>
+                  <option value="1">Só eu</option>
+                  <option value="2-5">2 a 5</option>
+                  <option value="6-15">6 a 15</option>
+                  <option value="16+">16 ou mais</option>
+                </select>
+              </div>
+              <div>
+                <label for="c-cidade">Cidade / Estado</label>
+                <input id="c-cidade" name="cidade" type="text" required maxlength="120" placeholder="Ex.: Niterói / RJ">
+              </div>
+            </div>
+
+            <label for="c-sistema">Sistema que usa hoje <span class="opcional">(opcional)</span></label>
+            <input id="c-sistema" name="sistema_atual" type="text" maxlength="80" placeholder="Ex.: planilha, papel, outro sistema">
+
+            <label for="c-nome">Seu nome</label>
+            <input id="c-nome" name="nome" type="text" required maxlength="120" autocomplete="name">
+
+            <div class="duas">
+              <div>
+                <label for="c-email">E-mail</label>
+                <input id="c-email" name="email" type="email" required maxlength="160" autocomplete="email">
+              </div>
+              <div>
+                <label for="c-whats">WhatsApp <span class="opcional">(opcional)</span></label>
+                <input id="c-whats" name="whatsapp" type="tel" maxlength="30" autocomplete="tel" placeholder="(21) 90000-0000">
+              </div>
+            </div>
+
+            <label class="ciente"><input type="checkbox" name="ciente" value="1"> <span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> e aceito receber o contato da Abanô sobre a demonstração.</span></label>
+
+            <p class="form-aviso" role="alert" hidden></p>
+            <button class="botao botao-principal" type="submit">Solicitar demonstração</button>
+          </form>
+        </div>
+        <div class="form-ok" tabindex="-1" hidden>
+          <h3>Pedido recebido!</h3>
+          <p>Obrigado. Nossa equipe vai entrar em contato pelo e-mail ou WhatsApp que você informou.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="rodape">
+  <div class="envolve">
+    <div>
+      <img src="care/img/logo-escuro.svg" alt="Abanô Care" width="164" height="30">
+      <p>Um produto do ecossistema Abanô.</p>
+    </div>
+    <ul>
+      <li><a href="/">Abanô para tutores</a></li>
+      <li><a href="empresas/">Abanô Empresas</a></li>
+      <li><a href="privacidade.html">Privacidade</a></li>
+      <li><a href="mailto:contato@abano.com.br">contato@abano.com.br</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
