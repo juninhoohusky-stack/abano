@@ -257,7 +257,12 @@
           ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-remover="' + esc(q.usuario) + '" aria-label="Cancelar o convite de ' + esc(q.nome) + '">Cancelar</button>'
           : '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-ativo="' + esc(q.usuario) + '">' + (q.ativo ? "Desativar" : "Reativar") + "</button>";
       }
-      return "<tr><td><b>" + esc(q.nome) + (eu ? " (você)" : "") + "</b><small>" + (q.arroba ? "@" + esc(q.arroba) : "") + "</small></td><td>" + papel + "</td><td>" + status + "</td><td class=\"data\">" + data(q.desde) + '</td><td class="acoes">' + acoes + "</td></tr>";
+      var clinico = ["dono", "admin", "veterinario"].indexOf(q.papel) > -1;
+      var crmv = !clinico ? '<span class="sem">—</span>'
+        : pode && (q.papel !== "dono" || meuPapel() === "dono")
+          ? '<label class="so-leitor" for="cr-' + esc(q.usuario) + '">CRMV de ' + esc(q.nome) + '</label><input class="crmv" id="cr-' + esc(q.usuario) + '" data-crmv="' + esc(q.usuario) + '" maxlength="20" placeholder="Ex.: SP-12345" value="' + esc(q.crmv || "") + '">'
+          : esc(q.crmv || "—");
+      return "<tr><td><b>" + esc(q.nome) + (eu ? " (você)" : "") + "</b><small>" + (q.arroba ? "@" + esc(q.arroba) : "") + "</small></td><td>" + papel + "</td><td>" + crmv + "</td><td>" + status + "</td><td class=\"data\">" + data(q.desde) + '</td><td class="acoes">' + acoes + "</td></tr>";
     }).join("");
     t.innerHTML = cabeca(estado.empresa.nome, "Equipe") +
       (pode ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Convidar alguém</h2></div>' +
@@ -267,8 +272,9 @@
         '<button class="cc-botao cc-botao-principal" type="submit">' + icone("mais") + "Convidar</button></div>" +
         '<div class="mensagem" id="c-msg" role="status"></div>' +
         '<p class="ajuda" style="margin:0;font-size:14px;color:var(--texto-apoio)">A pessoa precisa ter Conta Abanô. Ela vê o convite quando entrar no Abanô Care e só passa a ter acesso depois de aceitar.</p></form></div>'
-        : '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>Só o dono e a administração convidam e mudam papéis.</span></div>") +
-      '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Pessoa</th><th>Papel</th><th>Status</th><th>Desde</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
+        : '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>Só o dono e a administração convidam, mudam papéis e cadastram o CRMV.</span></div>") +
+      (pode ? '<p class="ajuda-crmv">O CRMV sai na receita impressa e na assinatura do atendimento. Digite e saia do campo para salvar.</p>' : "") +
+      '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Pessoa</th><th>Papel</th><th>CRMV</th><th>Status</th><th>Desde</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
       '<div class="mensagem" id="eq-msg" role="alert"></div>';
 
     var form = $("form-convite");
@@ -286,13 +292,22 @@
       }).catch(function (e) { ocupado(botao, false); aviso($("c-msg"), "erro", esc(traduzir(e))); });
     });
 
-    function depois(p) {
+    function depois(p, ok) {
       p.then(function () { return D.equipe(estado.empresa.id); })
-        .then(function (q) { estado.equipe = q; telaEquipe(t); })
+        .then(function (q) { estado.equipe = q; telaEquipe(t); if (ok) aviso($("eq-msg"), "sucesso", ok); })
         .catch(function (e) { aviso($("eq-msg"), "erro", esc(traduzir(e))); });
     }
     t.querySelectorAll("[data-papel]").forEach(function (s) {
       s.addEventListener("change", function () { depois(D.mudarMembro(estado.empresa.id, s.dataset.papel, { papel: s.value })); });
+    });
+    t.querySelectorAll("[data-crmv]").forEach(function (inp) {
+      inp.addEventListener("change", function () {
+        var v = inp.value.trim().toUpperCase().replace(/\s+/g, " ");
+        if (v && !/^[A-Z]{2}[- ]?\d{1,7}$/.test(v)) {
+          aviso($("eq-msg"), "erro", "Confira o CRMV: a sigla do estado e o número, por exemplo SP-12345."); inp.focus(); return;
+        }
+        depois(D.mudarMembro(estado.empresa.id, inp.dataset.crmv, { crmv: v || null }), "CRMV salvo.");
+      });
     });
     t.querySelectorAll("[data-ativo]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -1079,7 +1094,13 @@
           : (val ? '<div class="leitura"><h3>' + rot + "</h3><p>" + esc(val) + "</p></div>" : "");
       };
       var fisico = EXAME_FISICO.map(function (c) {
-        return aberto ? '<div class="cc-campo"><label for="ef-' + c[0] + '">' + c[1] + '</label><input id="ef-' + c[0] + '" maxlength="40" value="' + esc(ef[c[0]] || "") + '"></div>'
+        if (aberto && c[0] === "ecc") {
+          var ops = '<option value="">—</option>', atual = ef.ecc || "";
+          for (var n = 1; n <= 9; n++) ops += '<option value="' + n + '"' + (String(n) === String(atual) ? " selected" : "") + ">" + n + (n === 1 ? " · muito magro" : n === 5 ? " · ideal" : n === 9 ? " · obeso" : "") + "</option>";
+          if (atual && !/^[1-9]$/.test(String(atual))) ops += '<option value="' + esc(atual) + '" selected>' + esc(atual) + " (registro antigo)</option>";
+          return '<div class="cc-campo"><label for="ef-ecc">' + c[1] + '</label><select id="ef-ecc">' + ops + "</select></div>";
+        }
+        return aberto ? '<div class="cc-campo"><label for="ef-' + c[0] + '">' + c[1] + '</label><input id="ef-' + c[0] + '" maxlength="40"' + (c[0] === "fc" || c[0] === "fr" ? ' inputmode="numeric"' : "") + ' value="' + esc(ef[c[0]] || "") + '"></div>'
           : (ef[c[0]] ? "<div><dt>" + c[1] + "</dt><dd>" + esc(ef[c[0]]) + "</dd></div>" : "");
       }).join("");
       var clinica = aberto
@@ -1184,7 +1205,14 @@
       $("cancelar-at").addEventListener("click", function () {
         if (!window.confirm("Cancelar este atendimento? Ele continua no histórico como cancelado.")) return;
         var b = $("cancelar-at"); ocupado(b, true, "Cancelando…");
-        D.cancelarAtendimento(a.id).then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+        D.cancelarAtendimento(a.id)
+          .then(function () {
+            if (!a.agendamento) return null;
+            return D.agendamento(a.agendamento).then(function (ag) {
+              return ag && ag.status === "em_atendimento" ? D.editarAgendamento(a.agendamento, { status: "chegou" }) : null;
+            }).catch(function () {});
+          })
+          .then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
       });
       // Itens
       function enviarItem(form, msgId, pedido) {

@@ -291,3 +291,9 @@ main { padding: var(--espaco-8); display: grid; gap: var(--espaco-6); align-cont
   .assinatura span { display: block; width: 60%; margin: 0 auto 4pt; border-top: 1px solid #000; }
   .assinatura p { margin: 0; font-weight: 700; } .assinatura small { font-size: 9pt; color: #444; }
 }
+
+/* Equipe: CRMV */
+.cc-tabela input.crmv { width: 130px; min-height: 36px; padding: 0 10px; border: 1px solid var(--borda-campo); border-radius: var(--raio-sm); font: 500 14px/20px var(--font-corpo); color: var(--texto); background: var(--branco); text-transform: uppercase; }
+.cc-tabela input.crmv:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--foco); }
+.cc-tabela .sem { color: var(--texto-apoio); }
+.ajuda-crmv { margin: 0 0 var(--espaco-3); font-size: 14px; color: var(--texto-apoio); }

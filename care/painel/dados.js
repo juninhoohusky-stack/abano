@@ -76,6 +76,7 @@
       },
       criarAgendamento: function (empresa, d) { d.empresa = empresa; return r(care.from("agendamentos").insert(d).select().single()); },
       editarAgendamento: function (id, d) { return r(care.from("agendamentos").update(d).eq("id", id).select().single()); },
+      agendamento: function (id) { return r(care.from("agendamentos").select("id, status").eq("id", id).single()); },
       atendimentos: function (empresa, unidade) {
         return r(care.from("atendimentos").select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, original, pacientes(id, nome, especie, clientes(nome))")
           .eq("empresa", empresa).eq("unidade", unidade).order("realizado_em", { ascending: false }).limit(60));
@@ -407,6 +408,9 @@
             inicio: d.inicio, fim: d.fim, status: "agendado", origem: "care", observacoes: d.observacoes || null, criado_em: agora() };
           regrasAgendamento(b, a); b.agendamentos.push(a); gravar(b); return espera(comJuncao(b, a));
         } catch (x) { return falha(x); }
+      },
+      agendamento: function (aid) {
+        try { var b = ler(); base(b); var a = um(b.agendamentos, aid); exigir(b, a.empresa); return espera({ id: a.id, status: a.status }); } catch (x) { return falha(x); }
       },
       editarAgendamento: function (aid, d) {
         try {
