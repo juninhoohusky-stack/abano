@@ -77,6 +77,15 @@
       criarAgendamento: function (empresa, d) { d.empresa = empresa; return r(care.from("agendamentos").insert(d).select().single()); },
       editarAgendamento: function (id, d) { return r(care.from("agendamentos").update(d).eq("id", id).select().single()); },
       agendamento: function (id) { return r(care.from("agendamentos").select("id, status").eq("id", id).single()); },
+      // Início: vacinas com próxima dose nos próximos 30 dias e exames sem resultado (só equipe clínica enxerga)
+      lembretes: function (empresa) {
+        var hoje = new Date(), d = function (x) { return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+        var fim = new Date(hoje.getTime() + 30 * 864e5);
+        return Promise.all([
+          r(care.from("vacinas_aplicadas").select("id, paciente, vacina, proxima_dose, pacientes(nome)").eq("empresa", empresa).gte("proxima_dose", d(hoje)).lte("proxima_dose", d(fim)).order("proxima_dose")),
+          r(care.from("exames").select("id, paciente, nome, status, pacientes(nome)").eq("empresa", empresa).in("status", ["solicitado", "coletado", "em_analise"]).order("solicitado_em"))
+        ]).then(function (x) { return { vacinas: x[0], exames: x[1] }; });
+      },
       // Exportação: tudo da empresa, de 1.000 em 1.000 (limite de cada resposta do servidor)
       exportar: function (empresa) {
         function tudo(consulta) {
@@ -443,6 +452,20 @@
           });
           return espera({ clientes: copia(da(b.clientes).sort(porNome)), pacientes: copia(da(b.pacientes).sort(porNome)), agendamentos: ags, atendimentos: ats,
             exames: copia(da(b.exames).sort(porData("solicitado_em"))) });
+        } catch (x) { return falha(x); }
+      },
+      lembretes: function (empresa) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, CLINICOS);
+          var hoje = new Date(), d = function (x) { return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+          var h = d(hoje), f = d(new Date(hoje.getTime() + 30 * 864e5));
+          var nome = function (pid) { var p = b.pacientes.filter(function (x) { return x.id === pid; })[0]; return p ? { nome: p.nome } : null; };
+          return espera({
+            vacinas: b.vacinas.filter(function (v) { return v.empresa === empresa && v.proxima_dose && v.proxima_dose >= h && v.proxima_dose <= f; })
+              .sort(function (x, y) { return x.proxima_dose.localeCompare(y.proxima_dose); }).map(function (v) { var c = copia(v); c.pacientes = nome(v.paciente); return c; }),
+            exames: b.exames.filter(function (e) { return e.empresa === empresa && ["solicitado", "coletado", "em_analise"].indexOf(e.status) > -1; })
+              .map(function (e) { var c = copia(e); c.pacientes = nome(e.paciente); return c; })
+          });
         } catch (x) { return falha(x); }
       },
       agendamento: function (aid) {
