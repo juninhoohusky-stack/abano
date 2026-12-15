@@ -16,11 +16,13 @@
   const COR = { creme: "#FFF8F1", papel: "#FFFDF9", vinho: "#4A1028", magenta: "#C8135F", rosa: "#F06A9A", laranja: "#FF8A1E", suave: "#8A6B78", linha: "#EBD9DF" };
   const DOCS = {
     rg: { nome: "Carteirinha", w: 1600, h: 1000 },
+    vacinas: { nome: "Verso: vacinas", w: 1600, h: 1000 },
     certidao: { nome: "Certidão de nascimento", w: 1240, h: 1754 }
   };
   const ESPECIE = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Pet" };
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-  let eu = null, pets = [], pet = null, doc = "rg", fotoCache = {};
+  let eu = null, pets = [], pet = null, doc = "rg", fotoCache = {}, rotina = { lembretes: [], registros: [] };
+  const TIPO_VAC = { vacina: "Vacina", vermifugo: "Vermífugo", antipulgas: "Antipulgas" };
 
   let tt;
   function toast(m) { const t = $("toast-doc"); t.textContent = m; t.classList.add("ver"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("ver"), 3400); }
@@ -195,8 +197,69 @@
     return c;
   }
 
-  const desenhar = (p, x, d) => d === "certidao" ? desenharCertidao(p, x) : desenharRG(p, x);
-  const nomeArquivo = (p, d) => "abano-" + (d === "certidao" ? "certidao" : "carteirinha") + "-" + String(p.nome).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".png";
+  // Verso da carteirinha: vacinas, vermífugos e antipulgas anotados na Rotina do pet
+  const somarDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  function linhasVacina(p) {
+    const meus = rotina.lembretes.filter((l) => TIPO_VAC[l.tipo] && (!l.pet || l.pet === p.id));
+    const linhas = [];
+    meus.forEach((l) => {
+      const feitos = rotina.registros.filter((r) => r.lembrete === l.id).map((r) => String(r.feito_em).slice(0, 10)).sort().reverse();
+      const nome = l.titulo + (l.produto && l.produto.toLowerCase() !== String(l.titulo).toLowerCase() ? " (" + l.produto + ")" : "");
+      feitos.forEach((f, i) => linhas.push({ data: f, nome, tipo: TIPO_VAC[l.tipo], proxima: i === 0 && l.ativo ? l.proxima : l.repetir_dias ? somarDias(f, l.repetir_dias) : "" }));
+      if (!feitos.length && l.ativo) linhas.push({ data: "", nome, tipo: TIPO_VAC[l.tipo], proxima: l.proxima });
+    });
+    return linhas.sort((a, b) => (b.data || "9").localeCompare(a.data || "9"));
+  }
+  async function desenharVacinas(p, x) {
+    const { w: W, h: H } = DOCS.vacinas;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = COR.creme; ctx.fillRect(0, 0, W, H);
+    ctx.save(); retRed(ctx, 0, 0, W, H, 56); ctx.clip();
+    ctx.fillStyle = COR.papel; ctx.fillRect(0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, COR.magenta); g.addColorStop(1, COR.laranja);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, 170); ctx.fillRect(0, H - 70, W, 70);
+    ctx.restore();
+    // Topo
+    marcaAbano(ctx, 70, 112, 74, "#fff");
+    ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#fff";
+    ctx.font = "900 50px Nunito"; ctx.fillText("Carteira de Vacinação", W - 70, 96);
+    ctx.font = "700 28px Nunito"; ctx.fillStyle = "rgba(255,255,255,0.9)";
+    const sub = x.nome + " · Registro " + registro(p);
+    ctx.font = "700 " + caber(ctx, sub, "700", 28, 800) + "px Nunito";
+    ctx.fillText(sub, W - 70, 138);
+    // Tabela
+    const COLS = [{ t: "Data", x: 70 }, { t: "Vacina ou remédio", x: 330 }, { t: "Tipo", x: 1010 }, { t: "Próxima dose", x: 1260 }];
+    const topo = 225, alt = 66, n = 9, fim = topo + 56 + alt * n;
+    ctx.fillStyle = "rgba(200,19,95,0.07)"; retRed(ctx, 50, topo, W - 100, 56, 16); ctx.fill();
+    ctx.textAlign = "left"; ctx.fillStyle = COR.magenta; ctx.font = "900 26px Nunito";
+    COLS.forEach((k) => ctx.fillText(k.t, k.x, topo + 38));
+    const linhas = linhasVacina(p);
+    for (let i = 0; i < n; i++) {
+      const y = topo + 56 + alt * (i + 1);
+      ctx.strokeStyle = COR.linha; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(W - 60, y); ctx.stroke();
+      const l = linhas[i]; if (!l) continue;
+      const base = y - 22;
+      ctx.fillStyle = COR.vinho; ctx.font = "800 30px Nunito";
+      ctx.fillText(l.data ? dataCurta(l.data) : "A fazer", COLS[0].x, base);
+      ctx.font = "900 " + caber(ctx, l.nome, "900", 30, 640) + "px Nunito"; ctx.fillText(l.nome, COLS[1].x, base);
+      ctx.fillStyle = COR.suave; ctx.font = "700 28px Nunito"; ctx.fillText(l.tipo, COLS[2].x, base);
+      ctx.fillStyle = l.proxima ? COR.magenta : COR.suave; ctx.font = "900 30px Nunito";
+      ctx.fillText(l.proxima ? dataCurta(l.proxima) : "—", COLS[3].x, base);
+    }
+    // Colunas verticais leves, para quem anota à mão
+    ctx.strokeStyle = COR.linha; ctx.lineWidth = 2;
+    COLS.slice(1).forEach((k) => { ctx.beginPath(); ctx.moveTo(k.x - 24, topo + 56); ctx.lineTo(k.x - 24, fim); ctx.stroke(); });
+    ctx.textAlign = "left"; ctx.fillStyle = COR.suave; ctx.font = "700 22px Nunito";
+    ctx.fillText(linhas.length ? "Anotado pelo tutor na Rotina do pet do Abanô." : "Anote aqui as vacinas e os remédios, ou use a Rotina do pet no Abanô.", 70, fim + 40);
+    if (linhas.length > n) { ctx.textAlign = "right"; ctx.fillText("+ " + (linhas.length - n) + " registros mais antigos no Abanô", W - 70, fim + 40); }
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.font = "800 26px Nunito";
+    ctx.fillText("Não substitui a carteira de vacinação do veterinário · abano.com.br", W / 2, H - 25);
+    return c;
+  }
+
+  const desenhar = (p, x, d) => d === "certidao" ? desenharCertidao(p, x) : d === "vacinas" ? desenharVacinas(p, x) : desenharRG(p, x);
+  const nomeArquivo = (p, d) => "abano-" + (d === "certidao" ? "certidao" : d === "vacinas" ? "vacinas" : "carteirinha") + "-" + String(p.nome).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".png";
   const paraArquivo = (canvas, nome) => new Promise((ok, falha) => canvas.toBlob((b) => b ? ok(new File([b], nome, { type: "image/png" })) : falha(new Error("Não deu para gerar a imagem.")), "image/png"));
 
   // ---------- Telas ----------
@@ -204,7 +267,7 @@
     const fotoMini = (p) => fotoOk(p.foto_url) ? `<img src="${esc(p.foto_url)}" alt="" loading="lazy">` : `<span class="card-sem-foto">${esc(String(p.nome).charAt(0).toUpperCase())}</span>`;
     app.innerHTML = `<section class="card-escolha" aria-labelledby="doc-t">
       <h1 id="doc-t">Documentos do pet</h1>
-      <p class="card-sub">A carteirinha de identidade e a certidão de nascimento do seu pet, com foto. Para baixar, imprimir e mostrar para todo mundo.</p>
+      <p class="card-sub">A carteirinha de identidade com o verso de vacinas e a certidão de nascimento do seu pet, com foto. Para baixar, imprimir e mostrar para todo mundo.</p>
       <div class="card-grade">${pets.map((p) => `
         <button type="button" class="card-pet doc-pet" data-pet="${esc(p.id)}">
           <span class="card-pet-foto">${fotoMini(p)}</span>
@@ -243,6 +306,7 @@
           <input id="d-tutor" name="tutor" type="text" maxlength="50" value="${esc(x.tutor)}">
           <label class="rot" for="d-cidade">Cidade <span class="opcional">(opcional)</span></label>
           <input id="d-cidade" name="cidade" type="text" maxlength="50" value="${esc(x.cidade)}" placeholder="Ex.: Niterói / RJ">
+          <p class="aviso-conta doc-dica-vac" id="doc-dica-vac"${doc === "vacinas" ? "" : " hidden"}>As vacinas, vermífugos e antipulgas vêm da Rotina do pet: cada vez que você marca “Feito”, entra uma linha aqui. <a href="conta.html#rotina">Abrir a Rotina do pet</a></p>
           ${fotoOk(pet.foto_url) ? "" : '<p class="aviso-conta">Sem foto, o documento sai com a inicial do nome. <a href="conta.html#pets">Adicione uma foto em Meus pets</a>.</p>'}
         </form>
         <div class="doc-lado">
@@ -270,6 +334,7 @@
       guardarExtra(pet, y);
       const palco = $("doc-palco");
       palco.className = "card-palco doc-palco " + doc;
+      $("doc-dica-vac").hidden = doc !== "vacinas";
       botoes.forEach((b) => { b.disabled = true; });
       try {
         const c = await desenhar(pet, y, doc);
@@ -302,7 +367,7 @@
     });
     $("doc-partilhar").addEventListener("click", async () => {
       const arq = await paraArquivo(gerado, nomeArquivo(pet, doc));
-      const texto = `${doc === "certidao" ? "A certidão de nascimento" : "A carteirinha"} de ${dados().nome} 🐾 Faça a do seu pet em abano.com.br`;
+      const texto = `${doc === "certidao" ? "A certidão de nascimento" : doc === "vacinas" ? "A carteira de vacinação" : "A carteirinha"} de ${dados().nome} 🐾 Faça a do seu pet em abano.com.br`;
       if (navigator.canShare && navigator.canShare({ files: [arq] })) {
         try { await navigator.share({ files: [arq], text: texto }); } catch (e) {}
         return;
@@ -311,7 +376,7 @@
       window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
     });
     $("doc-imprimir").addEventListener("click", () => { document.body.classList.add("imprimindo-" + doc); window.print(); });
-    window.addEventListener("afterprint", () => { document.body.classList.remove("imprimindo-rg", "imprimindo-certidao"); });
+    window.addEventListener("afterprint", () => { document.body.classList.remove("imprimindo-rg", "imprimindo-vacinas", "imprimindo-certidao"); });
     atualizar();
   }
 
@@ -330,6 +395,11 @@
     if (!eu.aceitou) { location.replace("conta.html?volta=" + volta); return; }
     const p = await sb.from("pets").select("id,nome,especie,raca,idade,sexo,foto_url,criado_em").eq("dono", eu.id).order("criado_em");
     pets = p.data || [];
+    const [rl, rr] = await Promise.all([
+      sb.from("rotina_lembretes").select("id,pet,tipo,titulo,produto,proxima,repetir_dias,ativo").eq("dono", eu.id).in("tipo", Object.keys(TIPO_VAC)),
+      sb.from("rotina_registros").select("lembrete,feito_em").eq("dono", eu.id).order("feito_em", { ascending: false }).limit(300)
+    ]);
+    rotina = { lembretes: (!rl.error && rl.data) || [], registros: (!rr.error && rr.data) || [] };
     if (!pets.length) {
       app.innerHTML = `<div class="card-vazio"><h1>Documentos do pet</h1><p>Você ainda não cadastrou nenhum pet. Cadastre o primeiro, com uma foto bonita, e volte aqui para criar os documentos dele.</p><a class="btn" href="conta.html#pets">Cadastrar meu pet</a></div>`;
       return;
