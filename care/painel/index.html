@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/care/painel/painel.css?v=20261215d">
+<link rel="stylesheet" href="/care/painel/painel.css?v=20261215e">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="/lista.js" defer></script>
-<script src="/care/painel/dados.js?v=20261215d" defer></script>
-<script src="/care/painel/painel.js?v=20261215d" defer></script>
+<script src="/care/painel/dados.js?v=20261215e" defer></script>
+<script src="/care/painel/painel.js?v=20261215e" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -101,7 +101,10 @@
     <a href="#equipe" data-tela="equipe"><svg class="cc-icone" aria-hidden="true"><use href="#i-equipe"/></svg>Equipe</a>
     <a href="#unidades" data-tela="unidades"><svg class="cc-icone" aria-hidden="true"><use href="#i-predio"/></svg>Unidades</a>
     <a href="#clinica" data-tela="clinica"><svg class="cc-icone" aria-hidden="true"><use href="#i-hospital"/></svg>Dados da clínica</a>
-    <div class="fim"><a href="#" data-sair><svg class="cc-icone" aria-hidden="true"><use href="#i-sair"/></svg>Sair</a></div>
+    <div class="fim">
+      <button type="button" class="recolher" id="recolher-menu" aria-expanded="true" aria-controls="menu"><svg class="cc-icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Recolher menu</span></button>
+      <a href="#" data-sair><svg class="cc-icone" aria-hidden="true"><use href="#i-sair"/></svg>Sair</a>
+    </div>
   </nav>
   <div class="conteudo">
     <div class="barra">

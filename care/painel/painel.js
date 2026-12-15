@@ -197,6 +197,18 @@
   $("cobertura").addEventListener("click", fecharMenu);
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") fecharMenu(); });
 
+  // Recolher o menu no computador (fica só com os ícones; a escolha fica guardada)
+  document.querySelectorAll("#menu a").forEach(function (l) { l.title = l.textContent.trim(); });
+  function recolherMenu(sim) {
+    $("painel").classList.toggle("menu-recolhido", sim);
+    $("recolher-menu").setAttribute("aria-expanded", sim ? "false" : "true");
+    $("recolher-menu").title = sim ? "Abrir menu" : "Recolher menu";
+    $("recolher-menu").querySelector("span").textContent = sim ? "Abrir menu" : "Recolher menu";
+    try { localStorage.setItem("care-menu-recolhido", sim ? "1" : "0"); } catch (e) {}
+  }
+  recolherMenu(localStorage.getItem("care-menu-recolhido") === "1");
+  $("recolher-menu").addEventListener("click", function () { recolherMenu(!$("painel").classList.contains("menu-recolhido")); });
+
   function cabeca(sobre, titulo, acao) {
     return '<div class="cabeca"><div><div class="sobre">' + esc(sobre) + "</div><h1>" + esc(titulo) + "</h1></div>" + (acao || "") + "</div>";
   }
