@@ -1,0 +1,57 @@
+/* Abanô — Histórico de saúde do pet para o veterinário (caderneta-vet.html). Sempre claro e pronto para imprimir em A4 */
+body.vet{background:#F6F1EE;color:#2B1622}
+.vet-pagina{max-width:860px;margin:0 auto;padding:var(--e-6) var(--e-4) var(--e-8)}
+#vet-centro{background:#fff;border-radius:var(--raio-lg);box-shadow:var(--sombra);padding:var(--e-8)}
+.vet-carregando{margin:0;color:#7A6470}
+.vet-cab{display:flex;align-items:center;justify-content:space-between;gap:var(--e-4);padding-bottom:var(--e-4);border-bottom:2px solid #F0E2E8}
+.vet-marca{display:flex;align-items:center;gap:8px}
+.vet-marca .logo-nome{font-size:26px;color:#C8135F}
+.vet-marca .logo-o{color:#FF8A1E}
+.vet-acoes .btn{width:auto;margin:0;min-height:44px}
+.vet-id{display:flex;align-items:center;gap:var(--e-5);margin:var(--e-6) 0 var(--e-4)}
+.vet-foto{width:96px;height:96px;flex:none;border-radius:50%;padding:3px;background:linear-gradient(135deg,#C8135F,#FF8A1E)}
+.vet-foto img,.vet-foto span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;border:3px solid #fff;background:#fff}
+.vet-foto span{background:linear-gradient(135deg,#C8135F,#FF8A1E);color:#fff;font:600 40px Fredoka,var(--fonte);border:0}
+.vet-rotulo{margin:0;font-size:var(--t-sm);font-weight:800;color:#7A6470}
+.vet-id h1{margin:2px 0;font:600 clamp(1.9rem,5vw,2.5rem)/1.1 Fredoka,var(--fonte);color:#2B1622}
+.vet-sub{margin:0;color:#5C4651}
+.vet-alerta{margin:0 0 var(--e-4);padding:var(--e-3) var(--e-4);border-radius:var(--raio-sm);background:#FDE7EF;color:#8E0D44;border-left:5px solid #C8135F}
+.vet-sec{margin-top:var(--e-6);break-inside:avoid-page}
+.vet-sec h2{margin:0 0 var(--e-3);padding-bottom:6px;font-size:var(--t-lg);color:#C8135F;border-bottom:1px solid #F0E2E8}
+.vet-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--e-2) var(--e-4);margin:0}
+.vet-dl .larga{grid-column:1 / -1}
+.vet-dl dt{font-size:var(--t-xs,.78rem);font-weight:800;color:#7A6470}
+.vet-dl dd{margin:2px 0 0;font-weight:700;overflow-wrap:anywhere}
+.vet-tab{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+.vet-tab th{text-align:left;padding:6px 8px;background:#FBF4F7;color:#5C4651;font-weight:800;border-bottom:1px solid #EBD9DF}
+.vet-tab td{padding:8px;border-bottom:1px solid #F3E8EC;vertical-align:top;overflow-wrap:anywhere}
+.vet-tab td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;width:1%}
+.vet-tab tr{break-inside:avoid}
+.vet-det{display:block;color:#5C4651;font-weight:500;margin-top:2px;white-space:pre-line}
+.vet-selo{display:inline-block;padding:0 6px;border-radius:999px;background:#F3E8EC;color:#7A6470;font-size:11px;font-weight:800}
+.vet-nada{color:#8A7580;font-weight:600;margin:0}
+.vet-grafico{display:block;width:100%;height:auto;margin-bottom:var(--e-3)}
+.vet-grafico .g-grade{stroke:#EBD9DF;stroke-width:1}
+.vet-grafico .g-eixo{fill:#7A6470;font:700 12px var(--fonte)}
+.vet-grafico .g-linha{fill:none;stroke:#E06B00;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.vet-grafico .g-ponto{fill:#fff;stroke:#E06B00;stroke-width:3}
+.vet-rodape{margin-top:var(--e-8);padding-top:var(--e-3);border-top:1px solid #F0E2E8;font-size:var(--t-xs,.78rem);color:#7A6470}
+.vet-vazio{text-align:center;padding:var(--e-6) 0}
+.vet-vazio h1{font:600 1.8rem/1.2 Fredoka,var(--fonte);margin:var(--e-3) 0 var(--e-2)}
+.vet-vazio p{color:#5C4651;max-width:46ch;margin:0 auto var(--e-5)}
+.vet-vazio .btn{width:auto}
+@media (max-width:560px){
+  #vet-centro{padding:var(--e-5)}
+  .vet-cab{flex-wrap:wrap}
+  .vet-acoes,.vet-acoes .btn{width:100%}
+  .vet-foto{width:72px;height:72px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  body.vet{background:#fff}
+  .vet-pagina{max-width:none;padding:0}
+  #vet-centro{box-shadow:none;padding:0;border-radius:0}
+  .nao-imprime,.aviso-cookies,[aria-label="Aviso de cookies"],.topo,.barra-app{display:none!important}
+  .vet-sec h2{break-after:avoid}
+  .vet-alerta,.vet-foto,.vet-tab th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

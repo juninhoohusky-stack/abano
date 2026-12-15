@@ -48,7 +48,7 @@
   const FILTROS = [["tudo", "Tudo"], ["saude", "Saúde"], ["peso", "Peso"], ["alimentacao", "Alimentação"], ["momentos", "Momentos"]];
   const ROTINA_TIPO = { vacina: "vacina", vermifugo: "vermifugo", antipulgas: "antipulgas", remedio: "remedio" };
 
-  let eu = null, pets = [], pet = null, ficha = {}, eventos = [], lembretes = [], registros = [];
+  let eu = null, pets = [], pet = null, ficha = {}, eventos = [], lembretes = [], registros = [], links = null;
   let aba = "historia", filtro = "tudo", editando = null, tipoSel = "peso", fotoNova = null;
 
   let tt;
@@ -262,11 +262,12 @@
       ["Alergias", ["alergia"], "alergia"]
     ];
     const caixa = $("painel-saude");
-    caixa.innerHTML = blocos.map(([t, tipos, novo]) => {
+    caixa.innerHTML = `<div class="cad-atalho-vet"><span>Vai ao veterinário? Mande este histórico para ele.</span><button type="button" class="btn btn-sec" id="cad-ir-vet">Compartilhar com o veterinário</button></div>` + blocos.map(([t, tipos, novo]) => {
       const l = todos.filter((it) => tipos.indexOf(it.tipo) >= 0);
       return `<div class="cad-bloco"><div class="cad-cab"><h3>${t}</h3><button type="button" class="link-botao" data-novo="${novo}">+ Adicionar</button></div>
         ${l.length ? `<ol class="cad-linha compacta">${l.map(cartao).join("")}</ol>` : '<p class="cad-dica">Nada registrado ainda.</p>'}</div>`;
     }).join("");
+    $("cad-ir-vet").addEventListener("click", () => { trocarAba("documentos"); $("cad-vet-t").scrollIntoView({ block: "start" }); });
     caixa.querySelectorAll("[data-novo]").forEach((b) => b.addEventListener("click", () => abrirRegistro(null, b.dataset.novo)));
     ligarEditar(caixa);
   }
@@ -280,7 +281,63 @@
       ["card-pet.html?pet=" + id, "Card para compartilhar", "Apresente o pet nas redes sociais.", "momento"],
       ["perfil-qr.html?pet=" + id, "Perfil QR da coleira", "Quem encontrar o pet avisa você na hora.", "adocao"]
     ];
-    $("painel-documentos").innerHTML = `<div class="cad-docs">${docs.map(([h, t, d, ic]) => `<a class="cad-doc" href="${h}">${svg(ic)}<span><b>${t}</b><small>${d}</small></span></a>`).join("")}</div>`;
+    $("painel-documentos").innerHTML = `
+      <section class="cad-vet" aria-labelledby="cad-vet-t">
+        <div class="cad-cab"><h2 id="cad-vet-t">Compartilhar com o veterinário</h2></div>
+        <p class="cad-dica">Mande o histórico de saúde de ${esc(pet.nome)} (ficha rápida, vacinas, peso, consultas, exames, doenças, remédios e alimentação). Os momentos e as fotos não vão.</p>
+        <div class="cad-vet-botoes">
+          ${links ? '<button type="button" class="btn" id="cad-criar-link">Criar link para o veterinário</button>' : ""}
+          <a class="btn btn-sec" href="caderneta-vet.html?pet=${id}" target="_blank" rel="noopener">Imprimir ou salvar PDF</a>
+        </div>
+        ${links ? `<p class="cad-dica mini">O link vale 7 dias e só permite ver, sem mudar nada. Você pode desativar quando quiser.</p><ul class="cad-links" id="cad-links">${linksHtml()}</ul>` : ""}
+      </section>
+      <h2 class="cad-sub">Documentos</h2>
+      <div class="cad-docs">${docs.map(([h, t, d, ic]) => `<a class="cad-doc" href="${h}">${svg(ic)}<span><b>${t}</b><small>${d}</small></span></a>`).join("")}</div>`;
+    const cl = $("cad-criar-link"); if (cl) cl.addEventListener("click", criarLink);
+    ligarLinks();
+  }
+
+  // ---------- Link para o veterinário ----------
+  const urlLink = (t) => location.origin + "/caderneta-vet.html?t=" + encodeURIComponent(t);
+  const ativos = () => (links || []).filter((l) => !l.revogado && new Date(l.expira_em) > new Date());
+  function linksHtml() {
+    const l = ativos();
+    if (!l.length) return "";
+    return l.map((x) => {
+      const exp = new Date(x.expira_em), dd = String(exp.getDate()).padStart(2, "0") + "/" + String(exp.getMonth() + 1).padStart(2, "0");
+      const vis = x.aberturas ? `aberto ${x.aberturas} ${x.aberturas === 1 ? "vez" : "vezes"}` : "ainda não foi aberto";
+      return `<li><div><b>Link ativo até ${dd}</b><small>${vis}</small></div>
+        <div class="cad-link-acoes"><button type="button" class="btn btn-sec" data-copiar="${esc(x.token)}">Copiar</button>
+        <a class="btn btn-sec" href="https://wa.me/?text=${encodeURIComponent("Histórico de saúde de " + pet.nome + " (Abanô): " + urlLink(x.token))}" target="_blank" rel="noopener">WhatsApp</a>
+        <button type="button" class="link-botao" data-revogar="${esc(x.token)}">Desativar</button></div></li>`;
+    }).join("");
+  }
+  function ligarLinks() {
+    const ul = $("cad-links"); if (!ul) return;
+    ul.querySelectorAll("[data-copiar]").forEach((b) => b.addEventListener("click", async () => {
+      const u = urlLink(b.dataset.copiar);
+      try { await navigator.clipboard.writeText(u); toast("Link copiado! Cole na conversa com o veterinário."); }
+      catch (e) { prompt("Copie o link:", u); }
+    }));
+    ul.querySelectorAll("[data-revogar]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("Desativar este link? Quem tiver o link não vai conseguir mais abrir o histórico.")) return;
+      const r = await sb.from("pet_compartilhamentos").update({ revogado: true }).eq("token", b.dataset.revogar);
+      if (r.error) { toast(C.traduzir(r.error)); return; }
+      links = links.map((l) => l.token === b.dataset.revogar ? Object.assign({}, l, { revogado: true }) : l);
+      desenharDocumentos(); toast("Link desativado.");
+    }));
+  }
+  async function criarLink() {
+    const b = $("cad-criar-link"); b.disabled = true;
+    const r = await sb.from("pet_compartilhamentos").insert({ pet: pet.id, dono: eu.id }).select("*").single();
+    b.disabled = false;
+    if (r.error) { toast(C.traduzir(r.error)); return; }
+    links.unshift(r.data); desenharDocumentos();
+    const u = urlLink(r.data.token);
+    if (navigator.share && matchMedia("(pointer:coarse)").matches) {
+      try { await navigator.share({ title: "Histórico de saúde de " + pet.nome, text: "Histórico de saúde de " + pet.nome + " (Abanô)", url: u }); return; } catch (e) {}
+    }
+    try { await navigator.clipboard.writeText(u); toast("Link criado e copiado! Vale por 7 dias."); } catch (e) { toast("Link criado! Use Copiar ou WhatsApp para enviar."); }
   }
 
   // ---------- Registrar / editar ----------
@@ -436,11 +493,12 @@
     pet = pets.find((x) => x.id === q.get("pet")) || (pets.length === 1 ? pets[0] : null);
     if (!pet) { telaEscolha(); return; }
     if (["historia", "peso", "saude", "documentos"].indexOf(q.get("aba")) >= 0) aba = q.get("aba");
-    const [re, rf, rl, rr] = await Promise.all([
+    const [re, rf, rl, rr, rc] = await Promise.all([
       sb.from("pet_eventos").select("*").eq("pet", pet.id).order("data", { ascending: false }).limit(1000),
       sb.from("pet_ficha").select("*").eq("pet", pet.id).maybeSingle(),
       sb.from("rotina_lembretes").select("*").eq("dono", eu.id),
-      sb.from("rotina_registros").select("id,lembrete,feito_em").eq("dono", eu.id).order("feito_em", { ascending: false }).limit(500)
+      sb.from("rotina_registros").select("id,lembrete,feito_em").eq("dono", eu.id).order("feito_em", { ascending: false }).limit(500),
+      sb.from("pet_compartilhamentos").select("*").eq("pet", pet.id).order("criado_em", { ascending: false }).limit(50)
     ]);
     if (re.error && /pet_eventos|does not exist|could not find/i.test(re.error.message || "")) {
       app.innerHTML = '<div class="cad-escolha"><h1>Caderneta do pet</h1><p class="aviso-conta">Quase pronto! Falta ativar a Caderneta no banco de dados do Abanô (arquivo caderneta_pet.sql).</p></div>';
@@ -450,6 +508,7 @@
     ficha = (!rf.error && rf.data) || {};
     lembretes = (!rl.error && rl.data) || [];
     registros = (!rr.error && rr.data) || [];
+    links = rc.error ? null : rc.data || [];   // null = falta rodar o caderneta_vet.sql: só mostra o "Imprimir"
     document.title = "Caderneta de " + pet.nome + " | Abanô";
     ligarDialogos();
     tela();
