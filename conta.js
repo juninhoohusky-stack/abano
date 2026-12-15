@@ -889,7 +889,7 @@
       outro: { nome: "Lembrete", rotulo: "Qual marca vocês usam", ex: "a marca", repetir: null, antes: 0, icone: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>' }
     };
     var MARCAS = {
-      racao: ["Fórmula Natural", "Quatree", "PremieR", "Royal Canin", "Golden", "Pro Plan", "Biofresh", "Guabi Natural", "Farmina N&D", "Hill's", "BioNatural", "Three Dogs", "Three Cats", "Vitta Natural", "Optimum", "Special Dog", "Magnus", "Equilíbrio", "Origens", "Gran Plus", "Pedigree", "Dog Chow", "Cat Chow", "Whiskas", "Friskies", "Max", "Naturalis", "Primocão", "Fresh Meat"],
+      racao: ["Fórmula Natural", "Quatree", "PremieR", "Royal Canin", "Golden", "Pro Plan", "Biofresh", "Guabi Natural", "Farmina N&D", "Hill's", "BioNatural", "Three Dogs", "Three Cats", "Vitta Natural", "Optimum", "Special Dog", "Magnus", "Equilíbrio", "Origens", "GranPlus", "Pet Life", "Special Cat", "Pedigree", "Dog Chow", "Cat Chow", "Whiskas", "Friskies", "Max", "Naturalis", "Primocão", "Fresh Meat"],
       antipulgas: ["Bravecto", "NexGard", "NexGard Spectra", "Simparic", "Credeli", "Revolution", "Frontline", "Advocate", "Seresto", "Scalibor", "Comfortis", "Capstar", "Advantage"],
       vermifugo: ["Drontal", "Milbemax", "Endogard", "Vermivet", "Canex", "Basken", "Vetmax", "Panacur", "Profender", "Petzi"],
       remedio: []
@@ -897,7 +897,7 @@
     // Sugestões para "Outro": o que costuma acabar em casa, com a busca certa nos Achadinhos
     var ITENS = {
       areia: { nome: "Areia higiênica", esp: "gato", cat: "higiene", busca: "areia", quer: /silica|granul|aglomer|biodegrad|areia (para|higien|sanit|de gato)/, nao: /caixa|peneira|\bpa\b|aquario|quartzo|cascalho|coletor/, repetir: 30, antes: 7, marcas: ["Pipicat", "Kets", "Chalesco", "Viva Verde", "Biokats", "Cat's Best", "Granplus", "Max Cat"] },
-      sache: { nome: "Sachê", esp: "gato", cat: "racao", busca: "sachê", repetir: 30, antes: 7, marcas: ["Whiskas", "Felix", "Golden", "PremieR", "Gran Plus", "Optimum", "Friskies"] },
+      sache: { nome: "Sachê", esp: "gato", cat: "racao", busca: "sachê", repetir: 30, antes: 7, marcas: ["Whiskas", "Felix", "Friskies", "GranPlus", "Special Cat", "Golden", "PremieR", "Optimum", "Origens"] },
       tapete: { nome: "Tapete higiênico", esp: "cao", cat: "higiene", busca: "tapete", quer: /higien|sanit|xixi|absorv/, nao: /limpa|estofad|carpete/, repetir: 30, antes: 7, marcas: ["Super Secão", "Chalesco", "Petix", "Expet", "Pet Society", "Turbo Dog"] },
       saquinho: { nome: "Saquinho para cocô", esp: "cao", cat: "passeio", busca: "saquinho", quer: /saquinh|cata/, repetir: 60, antes: 7, marcas: [] },
       petisco: { nome: "Petiscos", cat: "petiscos", busca: "", repetir: 30, antes: 5, marcas: ["Dreamies", "Keldog", "Dentastix", "Doguitos", "Biscrok", "Churu"] },

@@ -5216,6 +5216,269 @@
    ]
   },
   {
+   "id": "cao-racao-pet-life",
+   "nome": "Ração Pet Life para cães (todos os pesos e tipos)",
+   "busca": "ração Pet Life cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Pet Life",
+    "PetLife"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Pet Life cachorro filhote",
+    "ração Pet Life cachorro adulto porte pequeno",
+    "ração Pet Life cachorro adulto porte médio",
+    "ração Pet Life cachorro adulto porte grande",
+    "ração Pet Life cachorro sênior",
+    "ração Pet Life cachorro castrado"
+   ],
+   "exige": "^(?=.*\\bpet ?life\\b)"
+  },
+  {
+   "id": "gato-racao-pet-life",
+   "nome": "Ração Pet Life para gatos (todos os pesos e tipos)",
+   "busca": "ração Pet Life gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Pet Life",
+    "PetLife"
+   ],
+   "porMarca": true,
+   "quantos": 60,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Pet Life gato filhote",
+    "ração Pet Life gato adulto",
+    "ração Pet Life gato castrado",
+    "ração Pet Life gato sênior"
+   ],
+   "exige": "^(?=.*\\bpet ?life\\b)"
+  },
+  {
+   "id": "cao-racao-origens",
+   "nome": "Ração Origens para cães (todos os pesos e tipos)",
+   "busca": "ração Origens cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "Origens"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Origens cachorro filhote",
+    "ração Origens cachorro adulto porte pequeno",
+    "ração Origens cachorro adulto porte médio",
+    "ração Origens cachorro adulto porte grande",
+    "ração Origens cachorro sênior",
+    "ração Origens cachorro castrado"
+   ]
+  },
+  {
+   "id": "gato-racao-origens",
+   "nome": "Ração Origens para gatos (todos os pesos e tipos)",
+   "busca": "ração Origens gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Origens"
+   ],
+   "porMarca": true,
+   "quantos": 60,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Origens gato filhote",
+    "ração Origens gato adulto",
+    "ração Origens gato castrado",
+    "ração Origens gato sênior"
+   ]
+  },
+  {
+   "id": "gato-umida-origens",
+   "nome": "Ração úmida Origens para gatos (sachê, patê e lata)",
+   "busca": "sachê Origens gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Origens"
+   ],
+   "exige": "^(?=.*\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b)",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Origens gato filhote",
+    "sachê Origens gato adulto"
+   ]
+  },
+  {
+   "id": "gato-racao-special-cat",
+   "nome": "Ração Special Cat para gatos (todos os pesos e tipos)",
+   "busca": "ração Special Cat gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Special Cat"
+   ],
+   "porMarca": true,
+   "quantos": 60,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração Special Cat gato filhote",
+    "ração Special Cat gato adulto",
+    "ração Special Cat gato castrado",
+    "ração Special Cat gato sênior"
+   ],
+   "exige": "^(?=.*\\bspecial cat\\b)"
+  },
+  {
+   "id": "gato-umida-special-cat",
+   "nome": "Ração úmida Special Cat para gatos (sachê, patê e lata)",
+   "busca": "sachê Special Cat gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "Special Cat"
+   ],
+   "exige": "^(?=.*\\bspecial cat\\b)(?=.*\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b)",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê Special Cat gato filhote",
+    "sachê Special Cat gato adulto"
+   ]
+  },
+  {
+   "id": "cao-racao-granplus",
+   "nome": "Ração GranPlus para cães (todos os pesos e tipos)",
+   "busca": "ração GranPlus cachorro",
+   "pet": "cao",
+   "nicho": "racao",
+   "marcas": [
+    "GranPlus",
+    "Gran Plus"
+   ],
+   "porMarca": true,
+   "quantos": 80,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "cao",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração GranPlus cachorro filhote",
+    "ração GranPlus cachorro adulto porte pequeno",
+    "ração GranPlus cachorro adulto porte médio",
+    "ração GranPlus cachorro adulto porte grande",
+    "ração GranPlus cachorro sênior",
+    "ração GranPlus cachorro castrado"
+   ],
+   "exige": "^(?=.*\\bgran ?plus\\b)"
+  },
+  {
+   "id": "gato-racao-granplus",
+   "nome": "Ração GranPlus para gatos (todos os pesos e tipos)",
+   "busca": "ração GranPlus gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "GranPlus",
+    "Gran Plus"
+   ],
+   "porMarca": true,
+   "quantos": 60,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "ração GranPlus gato filhote",
+    "ração GranPlus gato adulto",
+    "ração GranPlus gato castrado",
+    "ração GranPlus gato sênior"
+   ],
+   "exige": "^(?=.*\\bgran ?plus\\b)"
+  },
+  {
+   "id": "gato-umida-granplus",
+   "nome": "Ração úmida GranPlus para gatos (sachê, patê e lata)",
+   "busca": "sachê GranPlus gato",
+   "pet": "gato",
+   "nicho": "racao",
+   "marcas": [
+    "GranPlus",
+    "Gran Plus"
+   ],
+   "exige": "^(?=.*\\bgran ?plus\\b)(?=.*\\b(sache|saches|pate|pates|lata|latas|umida|umido|wet)\\b)",
+   "porMarca": true,
+   "quantos": 20,
+   "tipo": "Marca",
+   "area": "animais",
+   "cat": "gato",
+   "sub": "alimentacao",
+   "novo_achadinho": true,
+   "essencial": true,
+   "menorPreco": true,
+   "buscas": [
+    "sachê GranPlus gato filhote",
+    "sachê GranPlus gato adulto"
+   ]
+  },
+  {
    "id": "limpeza-limpador-enzimatico-tira-xixi-e-cheiro",
    "nome": "Limpador enzimático (tira xixi e cheiro)",
    "busca": "limpador enzimático xixi pet",
