@@ -94,7 +94,7 @@
   }
   async function fontes() {
     if (!document.fonts) return;
-    try { await Promise.all([document.fonts.load('700 100px "Dancing Script"'), document.fonts.load('600 100px Fredoka'), document.fonts.load("900 40px Nunito"), document.fonts.load("700 30px Nunito")]); } catch (e) {}
+    try { await Promise.all([document.fonts.load('700 100px "Dancing Script"'), document.fonts.load('600 100px Fredoka'), document.fonts.load('600 100px Fraunces'), document.fonts.load("900 40px Nunito"), document.fonts.load("700 30px Nunito")]); } catch (e) {}
   }
 
   async function desenharRG(p, x) {
@@ -150,59 +150,171 @@
     return c;
   }
 
+  // ---------- Certidão de nascimento (modelo com quadro de dados, QR e espaço para assinar) ----------
+  const ICONES = {
+    calendario: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 9.5h16M8.5 2.5v3M15.5 2.5v3M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01",
+    pata: "M12 12.5c2.7 0 5.2 3.1 5.2 5.4 0 1.7-1.3 2.5-2.7 2.5-1 0-1.6-.5-2.5-.5s-1.5.5-2.5.5c-1.4 0-2.7-.8-2.7-2.5 0-2.3 2.5-5.4 5.2-5.4zM5.8 8.2a1.9 2.4 0 1 0 .1 0zM9.6 3.6a1.9 2.4 0 1 0 .1 0zM14.4 3.6a1.9 2.4 0 1 0 .1 0zM18.2 8.2a1.9 2.4 0 1 0 .1 0z",
+    pelagem: "M6 20.5c.6-5.5 3-11 7-16M10.5 20.5c.6-4.5 2.6-9 6-13M15 20.5c.5-3.2 1.9-6.5 4.5-9.5",
+    paleta: "M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-1 1.4-2-.6-1.2.2-2.3 1.5-2.3H17a3.5 3.5 0 0 0 3.5-3.5c0-5.1-3.8-9.2-8.5-9.2zM7.6 11.2h.01M9.6 7.6h.01M14 7h.01M17 10h.01",
+    local: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 7.6a2.4 2.4 0 1 0 .01 0z",
+    pessoa: "M12 3.5a4 4 0 1 0 .01 0zM4.5 20.5c.9-4 4-6.2 7.5-6.2s6.6 2.2 7.5 6.2z",
+    casa: "M3.5 11 12 3.8l8.5 7.2M6 9.3v11.2h12V9.3M10 20.5v-5.5h4v5.5"
+  };
+  function icone(ctx, nome, x, y, tam, cor) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(tam / 24, tam / 24);
+    ctx.strokeStyle = cor; ctx.lineWidth = 1.7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.stroke(new Path2D(ICONES[nome])); ctx.restore();
+  }
+  function simboloSexo(ctx, fem, cx, cy, r, cor) {
+    ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = r * 0.28; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    if (fem) { ctx.moveTo(cx, cy + r); ctx.lineTo(cx, cy + r * 2.2); ctx.moveTo(cx - r * 0.6, cy + r * 1.65); ctx.lineTo(cx + r * 0.6, cy + r * 1.65); }
+    else { const a = r * 0.72; ctx.moveTo(cx + a, cy - a); ctx.lineTo(cx + r * 1.9, cy - r * 1.9); ctx.moveTo(cx + r * 1.1, cy - r * 1.9); ctx.lineTo(cx + r * 1.9, cy - r * 1.9); ctx.lineTo(cx + r * 1.9, cy - r * 1.1); }
+    ctx.stroke(); ctx.restore();
+  }
+  // Logo do Abanô: patinha + "aban" + "o" com os 3 pontinhos de pata em cima
+  let logoImg = null;
+  async function logoAbano(ctx, cx, base, tam) {
+    if (!logoImg) logoImg = carregarImg("logo-pata.svg").catch(() => null);
+    const img = await logoImg;
+    ctx.save(); ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    ctx.font = "900 " + tam + "px Nunito";
+    const wA = ctx.measureText("aban").width, wO = ctx.measureText("o").width, ic = tam * 1.15, gap = tam * 0.18;
+    const total = ic + gap + wA + wO, x0 = cx - total / 2;
+    if (img) ctx.drawImage(img, x0, base - tam * 0.95, ic, ic);
+    ctx.fillStyle = COR.magenta; ctx.fillText("aban", x0 + ic + gap, base);
+    ctx.fillStyle = COR.laranja; ctx.fillText("o", x0 + ic + gap + wA, base);
+    const ox = x0 + ic + gap + wA + wO / 2, oy = base - tam * 0.66;
+    [[-0.27, 0.06, 0.14], [0, -0.06, 0.145], [0.27, 0.06, 0.14]].forEach(([dx, dy, rr]) => {
+      ctx.beginPath(); ctx.ellipse(ox + dx * tam, oy + dy * tam, rr * tam * 0.62, rr * tam * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+  // Para onde o QR aponta: o Perfil QR do pet (se ativo) ou o perfil do tutor na Comunidade
+  const linkQRCache = {};
+  function linkDoPet(p) {
+    if (!linkQRCache[p.id]) linkQRCache[p.id] = sb.from("pets_qr").select("codigo,ativo").eq("pet", p.id).maybeSingle()
+      .then((r) => r.data && r.data.ativo && r.data.codigo ? "https://abano.com.br/perfil-qr.html?c=" + r.data.codigo : null, () => null)
+      .then((u) => u || (eu && eu.usuario ? "https://abano.com.br/comunidade/?u=" + encodeURIComponent(eu.usuario) : "https://abano.com.br"));
+    return linkQRCache[p.id];
+  }
+  function desenharQR(ctx, texto, x, y, tam) {
+    if (!window.qrcode) return false;
+    const q = window.qrcode(0, "H"); q.addData(texto); q.make();
+    const n = q.getModuleCount(), m = tam / n;
+    ctx.fillStyle = "#fff"; ctx.fillRect(x, y, tam, tam);
+    ctx.fillStyle = COR.vinho;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(Math.floor(x + c * m), Math.floor(y + r * m), Math.ceil(m), Math.ceil(m));
+    const s = tam * 0.24;
+    ctx.fillStyle = "#fff"; retRed(ctx, x + (tam - s) / 2, y + (tam - s) / 2, s, s, s * 0.25); ctx.fill();
+    pata(ctx, x + tam / 2, y + tam / 2 - s * 0.04, s * 0.36, COR.magenta);
+    return true;
+  }
+  function cela(ctx, ico, rot, sub, val, x, y, larg) {
+    icone(ctx, ico, x, y - 34, 62, COR.magenta);
+    const tx = x + 84, w = larg - 96;
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = COR.vinho; ctx.font = "800 27px Nunito"; ctx.fillText(rot, tx, y - 10 - (sub ? 10 : 0));
+    if (sub) { ctx.fillStyle = COR.suave; ctx.font = "600 21px Nunito"; ctx.fillText(sub, tx, y + 12); }
+    const v = val || "—";
+    ctx.fillStyle = COR.vinho; ctx.font = "500 " + caber(ctx, v, "500", 34, w) + "px Nunito"; ctx.fillText(v, tx, y + 30 + (sub ? 16 : 0));
+  }
   async function desenharCertidao(p, x) {
     const { w: W, h: H } = DOCS.certidao;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = COR.papel; ctx.fillRect(0, 0, W, H);
-    // Moldura dupla
-    ctx.strokeStyle = COR.magenta; ctx.lineWidth = 10; retRed(ctx, 50, 50, W - 100, H - 100, 30); ctx.stroke();
-    ctx.strokeStyle = COR.laranja; ctx.lineWidth = 3; retRed(ctx, 78, 78, W - 156, H - 156, 20); ctx.stroke();
-    [[130, 130], [W - 130, 130], [130, H - 130], [W - 130, H - 130]].forEach(([px, py]) => pata(ctx, px, py, 34, "rgba(200,19,95,0.28)"));
-    // Título
-    marcaAbano(ctx, W / 2, 200, 52, COR.magenta, "center");
-    ctx.textAlign = "center"; ctx.fillStyle = COR.vinho;
-    ctx.font = '600 96px Fredoka, Nunito, sans-serif'; ctx.fillText("Certidão de Nascimento", W / 2, 340);
-    ctx.font = "800 34px Nunito"; ctx.fillStyle = COR.suave; ctx.fillText("Registro " + registro(p), W / 2, 405);
+    const ROSA = "#F2B8CD", ROSA_CLARO = "#FCE6EF";
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    // Moldura com faixas curvas nos cantos
+    ctx.save(); retRed(ctx, 28, 28, W - 56, H - 56, 46); ctx.clip();
+    ctx.fillStyle = "#FFFDFB"; ctx.fillRect(0, 0, W, H);
+    const faixa = (pts, larg, alfa) => {
+      const g = ctx.createLinearGradient(pts[0], pts[1], pts[4], pts[5]); g.addColorStop(0, COR.magenta); g.addColorStop(1, COR.laranja);
+      ctx.globalAlpha = alfa; ctx.strokeStyle = g; ctx.lineWidth = larg; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ctx.stroke();
+    };
+    faixa([0, 250, 70, 60, 330, 0], 16, 0.9); faixa([0, 300, 110, 80, 400, 0], 5, 0.55); faixa([0, 190, 40, 50, 250, 0], 4, 0.4);
+    faixa([W, H - 250, W - 70, H - 60, W - 330, H], 16, 0.9); faixa([W, H - 300, W - 110, H - 80, W - 400, H], 5, 0.55); faixa([W, H - 190, W - 40, H - 50, W - 250, H], 4, 0.4);
+    ctx.globalAlpha = 1; ctx.restore();
+    ctx.strokeStyle = COR.magenta; ctx.lineWidth = 4; retRed(ctx, 28, 28, W - 56, H - 56, 46); ctx.stroke();
+    // Logo, título e divisor
+    await logoAbano(ctx, W / 2, 140, 56);
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COR.vinho;
+    ctx.font = '600 ' + caber(ctx, "Certidão de Nascimento", "600", 104, W - 200, "Fraunces, Georgia, serif") + 'px Fraunces, Georgia, serif';
+    ctx.fillText("Certidão de Nascimento", W / 2, 268);
+    ctx.strokeStyle = COR.magenta; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(250, 318); ctx.lineTo(560, 318); ctx.moveTo(680, 318); ctx.lineTo(990, 318); ctx.stroke();
+    pata(ctx, W / 2, 315, 30, COR.magenta);
     // Foto redonda
-    const cx = W / 2, cy = 680, r = 220;
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    const fcx = 330, fcy = 552, fr = 190;
+    ctx.save(); ctx.beginPath(); ctx.arc(fcx, fcy, fr, 0, Math.PI * 2); ctx.clip();
     const img = await fotoDe(p);
-    if (img) cobrir(ctx, img, cx - r, cy - r, r * 2, r * 2); else semFoto(ctx, cx - r, cy - r, r * 2, r * 2, x.nome);
+    if (img) cobrir(ctx, img, fcx - fr, fcy - fr, fr * 2, fr * 2); else semFoto(ctx, fcx - fr, fcy - fr, fr * 2, fr * 2, x.nome);
     ctx.restore();
-    const gr = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gr.addColorStop(0, COR.magenta); gr.addColorStop(1, COR.laranja);
-    ctx.lineWidth = 14; ctx.strokeStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, r + 7, 0, Math.PI * 2); ctx.stroke();
-    // Nome
-    ctx.fillStyle = COR.magenta; ctx.textAlign = "center";
-    const nome = nomeBonito(x.nome);
-    const tn = caber(ctx, nome, "600", 110, W - 260, "Fredoka, Nunito");
-    ctx.font = "600 " + tn + "px Fredoka, Nunito"; ctx.fillText(nome, W / 2, 1035);
-    // Texto
+    const gr = ctx.createLinearGradient(fcx - fr, fcy - fr, fcx + fr, fcy + fr); gr.addColorStop(0, COR.magenta); gr.addColorStop(1, COR.laranja);
+    ctx.lineWidth = 12; ctx.strokeStyle = gr; ctx.beginPath(); ctx.arc(fcx, fcy, fr + 6, 0, Math.PI * 2); ctx.stroke();
+    // Nome, sexo e resumo
+    const nome = nomeBonito(x.nome), cx2 = 590, larg2 = W - cx2 - 80;
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = COR.vinho;
+    const tn = caber(ctx, nome, "600", 118, larg2, "Fredoka, Nunito");
+    ctx.font = "600 " + tn + "px Fredoka, Nunito"; ctx.fillText(nome, cx2, 478);
     const fem = x.sexo === "femea";
-    const partes = [];
-    const nasc = x.nascimento ? "Nasceu em " + dataLonga(x.nascimento) : (p.idade ? "Tem " + p.idade : "");
-    partes.push(nasc ? nasc + (x.natural ? ", em " + x.natural : "") + (x.cidade ? ", e mora em " + x.cidade + "." : ".") : (x.natural ? "Natural de " + x.natural + "." : (x.cidade ? "Mora em " + x.cidade + "." : "")));
+    if (x.sexo) {
+      const ts = fem ? "Fêmea" : "Macho";
+      ctx.font = "800 34px Nunito"; const pw = ctx.measureText(ts).width + 120;
+      ctx.fillStyle = ROSA_CLARO; retRed(ctx, cx2, 505, pw, 66, 33); ctx.fill();
+      simboloSexo(ctx, fem, cx2 + 46, fem ? 529 : 545, 13, COR.magenta);
+      ctx.fillStyle = COR.magenta; ctx.fillText(ts, cx2 + 84, 550);
+    }
     const esp = (ESPECIE[p.especie] || "Pet").toLowerCase();
-    partes.push((fem ? "É uma " : "É um ") + (p.especie === "outro" ? "pet" : esp) + (x.raca ? " da raça " + x.raca : " sem raça definida") + (x.sexo ? ", " + (fem ? "fêmea" : "macho") : "") + (x.cor ? ", de cor " + x.cor : "") + (x.pelagem ? ", pelagem " + x.pelagem : "") + ".");
-    if (x.mae || x.pai) partes.push((fem ? "Filha de " : "Filho de ") + [x.mae, x.pai].filter(Boolean).join(" e ") + ".");
-    if (x.tutor) partes.push((fem ? "Filha" : "Filho") + " de coração de " + x.tutor + ".");
-    ctx.fillStyle = COR.vinho; ctx.font = "600 40px Nunito";
-    const linhas = quebrar(ctx, partes.filter(Boolean).join(" "), W - 300);
-    linhas.slice(0, 7).forEach((l, i) => ctx.fillText(l, W / 2, 1125 + i * 58));
-    // Assinaturas
-    const ya = 1530;
-    ctx.strokeStyle = COR.linha; ctx.lineWidth = 3;
-    [[W * 0.29], [W * 0.71]].forEach(([sx]) => { ctx.beginPath(); ctx.moveTo(sx - 220, ya); ctx.lineTo(sx + 220, ya); ctx.stroke(); });
-    ctx.fillStyle = COR.vinho; ctx.font = '700 56px "Dancing Script"';
-    const ts = caber(ctx, x.tutor || " ", "700", 56, 420, '"Dancing Script"');
-    ctx.font = '700 ' + ts + 'px "Dancing Script"'; ctx.fillText(x.tutor || "", W * 0.29, ya - 16);
-    pata(ctx, W * 0.71, ya - 40, 34, "rgba(74,16,40,0.6)");
-    ctx.fillStyle = COR.suave; ctx.font = "700 26px Nunito";
-    ctx.fillText("Tutor(a) responsável", W * 0.29, ya + 40);
-    ctx.fillText("Assinatura do pet", W * 0.71, ya + 40);
-    ctx.font = "700 24px Nunito";
-    ctx.fillText("Emitida em " + hojeCurta() + " em abano.com.br", W / 2, H - 160);
-    ctx.fillText("Documento simbólico e afetivo, sem valor legal", W / 2, H - 124);
+    const resumo = [];
+    if (x.nascimento) resumo.push("Nasceu em " + dataLonga(x.nascimento) + ".");
+    resumo.push((fem ? "É uma " : "É um ") + (p.especie === "outro" ? "pet" : esp) + (x.raca ? " da raça " + x.raca : " sem raça definida") + (x.tutor ? "," : "."));
+    if (x.tutor) resumo.push((fem ? "filha" : "filho") + " de coração de " + x.tutor + ".");
+    if (x.mae || x.pai) resumo.push((fem ? "Filha de " : "Filho de ") + [x.mae, x.pai].filter(Boolean).join(" e ") + ".");
+    ctx.fillStyle = COR.vinho; ctx.font = "500 33px Nunito";
+    quebrar(ctx, resumo.join(" "), larg2).slice(0, 4).forEach((l, i) => ctx.fillText(l, cx2, 628 + i * 44));
+    // Quadro de dados
+    const bx = 60, bw = W - 120, by = 790, lh = 136;
+    ctx.strokeStyle = ROSA; ctx.lineWidth = 2.5; retRed(ctx, bx, by, bw, lh * 2, 30); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + 30, by + lh); ctx.lineTo(bx + bw - 30, by + lh); ctx.stroke();
+    const c3 = bw / 3;
+    [1, 2].forEach((i) => { ctx.beginPath(); ctx.moveTo(bx + c3 * i, by + 30); ctx.lineTo(bx + c3 * i, by + lh - 30); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + lh + 30); ctx.lineTo(bx + bw / 2, by + lh * 2 - 30); ctx.stroke();
+    cela(ctx, "calendario", "Data de nascimento", null, x.nascimento ? dataCurta(x.nascimento) : "", bx + 30, by + lh / 2, c3 - 30);
+    cela(ctx, "pata", "Raça", null, x.raca || "Sem raça definida", bx + c3 + 30, by + lh / 2, c3 - 30);
+    cela(ctx, "pelagem", "Pelagem", null, x.pelagem, bx + c3 * 2 + 30, by + lh / 2, c3 - 30);
+    cela(ctx, "paleta", "Cor", null, x.cor, bx + 50, by + lh * 1.5, bw / 2 - 60);
+    cela(ctx, "local", "Natural de", "(local de nascimento)", x.natural, bx + bw / 2 + 50, by + lh * 1.5, bw / 2 - 70);
+    // Tutor e cidade
+    const ty = by + lh * 2 + 24, th = 136;
+    ctx.strokeStyle = ROSA; ctx.beginPath(); ctx.moveTo(bx + 20, ty); ctx.lineTo(bx + bw - 20, ty); ctx.moveTo(bx + 20, ty + th); ctx.lineTo(bx + bw - 20, ty + th); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + bw / 2, ty + 30); ctx.lineTo(bx + bw / 2, ty + th - 30); ctx.stroke();
+    cela(ctx, "pessoa", "Tutor(a) responsável", null, x.tutor, bx + 50, ty + th / 2, bw / 2 - 60);
+    cela(ctx, "casa", "Cidade de residência", null, x.cidade, bx + bw / 2 + 50, ty + th / 2, bw / 2 - 70);
+    // QR, registro e patinha
+    const qy = ty + th + 40, qx = 100, qt = 176;
+    const link = await linkDoPet(p);
+    const temQR = desenharQR(ctx, link, qx, qy, qt);
+    ctx.textAlign = "left"; ctx.fillStyle = COR.vinho; ctx.font = "800 31px Nunito";
+    const txtQR = quebrar(ctx, temQR ? "Acesse o perfil de " + nome + " no Abanô" : "Perfil de " + nome + " em abano.com.br", 290);
+    txtQR.slice(0, 3).forEach((l, i) => ctx.fillText(l, qx + qt + 35, qy + qt / 2 - (txtQR.length - 1) * 21 + 10 + i * 42));
+    const ry = qy + qt + 24;
+    ctx.font = "600 30px Nunito"; const r1 = "Registro Abanô nº ", r2 = registro(p);
+    const w1 = ctx.measureText(r1).width; ctx.font = "900 30px Nunito"; const w2 = ctx.measureText(r2).width;
+    ctx.strokeStyle = COR.magenta; ctx.lineWidth = 2.5; retRed(ctx, qx - 30, ry, w1 + w2 + 60, 62, 31); ctx.stroke();
+    ctx.fillStyle = COR.vinho; ctx.font = "600 30px Nunito"; ctx.fillText(r1, qx, ry + 42);
+    ctx.fillStyle = COR.magenta; ctx.font = "900 30px Nunito"; ctx.fillText(r2, qx + w1, ry + 42);
+    ctx.fillStyle = COR.vinho; ctx.font = "600 25px Nunito"; ctx.fillText("Emitida em " + hojeCurta() + " em abano.com.br", qx - 10, ry + 105);
+    ctx.strokeStyle = ROSA; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(W / 2 + 40, qy - 10); ctx.lineTo(W / 2 + 40, ry + 110); ctx.stroke();
+    const px = W / 2 + 110, pw = W - px - 100;
+    ctx.textAlign = "center"; ctx.fillStyle = COR.vinho; ctx.font = "800 31px Nunito"; ctx.fillText("Impressão da patinha", px + pw / 2, qy + 18);
+    ctx.save(); ctx.setLineDash([12, 9]); ctx.strokeStyle = COR.magenta; ctx.lineWidth = 2.5; retRed(ctx, px, qy + 45, pw, ry + 100 - qy - 45, 26); ctx.stroke(); ctx.restore();
+    // Assinatura (para assinar à mão depois de imprimir)
+    const ay = H - 128;
+    ctx.strokeStyle = COR.vinho; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2 - 290, ay); ctx.lineTo(W / 2 + 290, ay); ctx.stroke();
+    ctx.fillStyle = COR.vinho; ctx.font = "600 27px Nunito"; ctx.fillText("Assinatura do(a) tutor(a) responsável", W / 2, ay + 38);
+    ctx.fillStyle = COR.suave; ctx.font = "600 20px Nunito"; ctx.fillText("Documento simbólico e afetivo emitido pelo tutor, sem valor legal", W / 2, ay + 72);
     return c;
   }
 
