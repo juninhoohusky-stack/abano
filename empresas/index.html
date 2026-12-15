@@ -25,6 +25,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=20261215a">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
@@ -51,35 +54,50 @@
   .emp-atalhos a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--areia);color:var(--tinta);font-size:var(--t-ui);font-weight:600;text-decoration:none;transition:background-color var(--dur-rapida)}
   .emp-atalhos a:hover{background:var(--marca-clara);color:var(--marca)}
 
-  /* Abanô Care */
-  .care{background:var(--degrade-forte);color:#fff;border-radius:var(--raio-lg);padding:var(--e-14);box-shadow:var(--sombra-marca)}
-  .care h2,.care h3{color:#fff}
-  .care-topo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-3)}
-  .care-nome{font-size:var(--t-h2);font-weight:900;letter-spacing:-.02em;margin:0}
-  .selo-breve{display:inline-flex;align-items:center;min-height:30px;padding:0 var(--e-3);border-radius:var(--raio-pill);background:var(--lima);color:var(--sobre-lima);font-size:var(--t-xs);font-weight:800}
-  .care-mais{margin-top:var(--e-4)}
-  .care-lead{font-size:var(--t-lead);line-height:1.5;margin-top:var(--e-3);max-width:760px;color:#fff}
+  /* Abanô Care: usa a identidade própria do Care (marinho, azul suave, verde e Manrope), não a do Abanô */
+  .care{--c-marinho:#203B59;--c-marinho-2:#18304A;--c-suave:#7FAED0;--c-gelo:#E9F1F5;--c-verde:#74B9AA;--c-apoio:#4A5D72;--c-linha:#DCE4EB;
+    position:relative;overflow:hidden;color:#fff;border-radius:var(--raio-lg);padding:var(--e-14);
+    background:radial-gradient(80% 70% at 100% 0%,rgba(127,174,208,.30),transparent 60%),radial-gradient(60% 60% at 0% 100%,rgba(116,185,170,.22),transparent 60%),linear-gradient(160deg,var(--c-marinho) 0%,var(--c-marinho-2) 100%);
+    box-shadow:0 1px 2px rgba(32,59,89,.10),0 18px 48px rgba(32,59,89,.28)}
+  .care h2,.care h3{color:#fff;font-family:"Manrope",var(--fonte, system-ui),sans-serif;letter-spacing:-.01em}
+  .care-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--e-3)}
+  .care-nome{margin:0;line-height:0}
+  .care-nome img{display:block;width:clamp(220px,32vw,320px);height:auto}
+  .selo-breve{display:inline-flex;align-items:center;min-height:30px;padding:0 var(--e-3);border-radius:var(--raio-pill);background:var(--c-verde);color:var(--c-marinho);font-size:var(--t-xs);font-weight:800}
+  .care-mais{margin-top:var(--e-6)}
+  .care .btn-care{background:#fff;color:var(--c-marinho);box-shadow:none}
+  .care .btn-care:hover{background:var(--c-gelo);color:var(--c-marinho)}
+  .care-lead{font-size:var(--t-lead);line-height:1.5;margin-top:var(--e-6);max-width:760px;color:var(--c-gelo)}
   .care-grade{display:grid;grid-template-columns:1.15fr .85fr;gap:var(--e-10);margin-top:var(--e-10);align-items:start}
   .modulos{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--e-2)}
-  .modulos li{display:flex;flex-direction:column;gap:2px;padding:var(--e-3) var(--e-4);border-radius:var(--raio-md);background:rgba(255,255,255,.12)}
-  .modulos b{font-size:var(--t-base);font-weight:800}
-  .modulos span{font-size:var(--t-sm);opacity:.92;line-height:1.4}
-  .modulos .destaque{grid-column:1 / -1;background:rgba(255,255,255,.22)}
+  .modulos li{display:flex;flex-direction:column;gap:2px;padding:var(--e-3) var(--e-4);border-radius:var(--raio-md);background:rgba(255,255,255,.06);border:1px solid rgba(191,224,242,.16)}
+  .modulos b{font-size:var(--t-base);font-weight:800;font-family:"Manrope",sans-serif}
+  .modulos span{font-size:var(--t-sm);color:#C9DBE7;line-height:1.4}
+  .modulos .destaque{grid-column:1 / -1;background:rgba(116,185,170,.18);border-color:rgba(116,185,170,.45)}
   .care h3{font-size:var(--t-2xl);margin:var(--e-10) 0 var(--e-4)}
   .care-grade > div > h3:first-child{margin-top:0}
   .conexao{list-style:none;counter-reset:c;display:grid;gap:var(--e-3)}
-  .conexao li{counter-increment:c;display:flex;gap:var(--e-3);align-items:flex-start;font-size:var(--t-base);line-height:1.45}
-  .conexao li::before{content:counter(c);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--marca);font-size:var(--t-sm);font-weight:800}
+  .conexao li{counter-increment:c;display:flex;gap:var(--e-3);align-items:flex-start;font-size:var(--t-base);line-height:1.45;color:var(--c-gelo)}
+  .conexao li::before{content:counter(c);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c-verde);color:var(--c-marinho);font-size:var(--t-sm);font-weight:800}
   .planos{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e-3)}
-  .plano{padding:var(--e-5);border-radius:var(--raio-md);background:rgba(255,255,255,.12)}
-  .plano b{display:block;font-size:var(--t-xl);font-weight:900}
-  .plano p{font-size:var(--t-sm);line-height:1.45;margin-top:var(--e-1)}
-  .nota-planos{font-size:var(--t-sm);margin-top:var(--e-3);opacity:.92}
+  .plano{padding:var(--e-5);border-radius:var(--raio-md);background:rgba(255,255,255,.06);border:1px solid rgba(191,224,242,.16)}
+  .plano b{display:block;font-size:var(--t-xl);font-weight:800;font-family:"Manrope",sans-serif;color:#fff}
+  .plano p{font-size:var(--t-sm);line-height:1.45;margin-top:var(--e-1);color:#C9DBE7}
+  .nota-planos{font-size:var(--t-sm);margin-top:var(--e-3);color:#C9DBE7}
 
-  .care-form{background:var(--superficie);color:var(--tinta);border-radius:var(--raio);padding:var(--e-8);box-shadow:var(--sombra-alta)}
-  .care-form h3{color:var(--tinta);font-size:var(--t-2xl);margin:0 0 var(--e-2)}
-  .care-form .form-bloco > p{color:var(--suave);font-size:var(--t-sm);line-height:1.5}
+  .care-form{background:#fff;color:var(--c-marinho);border-radius:var(--raio);padding:var(--e-8);box-shadow:0 18px 40px rgba(10,24,40,.35)}
+  .care-form h3{color:var(--c-marinho);font-size:var(--t-2xl);margin:0 0 var(--e-2)}
+  .care-form .form-bloco > p,.care-form .form-ok p{color:var(--c-apoio);font-size:var(--t-sm);line-height:1.5}
   .care-form .emp-form .duas{grid-template-columns:1fr;gap:0}
+  .care-form .emp-form label{color:var(--c-marinho)}
+  .care-form .emp-form .opcional{color:var(--c-apoio)}
+  .care-form .emp-form input,.care-form .emp-form select,.care-form .emp-form textarea{background:var(--c-gelo);color:var(--c-marinho)}
+  .care-form .emp-form input:focus,.care-form .emp-form select:focus,.care-form .emp-form textarea:focus{border-color:var(--c-marinho);background:#fff;box-shadow:0 0 0 4px rgba(127,174,208,.35)}
+  .care-form .emp-form .consentimento a{color:var(--c-marinho)}
+  .care-form .emp-form .consentimento input{accent-color:var(--c-marinho)}
+  .care-form .btn{background:var(--c-marinho);color:#fff;box-shadow:none}
+  .care-form .btn:hover{background:var(--c-marinho-2)}
+  .care :focus-visible{outline:3px solid var(--c-suave);outline-offset:3px}
   .modulos li:last-child{grid-column:1 / -1}
 
   /* Formulários */
@@ -229,11 +247,11 @@
     <div class="wrap">
       <div class="care">
         <div class="care-topo">
-          <h2 class="care-nome" id="care-titulo">Abanô Care</h2>
+          <h2 class="care-nome" id="care-titulo"><img src="care/img/logo-escuro.svg" alt="Abanô Care" width="320" height="59"></h2>
           <span class="selo-breve">Em breve</span>
         </div>
         <p class="care-lead">Sistema de gestão para clínicas veterinárias, conectado aos tutores do Abanô. Agenda, prontuário, vacinas, financeiro e estoque num lugar só. Começa pelas clínicas e depois chega a hospitais, pet shops, banho e tosa, adestradores e hospedagens.</p>
-        <p class="care-mais"><a href="care/" class="btn btn-sec">Ver a página do Abanô Care</a></p>
+        <p class="care-mais"><a href="care/" class="btn btn-care">Ver a página do Abanô Care</a></p>
 
         <div class="care-grade">
           <div>
