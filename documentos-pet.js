@@ -39,7 +39,7 @@
   function lerExtra(p) {
     let x = {};
     try { x = JSON.parse(localStorage.getItem(chaveExtra(p.id)) || "{}"); } catch (e) {}
-    return Object.assign({ nome: p.nome, raca: p.raca || "", sexo: p.sexo || "", nascimento: "", pelagem: "", mae: "", pai: "", tutor: (eu && eu.nome) || "", cidade: eu ? [eu.cidade, eu.estado].filter(Boolean).join(" / ") : "" }, x);
+    return Object.assign({ nome: p.nome, raca: p.raca || "", sexo: p.sexo || "", nascimento: "", natural: "", cor: "", pelagem: "", mae: "", pai: "", tutor: (eu && eu.nome) || "", cidade: eu ? [eu.cidade, eu.estado].filter(Boolean).join(" / ") : "" }, x);
   }
   function guardarExtra(p, x) { try { localStorage.setItem(chaveExtra(p.id), JSON.stringify(x)); } catch (e) {} }
   const registro = (p) => "ABN-" + String(p.id).replace(/-/g, "").slice(0, 8).toUpperCase();
@@ -136,7 +136,7 @@
     campo("Raça", x.raca || "Sem raça definida", col2, 420, larg2);
     campo("Sexo", sexoTxt(x.sexo), col1, 530, larg1);
     campo("Nascimento", x.nascimento ? dataCurta(x.nascimento) : (p.idade || ""), col2, 530, larg2);
-    campo("Pelagem", x.pelagem, col1, 640, larg1);
+    campo("Cor", x.cor || x.pelagem, col1, 640, larg1);
     campo("Cidade", x.cidade, col2, 640, larg2);
     campo("Tutor(a) responsável", x.tutor, col1, 750, 950);
     // Linha de assinatura com a pata
@@ -180,9 +180,10 @@
     // Texto
     const fem = x.sexo === "femea";
     const partes = [];
-    partes.push(x.nascimento ? "Nasceu em " + dataLonga(x.nascimento) + (x.cidade ? ", e mora em " + x.cidade + "." : ".") : (p.idade ? "Tem " + p.idade + (x.cidade ? " e mora em " + x.cidade + "." : ".") : (x.cidade ? "Mora em " + x.cidade + "." : "")));
+    const nasc = x.nascimento ? "Nasceu em " + dataLonga(x.nascimento) : (p.idade ? "Tem " + p.idade : "");
+    partes.push(nasc ? nasc + (x.natural ? ", em " + x.natural : "") + (x.cidade ? ", e mora em " + x.cidade + "." : ".") : (x.natural ? "Natural de " + x.natural + "." : (x.cidade ? "Mora em " + x.cidade + "." : "")));
     const esp = (ESPECIE[p.especie] || "Pet").toLowerCase();
-    partes.push((fem ? "É uma " : "É um ") + (p.especie === "outro" ? "pet" : esp) + (x.raca ? " da raça " + x.raca : " sem raça definida") + (x.sexo ? ", " + (fem ? "fêmea" : "macho") : "") + (x.pelagem ? ", de pelagem " + x.pelagem : "") + ".");
+    partes.push((fem ? "É uma " : "É um ") + (p.especie === "outro" ? "pet" : esp) + (x.raca ? " da raça " + x.raca : " sem raça definida") + (x.sexo ? ", " + (fem ? "fêmea" : "macho") : "") + (x.cor ? ", de cor " + x.cor : "") + (x.pelagem ? ", pelagem " + x.pelagem : "") + ".");
     if (x.mae || x.pai) partes.push((fem ? "Filha de " : "Filho de ") + [x.mae, x.pai].filter(Boolean).join(" e ") + ".");
     if (x.tutor) partes.push((fem ? "Filha" : "Filho") + " de coração de " + x.tutor + ".");
     ctx.fillStyle = COR.vinho; ctx.font = "600 40px Nunito";
@@ -300,22 +301,25 @@
       <div class="doc-grade">
         <form class="fc doc-form" id="doc-form" novalidate>
           <h2>Dados do documento</h2>
-          <p class="ajuda">Ficam guardados só neste aparelho. Nada aparece no seu perfil.</p>
+          <p class="ajuda">Ficam guardados só neste aparelho. Nada aparece no seu perfil. Na certidão, os campos sem “(opcional)” são obrigatórios: ela vale como registro de que o pet é seu desde a data em que foi emitida.</p>
           <label class="rot" for="d-nome">Nome do pet</label>
           <input id="d-nome" name="nome" type="text" maxlength="40" value="${esc(x.nome)}">
           <div class="duas">
-            <div><label class="rot" for="d-nasc">Nascimento <span class="opcional">(opcional)</span></label><input id="d-nasc" name="nascimento" type="date" value="${esc(x.nascimento)}"></div>
+            <div><label class="rot" for="d-nasc">Data de nascimento</label><input id="d-nasc" name="nascimento" type="date" value="${esc(x.nascimento)}"></div>
             <div><label class="rot" for="d-sexo">Sexo</label><select id="d-sexo" name="sexo"><option value="">Não informar</option><option value="macho"${x.sexo === "macho" ? " selected" : ""}>Macho</option><option value="femea"${x.sexo === "femea" ? " selected" : ""}>Fêmea</option></select></div>
-            <div><label class="rot" for="d-raca">Raça <span class="opcional">(opcional)</span></label><input id="d-raca" name="raca" type="text" maxlength="40" value="${esc(x.raca)}" placeholder="Ex.: Husky"></div>
-            <div><label class="rot" for="d-pelagem">Pelagem <span class="opcional">(opcional)</span></label><input id="d-pelagem" name="pelagem" type="text" maxlength="40" value="${esc(x.pelagem)}" placeholder="Ex.: cinza e branca"></div>
+            <div><label class="rot" for="d-raca">Raça</label><input id="d-raca" name="raca" type="text" maxlength="40" value="${esc(x.raca)}" placeholder="Ex.: Husky ou Sem raça definida"></div>
+            <div><label class="rot" for="d-cor">Cor</label><input id="d-cor" name="cor" type="text" maxlength="40" value="${esc(x.cor)}" placeholder="Ex.: cinza e branca"></div>
+            <div><label class="rot" for="d-natural">Natural de</label><input id="d-natural" name="natural" type="text" maxlength="50" value="${esc(x.natural)}" placeholder="Cidade onde nasceu, ex.: Niterói / RJ"></div>
+            <div><label class="rot" for="d-pelagem">Pelagem <span class="opcional">(opcional)</span></label><input id="d-pelagem" name="pelagem" type="text" maxlength="40" value="${esc(x.pelagem)}" placeholder="Ex.: curta, longa, dupla"></div>
             <div><label class="rot" for="d-mae">Mãe <span class="opcional">(opcional)</span></label><input id="d-mae" name="mae" type="text" maxlength="30" value="${esc(x.mae)}"></div>
             <div><label class="rot" for="d-pai">Pai <span class="opcional">(opcional)</span></label><input id="d-pai" name="pai" type="text" maxlength="30" value="${esc(x.pai)}"></div>
           </div>
-          <label class="rot" for="d-tutor">Tutor(a) responsável</label>
+          <label class="rot" for="d-tutor">Tutor(a) responsável, com sobrenome</label>
           <input id="d-tutor" name="tutor" type="text" maxlength="50" value="${esc(x.tutor)}">
-          <label class="rot" for="d-cidade">Cidade <span class="opcional">(opcional)</span></label>
+          <label class="rot" for="d-cidade">Cidade onde mora <span class="opcional">(opcional)</span></label>
           <input id="d-cidade" name="cidade" type="text" maxlength="50" value="${esc(x.cidade)}" placeholder="Ex.: Niterói / RJ">
           <p class="aviso-conta doc-dica-vac" id="doc-dica-vac"${doc === "vacinas" ? "" : " hidden"}>As vacinas, vermífugos e antipulgas vêm da Rotina do pet: cada vez que você marca “Feito”, entra uma linha aqui. <a href="conta.html#rotina">Abrir a Rotina do pet</a></p>
+          <p class="aviso-conta" id="doc-falta" role="alert" hidden></p>
           ${fotoOk(pet.foto_url) ? "" : '<p class="aviso-conta">Sem foto, o documento sai com a inicial do nome. <a href="conta.html#pets">Adicione uma foto em Meus pets</a>.</p>'}
         </form>
         <div class="doc-lado">
@@ -334,16 +338,37 @@
     let gerado = null, vez = 0, espera;
     const dados = () => {
       const f = form.elements, y = {};
-      ["nome", "nascimento", "sexo", "raca", "pelagem", "mae", "pai", "tutor", "cidade"].forEach((k) => { y[k] = f[k].value.trim(); });
+      ["nome", "nascimento", "natural", "sexo", "raca", "cor", "pelagem", "mae", "pai", "tutor", "cidade"].forEach((k) => { y[k] = f[k].value.trim(); });
       if (!y.nome) y.nome = pet.nome;
       return y;
     };
+    // Certidão: nome, nascimento, sexo, raça, cor, natural de e tutor com sobrenome são obrigatórios
+    const OBRIG = [["nome", "o nome do pet"], ["nascimento", "a data de nascimento"], ["sexo", "o sexo"], ["raca", "a raça"], ["cor", "a cor"], ["natural", "a cidade onde nasceu (natural de)"], ["tutor", "o nome do tutor com sobrenome"]];
+    function faltando() {
+      if (doc !== "certidao") return [];
+      const f = form.elements, y = dados(), falta = [];
+      OBRIG.forEach(([k, t]) => {
+        const ruim = k === "tutor" ? y.tutor.split(/\s+/).filter((w) => w.length > 1).length < 2 : !f[k].value.trim();
+        f[k].setAttribute("aria-invalid", ruim ? "true" : "false");
+        if (ruim) falta.push([f[k], t]);
+      });
+      return falta;
+    }
+    function conferir() {
+      const falta = faltando(), av = $("doc-falta");
+      if (!falta.length) { av.hidden = true; return true; }
+      av.textContent = "Para emitir a certidão, preencha " + falta.map((z) => z[1]).join(", ").replace(/, ([^,]*)$/, " e $1") + ".";
+      av.hidden = false; falta[0][0].focus(); toast("Faltam dados obrigatórios da certidão.");
+      return false;
+    }
     async function atualizar() {
       const minha = ++vez, y = dados();
       guardarExtra(pet, y);
       const palco = $("doc-palco");
       palco.className = "card-palco doc-palco " + doc;
       $("doc-dica-vac").hidden = doc !== "vacinas";
+      if (doc !== "certidao") { $("doc-falta").hidden = true; form.querySelectorAll("[aria-invalid]").forEach((e) => e.removeAttribute("aria-invalid")); }
+      else if (!$("doc-falta").hidden) conferir();
       botoes.forEach((b) => { b.disabled = true; });
       try {
         const c = await desenhar(pet, y, doc);
@@ -367,6 +392,7 @@
       atualizar();
     }));
     $("doc-baixar").addEventListener("click", async () => {
+      if (!conferir()) return;
       const arq = await paraArquivo(gerado, nomeArquivo(pet, doc));
       const a = document.createElement("a");
       a.href = URL.createObjectURL(arq); a.download = arq.name;
@@ -375,6 +401,7 @@
       toast("Documento baixado!");
     });
     $("doc-partilhar").addEventListener("click", async () => {
+      if (!conferir()) return;
       const arq = await paraArquivo(gerado, nomeArquivo(pet, doc));
       const texto = `${doc === "certidao" ? "A certidão de nascimento" : doc === "vacinas" ? "A carteira de vacinação" : "A carteirinha"} de ${dados().nome} 🐾 Faça a do seu pet em abano.com.br`;
       if (navigator.canShare && navigator.canShare({ files: [arq] })) {
@@ -384,7 +411,8 @@
       $("doc-baixar").click();
       window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
     });
-    $("doc-imprimir").addEventListener("click", () => { document.body.classList.add("imprimindo-" + doc); window.print(); });
+    $("doc-imprimir").addEventListener("click", () => {
+      if (!conferir()) return; document.body.classList.add("imprimindo-" + doc); window.print(); });
     window.addEventListener("afterprint", () => { document.body.classList.remove("imprimindo-rg", "imprimindo-vacinas", "imprimindo-certidao"); });
     atualizar();
   }
