@@ -75,7 +75,30 @@
           .eq("empresa", empresa).eq("unidade", unidade).gte("inicio", de).lt("inicio", ate).order("inicio"));
       },
       criarAgendamento: function (empresa, d) { d.empresa = empresa; return r(care.from("agendamentos").insert(d).select().single()); },
-      editarAgendamento: function (id, d) { return r(care.from("agendamentos").update(d).eq("id", id).select().single()); }
+      editarAgendamento: function (id, d) { return r(care.from("agendamentos").update(d).eq("id", id).select().single()); },
+      atendimentos: function (empresa, unidade) {
+        return r(care.from("atendimentos").select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, original, pacientes(id, nome, especie, clientes(nome))")
+          .eq("empresa", empresa).eq("unidade", unidade).order("realizado_em", { ascending: false }).limit(60));
+      },
+      prontuario: function (paciente) {
+        return Promise.all([
+          r(care.from("atendimentos").select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, peso_kg, original").eq("paciente", paciente).order("realizado_em", { ascending: false })),
+          r(care.from("vacinas_aplicadas").select("*").eq("paciente", paciente).order("aplicada_em", { ascending: false })),
+          r(care.from("exames").select("*").eq("paciente", paciente).order("solicitado_em", { ascending: false }))
+        ]).then(function (x) { return { atendimentos: x[0], vacinas: x[1], exames: x[2] }; });
+      },
+      atendimento: function (id) {
+        return r(care.from("atendimentos").select("*, prescricoes(*), vacinas_aplicadas(*), exames(*), pacientes(*, clientes(id, nome, tutor, whatsapp))").eq("id", id).single());
+      },
+      criarAtendimento: function (empresa, d) { d.empresa = empresa; return r(care.from("atendimentos").insert(d).select().single()); },
+      editarAtendimento: function (id, d) { return r(care.from("atendimentos").update(d).eq("id", id).select().single()); },
+      assinarAtendimento: function (id) { return r(care.from("atendimentos").update({ assinado_em: new Date().toISOString() }).eq("id", id).select().single()); },
+      cancelarAtendimento: function (id) { return r(care.from("atendimentos").update({ cancelado_em: new Date().toISOString() }).eq("id", id).select().single()); },
+      criarPrescricao: function (empresa, d) { d.empresa = empresa; return r(care.from("prescricoes").insert(d).select().single()); },
+      removerPrescricao: function (id) { return r(care.from("prescricoes").delete().eq("id", id)); },
+      criarVacina: function (empresa, d) { d.empresa = empresa; return r(care.from("vacinas_aplicadas").insert(d).select().single()); },
+      pedirExame: function (empresa, d) { d.empresa = empresa; return r(care.from("exames").insert(d).select().single()); },
+      editarExame: function (id, d) { return r(care.from("exames").update(d).eq("id", id).select().single()); }
     };
   }
 
@@ -88,7 +111,7 @@
     }
     function novo() {
       return {
-        empresas: [], unidades: [], equipe: [], clientes: [], pacientes: [], vinculos: [], servicos: [], agendamentos: [],
+        empresas: [], unidades: [], equipe: [], clientes: [], pacientes: [], vinculos: [], servicos: [], agendamentos: [], atendimentos: [], prescricoes: [], vacinas: [], exames: [],
         // Um convite de exemplo, para ver como a pessoa convidada aceita
         convites: [{ empresa: { id: "demo-convite", nome: "Hospital Veterinário Exemplo", tipo: "hospital", cidade: "Santos", estado: "SP" }, papel: "veterinario", convidado_em: new Date().toISOString() }]
       };
@@ -118,7 +141,21 @@
       b.unidades.push({ id: id(), empresa: e.id, nome: "Principal", principal: true, whatsapp: e.whatsapp, endereco: null, cidade: e.cidade, estado: e.estado, ativa: true, criado_em: agora() });
       return e;
     }
-    function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; b.servicos = b.servicos || []; b.agendamentos = b.agendamentos || []; }
+    function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; b.servicos = b.servicos || []; b.agendamentos = b.agendamentos || [];
+      b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || []; }
+    var CLINICOS = ["dono", "admin", "veterinario", "auxiliar"];
+    // Mesmas regras dos gatilhos care._bloquear_assinado e care._filho_do_atendimento
+    function atendimentoAberto(b, aid, empresa) {
+      var a = um(b.atendimentos, aid);
+      if (a.empresa !== empresa) throw erro("Atendimento não encontrado nesta empresa.");
+      if (a.assinado_em || a.cancelado_em) throw erro("Atendimento assinado ou cancelado não pode ser alterado. Crie um adendo.");
+      return a;
+    }
+    function pacienteDe(b, a) {
+      var p = b.pacientes.filter(function (x) { return x.id === a.paciente; })[0] || {};
+      var c = b.clientes.filter(function (x) { return x.id === p.cliente; })[0] || {};
+      var r = copia(p); r.clientes = { id: c.id, nome: c.nome, tutor: c.tutor || null, whatsapp: c.whatsapp || null }; return r;
+    }
     function validarServico(d) {
       if ("nome" in d && (!d.nome || d.nome.trim().length < 2)) throw erro("Preencha o nome do serviço.", "23514");
       if ("duracao_min" in d && !(d.duracao_min >= 5 && d.duracao_min <= 1440)) throw erro("A duração vai de 5 minutos a 24 horas.", "23514");
@@ -377,6 +414,109 @@
           var novo = Object.assign({}, a, d); regrasAgendamento(b, novo);
           Object.keys(d).forEach(function (k) { a[k] = d[k]; }); gravar(b); return espera(comJuncao(b, a));
         } catch (x) { return falha(x); }
+      },
+      atendimentos: function (empresa, unidade) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, CLINICOS);
+          return espera(b.atendimentos.filter(function (a) { return a.empresa === empresa && a.unidade === unidade; })
+            .sort(function (x, y) { return new Date(y.realizado_em) - new Date(x.realizado_em); }).slice(0, 60)
+            .map(function (a) { var r = copia(a); var p = pacienteDe(b, a); r.pacientes = { id: p.id, nome: p.nome, especie: p.especie, clientes: { nome: p.clientes.nome } }; return r; }));
+        } catch (x) { return falha(x); }
+      },
+      prontuario: function (pid) {
+        try {
+          var b = ler(); base(b); var p = um(b.pacientes, pid); exigir(b, p.empresa, CLINICOS);
+          var desc = function (k) { return function (x, y) { return String(y[k]).localeCompare(String(x[k])); }; };
+          return espera(copia({
+            atendimentos: b.atendimentos.filter(function (a) { return a.paciente === pid; }).sort(desc("realizado_em")),
+            vacinas: b.vacinas.filter(function (v) { return v.paciente === pid; }).sort(desc("aplicada_em")),
+            exames: b.exames.filter(function (x) { return x.paciente === pid; }).sort(desc("solicitado_em"))
+          }));
+        } catch (x) { return falha(x); }
+      },
+      atendimento: function (aid) {
+        try {
+          var b = ler(); base(b); var a = um(b.atendimentos, aid); exigir(b, a.empresa, CLINICOS);
+          var r = copia(a);
+          r.prescricoes = copia(b.prescricoes.filter(function (x) { return x.atendimento === aid; }));
+          r.vacinas_aplicadas = copia(b.vacinas.filter(function (x) { return x.atendimento === aid; }));
+          r.exames = copia(b.exames.filter(function (x) { return x.atendimento === aid; }));
+          r.pacientes = pacienteDe(b, a);
+          return espera(r);
+        } catch (x) { return falha(x); }
+      },
+      criarAtendimento: function (empresa, d) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, CLINICOS);
+          if (!b.pacientes.some(function (p) { return p.id === d.paciente && p.empresa === empresa; })) throw erro("Paciente não encontrado nesta empresa.");
+          if (d.original && !b.atendimentos.some(function (x) { return x.id === d.original && x.paciente === d.paciente && x.assinado_em; })) throw erro("O adendo precisa apontar para um atendimento assinado do mesmo paciente.");
+          var a = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, agendamento: d.agendamento || null, profissional: EU.id, original: d.original || null,
+            tipo: d.tipo || "consulta", realizado_em: agora(), peso_kg: null, temperatura_c: null, anamnese: d.anamnese || null, exame_fisico: null, diagnostico: null, conduta: null,
+            assinado_em: null, cancelado_em: null, criado_em: agora() };
+          b.atendimentos.push(a); gravar(b); return espera(copia(a));
+        } catch (x) { return falha(x); }
+      },
+      editarAtendimento: function (aid, d) {
+        try {
+          var b = ler(); base(b); var a = um(b.atendimentos, aid); exigir(b, a.empresa, CLINICOS); atendimentoAberto(b, aid, a.empresa);
+          ["paciente", "empresa", "original", "assinado_em", "profissional"].forEach(function (k) { delete d[k]; });
+          Object.keys(d).forEach(function (k) { a[k] = d[k]; }); gravar(b); return espera(copia(a));
+        } catch (x) { return falha(x); }
+      },
+      assinarAtendimento: function (aid) {
+        try {
+          var b = ler(); base(b); var a = um(b.atendimentos, aid); exigir(b, a.empresa, CLINICOS); atendimentoAberto(b, aid, a.empresa);
+          if (["dono", "admin", "veterinario"].indexOf(papelDe(b, a.empresa)) < 0) throw erro("Só veterinário(a), dono ou administração assina o atendimento.");
+          a.assinado_em = agora(); a.profissional = EU.id; gravar(b); return espera(copia(a));
+        } catch (x) { return falha(x); }
+      },
+      cancelarAtendimento: function (aid) {
+        try {
+          var b = ler(); base(b); var a = um(b.atendimentos, aid); exigir(b, a.empresa, CLINICOS); atendimentoAberto(b, aid, a.empresa);
+          a.cancelado_em = agora(); gravar(b); return espera(copia(a));
+        } catch (x) { return falha(x); }
+      },
+      criarPrescricao: function (empresa, d) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, CLINICOS); atendimentoAberto(b, d.atendimento, empresa);
+          if (!d.medicamento || !d.medicamento.trim()) throw erro("Preencha o medicamento.", "23514");
+          var x = { id: id(), empresa: empresa, atendimento: d.atendimento, medicamento: d.medicamento, dose: d.dose || null, via: d.via || null, frequencia: d.frequencia || null, duracao: d.duracao || null, uso_controlado: !!d.uso_controlado, criado_em: agora() };
+          b.prescricoes.push(x); gravar(b); return espera(copia(x));
+        } catch (x2) { return falha(x2); }
+      },
+      removerPrescricao: function (pid) {
+        try {
+          var b = ler(); base(b); var x = um(b.prescricoes, pid); exigir(b, x.empresa, CLINICOS); atendimentoAberto(b, x.atendimento, x.empresa);
+          b.prescricoes = b.prescricoes.filter(function (y) { return y.id !== pid; }); gravar(b); return espera(null);
+        } catch (x2) { return falha(x2); }
+      },
+      criarVacina: function (empresa, d) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, CLINICOS); var a = atendimentoAberto(b, d.atendimento, empresa);
+          if (d.paciente !== a.paciente) throw erro("O paciente não confere com o atendimento.");
+          if (!d.vacina || !d.vacina.trim()) throw erro("Preencha a vacina.", "23514");
+          var x = { id: id(), empresa: empresa, atendimento: d.atendimento, paciente: d.paciente, vacina: d.vacina, fabricante: d.fabricante || null, lote: d.lote || null, validade_lote: null,
+            aplicada_em: d.aplicada_em || agora().slice(0, 10), proxima_dose: d.proxima_dose || null, rotina_lembrete: null, rotina_registro: null, criado_em: agora() };
+          b.vacinas.push(x); gravar(b); return espera(copia(x));
+        } catch (x2) { return falha(x2); }
+      },
+      pedirExame: function (empresa, d) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, CLINICOS);
+          if (d.atendimento) { var a = atendimentoAberto(b, d.atendimento, empresa); if (a.paciente !== d.paciente) throw erro("O paciente não confere com o atendimento."); }
+          if (!d.nome || d.nome.trim().length < 2) throw erro("Preencha o nome do exame.", "23514");
+          var x = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, atendimento: d.atendimento || null, servico: null, nome: d.nome, categoria: d.categoria || "laboratorial",
+            laboratorio: d.laboratorio || null, status: "solicitado", solicitado_por: EU.id, solicitado_em: agora(), coletado_em: null, resultado_em: null, resultado: null, valores: null, observacoes: d.observacoes || null, criado_em: agora() };
+          b.exames.push(x); gravar(b); return espera(copia(x));
+        } catch (x2) { return falha(x2); }
+      },
+      editarExame: function (eid, d) {
+        try {
+          var b = ler(); base(b); var x = um(b.exames, eid); exigir(b, x.empresa, CLINICOS);
+          if (x.status === "resultado" || x.status === "cancelado") throw erro("Exame com resultado ou cancelado não pode ser alterado. Peça um novo exame.");
+          if (d.status === "resultado" && !d.resultado_em) throw erro("Informe a data do resultado.", "23514");
+          Object.keys(d).forEach(function (k) { x[k] = d[k]; }); gravar(b); return espera(copia(x));
+        } catch (x2) { return falha(x2); }
       },
       responderConvite: function (empresa, aceitar) {
         var b = ler();

@@ -173,11 +173,11 @@
   });
 
   var TELAS = { inicio: telaInicio, equipe: telaEquipe, unidades: telaUnidades, clinica: telaClinica,
-    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, servicos: telaServicos, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
-  var MENU_DE = { cliente: "clientes", paciente: "pacientes" };
+    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, servicos: telaServicos, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
+  var MENU_DE = { cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos" };
   function rota() {
     var partes = location.hash.slice(1).split("/"), nome = partes[0], param = partes[1] ? decodeURIComponent(partes[1]) : null;
-    if (!TELAS[nome] || ((nome === "cliente" || nome === "paciente") && !param)) nome = "inicio";
+    if (!TELAS[nome] || ((nome === "cliente" || nome === "paciente" || nome === "atendimento") && !param)) nome = "inicio";
     var doMenu = MENU_DE[nome] || nome;
     document.querySelectorAll("#menu a[data-tela]").forEach(function (a) {
       if (a.dataset.tela === doMenu) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -219,12 +219,12 @@
       '<div class="cc-indicador"><small>Pessoas na equipe</small><strong>' + ativos + "</strong><span>" + (pendentes ? pendentes + (pendentes > 1 ? " convites pendentes" : " convite pendente") : "nenhum convite pendente") + "</span></div>" +
       '<div class="cc-indicador"><small>Unidades</small><strong>' + unidades + "</strong><span>" + (unidades > 1 ? "unidades ativas" : "unidade ativa") + "</span></div>" +
       "</div>" +
-      (!gestor() ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span><b>O prontuário chega na próxima etapa do Care.</b> Já dá para usar a agenda, cadastrar clientes e pacientes e usar a Conexão Abanô.</span></div>" :
+      (!gestor() ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span><b>Agenda, clientes, pacientes e Conexão Abanô estão liberados.</b> O prontuário aparece só para a equipe clínica.</span></div>" :
       '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Primeiros passos</h2></div><ol class="passos">' +
       passo(true, 1, "Cadastrar a clínica", "Feito. Confira os dados quando quiser.", '<a href="#clinica">Dados da clínica</a>') +
       passo(convidou, 2, "Convidar a equipe", "Cada pessoa entra com a própria Conta Abanô e aceita o convite.", '<a href="#equipe">Equipe</a>') +
       passo(false, 3, "Cadastrar clientes e pacientes", "Cadastre à mão ou traga tutor e pets que já estão no Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#conexao">Conexão Abanô</a>') +
-      passo(false, 4, "Cadastrar os serviços e abrir a agenda", "Com os serviços cadastrados, a duração de cada horário vem pronta.", '<a href="#servicos">Serviços</a> · <a href="#agenda">Agenda</a>') +
+      passo(false, 4, "Cadastrar os serviços e abrir a agenda", "Na agenda, o botão Atender abre o prontuário do paciente.", '<a href="#servicos">Serviços</a> · <a href="#agenda">Agenda</a>') +
       "</ol></div>");
     t.querySelectorAll("[data-convite]").forEach(function (b) { b.addEventListener("click", function () { responderConvite(b); }); });
   }
@@ -593,9 +593,10 @@
         '<div class="cc-indicador"><small>Tipo sanguíneo</small><strong class="menor">' + esc(p.tipo_sanguineo || "—") + "</strong><span>" + (p.tipo_sanguineo && p.pet ? "informado no Abanô" : "não informado") + "</span></div>" +
         "</div>" +
         (p.pet ? '<div class="cc-alerta cc-alerta-conexao">' + icone("conexao") + "<span>Este pet veio do Abanô. Quando o prontuário chegar, as vacinas aplicadas aqui vão para a carteirinha dele no app do tutor, se o tutor liberar.</span></div>" : "") +
-        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Cadastro</h2><a class="cc-link" href="#cliente/' + esc(tutor.id) + '">Ver o tutor</a></div><form id="form-paciente" class="cc-campos" novalidate>' + camposPaciente(p) +
-        '<div class="mensagem" id="a-msg" role="status"></div><div><button class="cc-botao cc-botao-principal" type="submit">Salvar</button></div></form></div>' +
-        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Prontuário</h2><span class="cc-selo cc-selo-neutro">Em breve</span></div><p class="apoio">Atendimentos, vacinas, exames e prescrições deste paciente vão aparecer aqui na etapa do prontuário.</p></div>';
+        '<div id="prontuario" class="pilha"></div>' +
+        '<details class="cc-cartao cadastro-paciente"><summary><h2>Cadastro do paciente</h2></summary><p><a class="cc-link" href="#cliente/' + esc(tutor.id) + '">Ver o tutor</a></p><form id="form-paciente" class="cc-campos" novalidate>' + camposPaciente(p) +
+        '<div class="mensagem" id="a-msg" role="status"></div><div><button class="cc-botao cc-botao-principal" type="submit">Salvar</button></div></form></details>';
+      montarProntuario($("prontuario"), p);
       $("form-paciente").addEventListener("submit", function (ev) {
         ev.preventDefault();
         var msg = $("a-msg"), d = lerPaciente(msg, false), botao = ev.target.querySelector("button[type=submit]");
@@ -880,6 +881,16 @@
         caixa.scrollIntoView({ block: "nearest" });
       }
       if ($("novo-horario")) $("novo-horario").addEventListener("click", function () { if (caixa.hidden) abrirForm(null); else $("h-fechar").click(); });
+      t.querySelectorAll("[data-atender]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var a = todos.filter(function (x) { return x.id === b.dataset.atender; })[0];
+          var tipo = a.servicos && /retorno/i.test(a.servicos.nome) ? "retorno" : a.servicos && /vacin/i.test(a.servicos.nome) ? "vacina" : a.servicos && /exame|coleta/i.test(a.servicos.nome) ? "exame" : "consulta";
+          ocupado(b, true, "Abrindo…");
+          D.editarAgendamento(a.id, { status: "em_atendimento" }).catch(function () {})
+            .then(function () { return abrirAtendimento(a.pacientes.id, { agendamento: a.id, tipo: tipo }); })
+            .catch(function (e) { ocupado(b, false); aviso($("ag-msg"), "erro", esc(traduzir(e))); });
+        });
+      });
       t.querySelectorAll("[data-remarcar]").forEach(function (b) {
         b.addEventListener("click", function () { abrirForm(todos.filter(function (a) { return a.id === b.dataset.remarcar; })[0]); });
       });
@@ -897,6 +908,7 @@
         '<div class="agenda-acoes"><label class="so-leitor" for="st-' + esc(a.id) + '">Situação de ' + esc(a.pacientes.nome) + "</label>" +
         '<select id="st-' + esc(a.id) + '" class="selo-select t-' + SELO_STATUS[a.status] + '" data-status="' + esc(a.id) + '" data-antes="' + esc(a.status) + '">' + opcoes(STATUS, a.status) + "</select>" +
         (zap && !fechado ? '<a class="cc-botao cc-botao-texto cc-botao-pequeno" href="' + esc(zap) + '" target="_blank" rel="noopener">Lembrar no WhatsApp</a>' : "") +
+        (!fechado && clinico() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-atender="' + esc(a.id) + '">' + icone("prontuario") + "Atender</button>" : "") +
         (!fechado ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-remarcar="' + esc(a.id) + '">Remarcar</button>' : "") +
         "</div></li>";
     }).join("") + "</ol>";
@@ -913,6 +925,300 @@
           return '<li class="s-' + esc(a.status) + '"><b>' + hora(a.inicio) + "</b> " + esc(a.pacientes.nome) + (a.servicos ? "<small>" + esc(a.servicos.nome) + "</small>" : "") + "</li>";
         }).join("") + "</ul>" : "") + "</section>";
     }).join("") + "</div>";
+  }
+
+  // ---------- Etapa 4: prontuário ----------
+  var TIPOS_ATEND = { consulta: "Consulta", retorno: "Retorno", vacina: "Vacinação", exame: "Exame", cirurgia: "Cirurgia", internacao: "Internação", emergencia: "Emergência",
+    banho_tosa: "Banho e tosa", adestramento: "Adestramento", hospedagem: "Hospedagem", outro: "Outro" };
+  var CATEG_EXAME = { laboratorial: "Laboratorial", imagem: "Imagem", cardiologico: "Cardiológico", outro: "Outro" };
+  var STATUS_EXAME = { solicitado: ["Pedido", "info"], coletado: ["Coletado", "atencao"], em_analise: ["Em análise", "atencao"], resultado: ["Resultado", "sucesso"], cancelado: ["Cancelado", "neutro"] };
+  var EXAME_FISICO = [["fc", "Freq. cardíaca (bpm)"], ["fr", "Freq. respiratória (mpm)"], ["mucosas", "Mucosas"], ["hidratacao", "Hidratação"], ["tpc", "TPC (s)"], ["linfonodos", "Linfonodos"], ["ecc", "Escore corporal (1–9)"], ["dor", "Dor"]];
+
+  function clinico() { return ["dono", "admin", "veterinario", "auxiliar"].indexOf(meuPapel()) > -1; }
+  function assina() { return ["dono", "admin", "veterinario"].indexOf(meuPapel()) > -1; }
+  function dataHora(iso) { return iso ? new Date(iso).toLocaleDateString("pt-BR") + " " + hora(iso) : ""; }
+  function hojeIso() { return isoDia(new Date()); }
+  function situacaoAtend(a) {
+    return a.cancelado_em ? '<span class="cc-selo cc-selo-neutro">Cancelado</span>' : a.assinado_em ? '<span class="cc-selo cc-selo-sucesso">Assinado</span>' : '<span class="cc-selo cc-selo-atencao">Rascunho</span>';
+  }
+  function seloExame(x) { var s = STATUS_EXAME[x.status] || [x.status, "neutro"]; return '<span class="cc-selo cc-selo-' + s[1] + '">' + esc(s[0]) + "</span>"; }
+  function semAcessoClinico(t, titulo) {
+    t.innerHTML = cabeca(estado.empresa.nome, titulo) + '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>O prontuário só aparece para a equipe clínica: veterinário(a), auxiliar, dono e administração.</span></div>";
+  }
+  function abrirAtendimento(pacienteId, extra) {
+    var d = Object.assign({ unidade: estado.unidade.id, paciente: pacienteId, tipo: "consulta" }, extra || {});
+    return D.criarAtendimento(estado.empresa.id, d).then(function (a) { location.hash = "atendimento/" + a.id; return a; });
+  }
+
+  // Bloco do prontuário na página do paciente
+  function montarProntuario(caixa, p) {
+    if (!clinico()) { caixa.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Prontuário</h2></div><p class="apoio">O prontuário só aparece para a equipe clínica.</p></div>'; return; }
+    caixa.innerHTML = '<p class="carregando">Carregando o prontuário…</p>';
+    D.prontuario(p.id).then(function (pr) {
+      var atend = pr.atendimentos.map(function (a) {
+        return '<li><a class="cc-link" href="#atendimento/' + esc(a.id) + '"><b>' + esc(TIPOS_ATEND[a.tipo] || (a.tipo === "adendo" ? "Adendo" : a.tipo)) + "</b></a> " + situacaoAtend(a) +
+          "<small>" + esc([dataHora(a.realizado_em), nomeProfissional(a.profissional), a.diagnostico ? "Diagnóstico: " + a.diagnostico : "", a.peso_kg ? a.peso_kg.toString().replace(".", ",") + " kg" : ""].filter(Boolean).join(" · ")) + "</small></li>";
+      }).join("");
+      var hoje = hojeIso();
+      var vac = pr.vacinas.map(function (v) {
+        var vencida = v.proxima_dose && v.proxima_dose < hoje;
+        return "<tr><td><b>" + esc(v.vacina) + "</b><small>" + esc([v.fabricante, v.lote ? "lote " + v.lote : ""].filter(Boolean).join(" · ")) + "</small></td><td class=\"data\">" + esc(data(v.aplicada_em + "T12:00:00")) + "</td>" +
+          '<td class="data">' + (v.proxima_dose ? (vencida ? '<span class="cc-selo cc-selo-erro">' + esc(data(v.proxima_dose + "T12:00:00")) + "</span>" : esc(data(v.proxima_dose + "T12:00:00"))) : "—") + "</td>" +
+          "<td>" + (v.rotina_registro ? '<span class="cc-selo cc-selo-conexao">Na carteirinha</span>' : "") + "</td></tr>";
+      }).join("");
+      var exa = pr.exames.map(function (x) { return linhaExame(x); }).join("");
+      caixa.innerHTML =
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Atendimentos</h2><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="button" id="novo-atend">' + icone("mais") + "Novo atendimento</button></div>" +
+          '<div class="mensagem" id="pr-msg" role="alert"></div>' +
+          (atend ? '<ul class="lista-atend">' + atend + "</ul>" : '<p class="apoio">Nenhum atendimento ainda.</p>') + "</div>" +
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Vacinas</h2></div>' +
+          (vac ? '<div class="cc-tabela-caixa plana"><table class="cc-tabela"><thead><tr><th>Vacina</th><th>Aplicada</th><th>Próxima dose</th><th><span class="so-leitor">Abanô</span></th></tr></thead><tbody>' + vac + "</tbody></table></div>"
+            : '<p class="apoio">Nenhuma vacina registrada aqui. As vacinas entram pelo atendimento.</p>') + "</div>" +
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Exames</h2></div><div id="exames-paciente">' +
+          (exa ? '<ul class="lista-exames">' + exa + "</ul>" : '<p class="apoio">Nenhum exame pedido. Os exames são pedidos no atendimento.</p>') + "</div></div>";
+      $("novo-atend").addEventListener("click", function () {
+        var b = $("novo-atend"); ocupado(b, true, "Abrindo…");
+        abrirAtendimento(p.id).catch(function (e) { ocupado(b, false); aviso($("pr-msg"), "erro", esc(traduzir(e))); });
+      });
+      ligarExames(caixa, function () { montarProntuario(caixa, p); });
+    }).catch(function (e) { caixa.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
+  }
+
+  // Exames: linha com ações de andamento (vale na página do paciente e no atendimento)
+  function linhaExame(x) {
+    var aberto = ["solicitado", "coletado", "em_analise"].indexOf(x.status) > -1;
+    return '<li data-exame-li="' + esc(x.id) + '"><div class="exame-topo"><div><b>' + esc(x.nome) + "</b> " + seloExame(x) +
+      "<small>" + esc([CATEG_EXAME[x.categoria], x.laboratorio ? "Laboratório: " + x.laboratorio : "Na própria clínica", "pedido em " + data(x.solicitado_em)].filter(Boolean).join(" · ")) + "</small></div>" +
+      (aberto ? '<div class="exame-acoes">' + (x.status === "solicitado" ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-exame-status="coletado" data-exame="' + esc(x.id) + '">Marcar coletado</button>' : "") +
+        '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-exame-resultado="' + esc(x.id) + '">Registrar resultado</button>' +
+        '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-exame-status="cancelado" data-exame="' + esc(x.id) + '">Cancelar</button></div>' : "") + "</div>" +
+      (x.resultado ? '<p class="exame-resultado"><b>Resultado (' + esc(data(x.resultado_em)) + "):</b> " + esc(x.resultado) + "</p>" : "") +
+      '<div class="mensagem" data-exame-msg="' + esc(x.id) + '" role="alert"></div></li>';
+  }
+  function ligarExames(raiz, depois) {
+    raiz.querySelectorAll("[data-exame-status]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var st = b.dataset.exameStatus;
+        if (st === "cancelado" && !window.confirm("Cancelar este exame? Depois não dá para mudar.")) return;
+        var d = { status: st }; if (st === "coletado") d.coletado_em = new Date().toISOString();
+        ocupado(b, true, "…");
+        D.editarExame(b.dataset.exame, d).then(depois).catch(function (e) { ocupado(b, false); aviso(raiz.querySelector('[data-exame-msg="' + b.dataset.exame + '"]'), "erro", esc(traduzir(e))); });
+      });
+    });
+    raiz.querySelectorAll("[data-exame-resultado]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var li = raiz.querySelector('[data-exame-li="' + b.dataset.exameResultado + '"]'), eid = b.dataset.exameResultado;
+        if (li.querySelector("form")) return;
+        li.insertAdjacentHTML("beforeend", '<form class="cc-campos form-resultado" novalidate><div class="cc-campo"><label for="r-' + esc(eid) + '">Resultado ou laudo</label>' +
+          '<textarea id="r-' + esc(eid) + '" rows="4" maxlength="10000" placeholder="Ex.: Hemograma sem alterações. Plaquetas 320 mil/µL."></textarea></div>' +
+          '<p class="apoio">Depois de registrado, o resultado não muda. Se precisar corrigir, peça um novo exame.</p>' +
+          '<div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Salvar resultado</button><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-fechar>Fechar</button></div></form>');
+        var f = li.querySelector("form"), msg = raiz.querySelector('[data-exame-msg="' + eid + '"]');
+        $("r-" + eid).focus();
+        f.querySelector("[data-fechar]").addEventListener("click", function () { f.remove(); });
+        f.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var txt = $("r-" + eid).value.trim(), bt = f.querySelector("button[type=submit]");
+          if (!txt) { aviso(msg, "erro", "Escreva o resultado."); $("r-" + eid).focus(); return; }
+          ocupado(bt, true);
+          D.editarExame(eid, { status: "resultado", resultado: txt, resultado_em: new Date().toISOString() }).then(depois)
+            .catch(function (e) { ocupado(bt, false); aviso(msg, "erro", esc(traduzir(e))); });
+        });
+      });
+    });
+  }
+
+  // Tela: Atendimentos (lista da unidade)
+  function telaAtendimentos(t) {
+    if (!clinico()) { semAcessoClinico(t, "Atendimentos"); return; }
+    carregando(t, "Atendimentos");
+    D.atendimentos(estado.empresa.id, estado.unidade.id).then(function (lista) {
+      var abertos = lista.filter(function (a) { return !a.assinado_em && !a.cancelado_em; });
+      var linha = function (a) {
+        return '<tr><td><a class="cc-link" href="#atendimento/' + esc(a.id) + '"><b>' + esc(a.pacientes.nome) + "</b></a><small>" + esc((a.pacientes.clientes || {}).nome || "") + "</small></td>" +
+          "<td>" + esc(TIPOS_ATEND[a.tipo] || (a.tipo === "adendo" ? "Adendo" : a.tipo)) + '</td><td class="data">' + esc(dataHora(a.realizado_em)) + "</td><td>" + esc(nomeProfissional(a.profissional)) + "</td><td>" + situacaoAtend(a) + "</td></tr>";
+      };
+      var tabela = function (l) { return '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Paciente</th><th>Tipo</th><th>Data</th><th>Profissional</th><th>Situação</th></tr></thead><tbody>' + l.map(linha).join("") + "</tbody></table></div>"; };
+      t.innerHTML = cabeca(estado.empresa.nome, "Atendimentos") +
+        '<p class="apoio">Para abrir um atendimento, use <b>Atender</b> na <a class="cc-link" href="#agenda">Agenda</a> ou <b>Novo atendimento</b> na página do <a class="cc-link" href="#pacientes">paciente</a>.</p>' +
+        (abertos.length ? '<h2 class="subtitulo">Em aberto (' + abertos.length + ")</h2>" + tabela(abertos) : "") +
+        '<h2 class="subtitulo">Últimos atendimentos</h2>' +
+        (lista.length ? tabela(lista) : '<div class="cc-cartao vazio"><p>Nenhum atendimento nesta unidade ainda.</p></div>');
+    }).catch(function (e) { falhou(t, "Atendimentos", e); });
+  }
+
+  // Tela: um atendimento
+  function telaAtendimento(t, aid) {
+    if (!clinico()) { semAcessoClinico(t, "Atendimento"); return; }
+    carregando(t, "Atendimento");
+    D.atendimento(aid).then(function (a) {
+      var p = a.pacientes || {}, tutor = p.clientes || {}, aberto = !a.assinado_em && !a.cancelado_em;
+      var ef = a.exame_fisico || {};
+      var titulo = (a.tipo === "adendo" ? "Adendo" : TIPOS_ATEND[a.tipo] || a.tipo) + " · " + p.nome;
+      var prof = estado.equipe.filter(function (q) { return q.usuario === a.profissional; })[0] || {};
+      var cab = '<a class="voltar cc-link" href="#paciente/' + esc(p.id) + '">← ' + esc(p.nome) + "</a>" +
+        cabeca("Tutor: " + (tutor.nome || "") + " · " + dataHora(a.realizado_em), titulo,
+          a.assinado_em && a.prescricoes.length ? '<button class="cc-botao cc-botao-secundario" type="button" id="imprimir">Imprimir receita</button>' : "");
+      var aviso1 = a.cancelado_em ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>Atendimento cancelado em " + esc(dataHora(a.cancelado_em)) + ".</span></div>"
+        : a.assinado_em ? '<div class="cc-alerta cc-alerta-sucesso">' + icone("check") + "<span>Assinado por <b>" + esc(prof.nome || "") + "</b>" + (prof.crmv ? " (CRMV " + esc(prof.crmv) + ")" : "") + " em " + esc(dataHora(a.assinado_em)) + ". Não muda mais: para acrescentar algo, crie um adendo.</span></div>"
+        : '<div class="cc-alerta cc-alerta-atencao">' + icone("alerta") + "<span><b>Rascunho.</b> Salve à vontade. Quando terminar, " + (assina() ? "assine" : "peça para um(a) veterinário(a) assinar") + ". Depois de assinado, o atendimento não muda mais.</span></div>";
+      var campoTexto = function (id, rot, val, ph) {
+        return aberto ? '<div class="cc-campo"><label for="' + id + '">' + rot + '</label><textarea id="' + id + '" rows="3" maxlength="10000" placeholder="' + esc(ph || "") + '">' + esc(val || "") + "</textarea></div>"
+          : (val ? '<div class="leitura"><h3>' + rot + "</h3><p>" + esc(val) + "</p></div>" : "");
+      };
+      var fisico = EXAME_FISICO.map(function (c) {
+        return aberto ? '<div class="cc-campo"><label for="ef-' + c[0] + '">' + c[1] + '</label><input id="ef-' + c[0] + '" maxlength="40" value="' + esc(ef[c[0]] || "") + '"></div>'
+          : (ef[c[0]] ? "<div><dt>" + c[1] + "</dt><dd>" + esc(ef[c[0]]) + "</dd></div>" : "");
+      }).join("");
+      var clinica = aberto
+        ? '<form id="form-atend" class="cc-campos" novalidate><div class="cc-campos-3"><div class="cc-campo"><label for="at-tipo">Tipo</label><select id="at-tipo">' + opcoes(a.tipo === "adendo" ? { adendo: "Adendo" } : TIPOS_ATEND, a.tipo) + "</select></div>" +
+          '<div class="cc-campo"><label for="at-peso">Peso (kg)</label><input id="at-peso" inputmode="decimal" value="' + esc(a.peso_kg == null ? "" : String(a.peso_kg).replace(".", ",")) + '"></div>' +
+          '<div class="cc-campo"><label for="at-temp">Temperatura (°C)</label><input id="at-temp" inputmode="decimal" value="' + esc(a.temperatura_c == null ? "" : String(a.temperatura_c).replace(".", ",")) + '"></div></div>' +
+          campoTexto("at-anamnese", "Anamnese", a.anamnese, "Queixa principal, histórico, o que o tutor contou") +
+          '<details class="fisico"' + (Object.keys(ef).length ? " open" : "") + '><summary>Exame físico</summary><div class="cc-campos-3">' + fisico + "</div>" +
+            '<div class="cc-campo"><label for="ef-obs">Outras observações do exame físico</label><textarea id="ef-obs" rows="2" maxlength="4000">' + esc(ef.obs || "") + "</textarea></div></details>" +
+          campoTexto("at-diag", "Diagnóstico", a.diagnostico, "Diagnóstico ou suspeita") +
+          campoTexto("at-conduta", "Conduta e orientações", a.conduta, "Tratamento, orientações ao tutor, retorno") +
+          '<div class="mensagem" id="at-msg" role="status"></div><div class="form-linha"><button class="cc-botao cc-botao-secundario" type="submit">Salvar rascunho</button>' +
+          (assina() ? '<button class="cc-botao cc-botao-principal" type="button" id="assinar">' + icone("check") + "Assinar atendimento</button>" : "") +
+          '<button class="cc-botao cc-botao-texto" type="button" id="cancelar-at">Cancelar atendimento</button></div></form>'
+        : '<div class="leitura-grade">' + (a.peso_kg ? "<div><dt>Peso</dt><dd>" + esc(String(a.peso_kg).replace(".", ",")) + " kg</dd></div>" : "") +
+          (a.temperatura_c ? "<div><dt>Temperatura</dt><dd>" + esc(String(a.temperatura_c).replace(".", ",")) + " °C</dd></div>" : "") + fisico + "</div>" +
+          (ef.obs ? '<div class="leitura"><h3>Exame físico</h3><p>' + esc(ef.obs) + "</p></div>" : "") +
+          campoTexto("", "Anamnese", a.anamnese) + campoTexto("", "Diagnóstico", a.diagnostico) + campoTexto("", "Conduta e orientações", a.conduta) +
+          (a.assinado_em && assina() ? '<div class="form-linha"><button class="cc-botao cc-botao-secundario" type="button" id="adendo">' + icone("mais") + "Criar adendo</button></div>" : "") +
+          '<div class="mensagem" id="at-msg" role="status"></div>';
+      // Prescrição
+      var presc = a.prescricoes.map(function (x) {
+        return "<li><div><b>" + esc(x.medicamento) + "</b>" + (x.uso_controlado ? ' <span class="cc-selo cc-selo-atencao">Controlado</span>' : "") +
+          "<small>" + esc([x.dose, x.via, x.frequencia, x.duracao].filter(Boolean).join(" · ")) + "</small></div>" +
+          (aberto ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-tirar="' + esc(x.id) + '" aria-label="Tirar ' + esc(x.medicamento) + '">Tirar</button>' : "") + "</li>";
+      }).join("");
+      var formPresc = aberto ? '<form id="form-presc" class="cc-campos form-item" novalidate><div class="cc-campos-3">' +
+        '<div class="cc-campo"><label for="pr-med">Medicamento</label><input id="pr-med" maxlength="120" autocomplete="off" placeholder="Nome e concentração"></div>' +
+        '<div class="cc-campo"><label for="pr-dose">Dose</label><input id="pr-dose" maxlength="60" placeholder="Ex.: 1 comprimido"></div>' +
+        '<div class="cc-campo"><label for="pr-via">Via</label><input id="pr-via" maxlength="40" list="vias" placeholder="Oral"><datalist id="vias"><option value="Oral"><option value="Tópica"><option value="Otológica"><option value="Oftálmica"><option value="Subcutânea"><option value="Intramuscular"><option value="Intravenosa"></datalist></div>' +
+        '<div class="cc-campo"><label for="pr-freq">Frequência</label><input id="pr-freq" maxlength="60" placeholder="Ex.: a cada 12 horas"></div>' +
+        '<div class="cc-campo"><label for="pr-dur">Duração</label><input id="pr-dur" maxlength="60" placeholder="Ex.: 7 dias"></div>' +
+        '<label class="cc-check"><input type="checkbox" id="pr-ctrl"> Uso controlado</label></div>' +
+        '<div class="mensagem" id="pr-msg2" role="alert"></div><div><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="submit">' + icone("mais") + "Adicionar à receita</button></div></form>" : "";
+      // Vacinas
+      var vacs = a.vacinas_aplicadas.map(function (v) {
+        return "<li><div><b>" + esc(v.vacina) + "</b>" + (v.rotina_registro ? ' <span class="cc-selo cc-selo-conexao">Na carteirinha</span>' : "") + "<small>" +
+          esc(["aplicada em " + data(v.aplicada_em + "T12:00:00"), v.proxima_dose ? "próxima dose " + data(v.proxima_dose + "T12:00:00") : "", v.fabricante, v.lote ? "lote " + v.lote : ""].filter(Boolean).join(" · ")) + "</small></div></li>";
+      }).join("");
+      var formVac = aberto ? '<form id="form-vac" class="cc-campos form-item" novalidate><div class="cc-campos-3">' +
+        '<div class="cc-campo"><label for="va-nome">Vacina</label><input id="va-nome" maxlength="80" list="vacinas-lista" autocomplete="off" placeholder="Ex.: V10"><datalist id="vacinas-lista"><option value="V8"><option value="V10"><option value="Antirrábica"><option value="Gripe canina (tosse dos canis)"><option value="Giárdia"><option value="Leishmaniose"><option value="V3 felina"><option value="V4 felina"><option value="V5 felina"></datalist></div>' +
+        '<div class="cc-campo"><label for="va-fab">Fabricante <span class="opcional">(opcional)</span></label><input id="va-fab" maxlength="60"></div>' +
+        '<div class="cc-campo"><label for="va-lote">Lote <span class="opcional">(opcional)</span></label><input id="va-lote" maxlength="40"></div>' +
+        '<div class="cc-campo"><label for="va-data">Aplicada em</label><input id="va-data" type="date" value="' + hojeIso() + '"></div>' +
+        '<div class="cc-campo"><label for="va-prox">Próxima dose <span class="opcional">(opcional)</span></label><input id="va-prox" type="date"></div></div>' +
+        (p.pet ? '<p class="apoio">Este pet veio do Abanô. Se o tutor liberou as vacinas, ela vai para a carteirinha dele assim que for registrada' + (D.demo ? " (na conta real; a demonstração não envia nada)" : "") + ".</p>" : "") +
+        '<div class="mensagem" id="va-msg" role="alert"></div><div><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="submit">' + icone("vacina") + "Registrar vacina</button></div></form>" : "";
+      // Exames
+      var exs = a.exames.map(linhaExame).join("");
+      var formEx = aberto ? '<form id="form-ex" class="cc-campos form-item" novalidate><div class="cc-campos-3">' +
+        '<div class="cc-campo"><label for="ex-nome">Exame</label><input id="ex-nome" maxlength="120" list="exames-lista" autocomplete="off" placeholder="Ex.: Hemograma completo"><datalist id="exames-lista"><option value="Hemograma completo"><option value="Bioquímico (função renal e hepática)"><option value="Urinálise"><option value="Parasitológico de fezes"><option value="Ultrassom abdominal"><option value="Raio-X de tórax"><option value="Eletrocardiograma"><option value="Citologia otológica"></datalist></div>' +
+        '<div class="cc-campo"><label for="ex-cat">Tipo</label><select id="ex-cat">' + opcoes(CATEG_EXAME, "laboratorial") + "</select></div>" +
+        '<div class="cc-campo"><label for="ex-lab">Laboratório <span class="opcional">(vazio = na clínica)</span></label><input id="ex-lab" maxlength="120"></div></div>' +
+        '<div class="mensagem" id="ex-msg" role="alert"></div><div><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="submit">' + icone("mais") + "Pedir exame</button></div></form>" : "";
+
+      var receita = a.assinado_em && a.prescricoes.length ? receitaHtml(a, p, tutor, prof) : "";
+      t.innerHTML = cab + aviso1 +
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Atendimento</h2>' + situacaoAtend(a) + "</div>" + clinica + "</div>" +
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Receita</h2></div>' + (presc ? '<ul class="lista-itens">' + presc + "</ul>" : (aberto ? "" : '<p class="apoio">Sem prescrição.</p>')) + formPresc + "</div>" +
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Vacinas</h2></div>' + (vacs ? '<ul class="lista-itens">' + vacs + "</ul>" : (aberto ? "" : '<p class="apoio">Nenhuma vacina neste atendimento.</p>')) + formVac + "</div>" +
+        '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Exames</h2></div>' + (exs ? '<ul class="lista-exames">' + exs + "</ul>" : (aberto ? "" : '<p class="apoio">Nenhum exame pedido neste atendimento.</p>')) + formEx + "</div>" +
+        receita;
+
+      var recarregar = function () { telaAtendimento(t, aid); };
+      ligarExames(t, recarregar);
+      if ($("imprimir")) $("imprimir").addEventListener("click", function () { window.print(); });
+      if ($("adendo")) $("adendo").addEventListener("click", function () {
+        var b = $("adendo"); ocupado(b, true, "Abrindo…");
+        abrirAtendimento(p.id, { tipo: "adendo", original: a.id }).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+      });
+      if (!aberto) return;
+
+      function lerAtend() {
+        var num = function (id) { var v = $(id).value.trim().replace(",", "."); return v ? Number(v) : null; };
+        var peso = num("at-peso"), temp = num("at-temp");
+        if (peso != null && !(peso > 0 && peso < 1000)) { aviso($("at-msg"), "erro", "Confira o peso, em kg. Exemplo: 12,5"); $("at-peso").focus(); return null; }
+        if (temp != null && !(temp > 25 && temp < 46)) { aviso($("at-msg"), "erro", "Confira a temperatura, em °C. Exemplo: 38,5"); $("at-temp").focus(); return null; }
+        var fis = {};
+        EXAME_FISICO.forEach(function (c) { var v = $("ef-" + c[0]).value.trim(); if (v) fis[c[0]] = v; });
+        if ($("ef-obs").value.trim()) fis.obs = $("ef-obs").value.trim();
+        return { tipo: $("at-tipo").value, peso_kg: peso, temperatura_c: temp, anamnese: $("at-anamnese").value.trim() || null,
+          exame_fisico: Object.keys(fis).length ? fis : null, diagnostico: $("at-diag").value.trim() || null, conduta: $("at-conduta").value.trim() || null };
+      }
+      $("form-atend").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var d = lerAtend(), b = ev.target.querySelector("button[type=submit]");
+        if (!d) return;
+        ocupado(b, true);
+        D.editarAtendimento(a.id, d).then(function () { ocupado(b, false); aviso($("at-msg"), "sucesso", "<b>Rascunho salvo</b> às " + hora(new Date().toISOString()) + "."); })
+          .catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+      });
+      if ($("assinar")) $("assinar").addEventListener("click", function () {
+        var d = lerAtend(), b = $("assinar");
+        if (!d) return;
+        if (!d.anamnese && !d.diagnostico && !d.conduta && !a.prescricoes.length && !a.vacinas_aplicadas.length) { aviso($("at-msg"), "erro", "O atendimento está vazio. Escreva pelo menos a anamnese, o diagnóstico ou a conduta."); return; }
+        if (!window.confirm("Assinar o atendimento? Depois de assinado, ele não muda mais. Para acrescentar algo, será preciso criar um adendo.")) return;
+        ocupado(b, true, "Assinando…");
+        D.editarAtendimento(a.id, d).then(function () { return D.assinarAtendimento(a.id); })
+          .then(function () { return a.agendamento ? D.editarAgendamento(a.agendamento, { status: "concluido" }).catch(function () {}) : null; })
+          .then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+      });
+      $("cancelar-at").addEventListener("click", function () {
+        if (!window.confirm("Cancelar este atendimento? Ele continua no histórico como cancelado.")) return;
+        var b = $("cancelar-at"); ocupado(b, true, "Cancelando…");
+        D.cancelarAtendimento(a.id).then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+      });
+      // Itens
+      function enviarItem(form, msgId, pedido) {
+        var b = form.querySelector("button[type=submit]"); ocupado(b, true);
+        pedido.then(recarregar).catch(function (e) { ocupado(b, false); aviso($(msgId), "erro", esc(traduzir(e))); });
+      }
+      $("form-presc").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var med = $("pr-med").value.trim();
+        if (!med) { aviso($("pr-msg2"), "erro", "Preencha o medicamento."); $("pr-med").focus(); return; }
+        enviarItem(ev.target, "pr-msg2", D.criarPrescricao(estado.empresa.id, { atendimento: a.id, medicamento: med, dose: $("pr-dose").value.trim() || null, via: $("pr-via").value.trim() || null,
+          frequencia: $("pr-freq").value.trim() || null, duracao: $("pr-dur").value.trim() || null, uso_controlado: $("pr-ctrl").checked }));
+      });
+      t.querySelectorAll("[data-tirar]").forEach(function (b) {
+        b.addEventListener("click", function () { ocupado(b, true, "…"); D.removerPrescricao(b.dataset.tirar).then(recarregar).catch(function (e) { ocupado(b, false); aviso($("pr-msg2"), "erro", esc(traduzir(e))); }); });
+      });
+      $("form-vac").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var nome = $("va-nome").value.trim(), ap = $("va-data").value, prox = $("va-prox").value;
+        if (!nome) { aviso($("va-msg"), "erro", "Preencha a vacina."); $("va-nome").focus(); return; }
+        if (!ap || ap > hojeIso()) { aviso($("va-msg"), "erro", "A data de aplicação não pode ser no futuro."); $("va-data").focus(); return; }
+        if (prox && prox <= ap) { aviso($("va-msg"), "erro", "A próxima dose precisa ser depois da aplicação."); $("va-prox").focus(); return; }
+        if (!window.confirm("Registrar a vacina " + nome + "? O registro de vacina não pode ser apagado depois.")) return;
+        enviarItem(ev.target, "va-msg", D.criarVacina(estado.empresa.id, { atendimento: a.id, paciente: p.id, vacina: nome, fabricante: $("va-fab").value.trim() || null,
+          lote: $("va-lote").value.trim() || null, aplicada_em: ap, proxima_dose: prox || null }));
+      });
+      $("form-ex").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var nome = $("ex-nome").value.trim();
+        if (nome.length < 2) { aviso($("ex-msg"), "erro", "Preencha o nome do exame."); $("ex-nome").focus(); return; }
+        enviarItem(ev.target, "ex-msg", D.pedirExame(estado.empresa.id, { atendimento: a.id, paciente: p.id, unidade: a.unidade, nome: nome, categoria: $("ex-cat").value, laboratorio: $("ex-lab").value.trim() || null }));
+      });
+    }).catch(function (e) { falhou(t, "Atendimento", e); });
+  }
+
+  // Receita para imprimir (só aparece na impressão)
+  function receitaHtml(a, p, tutor, prof) {
+    var e = estado.empresa, u = estado.unidades.filter(function (x) { return x.id === a.unidade; })[0] || {};
+    var temControlado = a.prescricoes.some(function (x) { return x.uso_controlado; });
+    return '<section id="receita" aria-hidden="true"><header><h1>' + esc(e.nome) + "</h1><p>" + esc([u.endereco, [u.cidade || e.cidade, u.estado || e.estado].filter(Boolean).join("/"), telefone(String(u.whatsapp || e.whatsapp || "").replace(/^55/, ""))].filter(Boolean).join(" · ")) + "</p></header>" +
+      "<h2>Receituário" + (temControlado ? " (contém medicamento de uso controlado)" : "") + "</h2>" +
+      '<dl class="receita-dados"><div><dt>Paciente</dt><dd>' + esc(p.nome) + " · " + esc([ESPECIES[p.especie], p.raca, SEXOS[p.sexo], idade(p)].filter(Boolean).join(" · ")) + "</dd></div>" +
+      "<div><dt>Tutor</dt><dd>" + esc(tutor.nome || "") + "</dd></div><div><dt>Data</dt><dd>" + esc(data(a.assinado_em)) + "</dd></div></dl>" +
+      "<ol>" + a.prescricoes.map(function (x) { return "<li><b>" + esc(x.medicamento) + "</b>" + (x.uso_controlado ? " (uso controlado)" : "") + "<br>" + esc([x.dose, x.via ? "via " + x.via.toLowerCase() : "", x.frequencia, x.duracao ? "por " + x.duracao : ""].filter(Boolean).join(", ")) + "</li>"; }).join("") + "</ol>" +
+      (a.conduta ? "<p><b>Orientações:</b> " + esc(a.conduta) + "</p>" : "") +
+      '<div class="assinatura"><span></span><p>' + esc(prof.nome || "") + (prof.crmv ? " · CRMV " + esc(prof.crmv) : "") + "</p><small>Assinado eletronicamente no Abanô Care em " + esc(dataHora(a.assinado_em)) + "</small></div></section>";
   }
 
   // ---------- Sair ----------

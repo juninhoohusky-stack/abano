@@ -227,3 +227,52 @@ main { padding: var(--espaco-8); display: grid; gap: var(--espaco-6); align-cont
   .agenda-item { grid-template-columns: 64px minmax(0, 1fr); }
   .agenda-acoes { grid-column: 1 / -1; justify-content: flex-start; }
 }
+
+/* Etapa 4: prontuário */
+.pilha { display: grid; gap: var(--espaco-6); }
+.subtitulo { font: 700 18px/24px var(--font-titulo); color: var(--marinho); margin: var(--espaco-2) 0 0; }
+.lista-atend, .lista-itens, .lista-exames { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-3); }
+.lista-atend li, .lista-itens li, .lista-exames li { border: 1px solid var(--linha); border-radius: var(--raio-md); padding: var(--espaco-3) var(--espaco-4); font-size: 15px; }
+.lista-atend small, .lista-itens small, .lista-exames small { display: block; color: var(--texto-apoio); font-size: 14px; margin-top: 2px; }
+.lista-itens li { display: flex; justify-content: space-between; gap: var(--espaco-3); align-items: center; }
+.exame-topo { display: flex; justify-content: space-between; gap: var(--espaco-3); align-items: flex-start; flex-wrap: wrap; }
+.exame-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-1); }
+.exame-resultado { margin: var(--espaco-2) 0 0; font-size: 14px; line-height: 20px; white-space: pre-wrap; }
+.form-resultado { margin-top: var(--espaco-3); }
+.form-item { margin-top: var(--espaco-4); padding-top: var(--espaco-4); border-top: 1px dashed var(--linha); }
+.cc-check { display: flex; gap: var(--espaco-2); align-items: center; font-size: 14px; align-self: end; min-height: 44px; cursor: pointer; }
+.cc-check input { width: 20px; height: 20px; accent-color: var(--marinho); }
+.fisico { border: 1px solid var(--linha); border-radius: var(--raio-md); padding: var(--espaco-3) var(--espaco-4); }
+.fisico summary { cursor: pointer; font-weight: 600; color: var(--marinho); }
+.fisico[open] summary { margin-bottom: var(--espaco-3); }
+.fisico .cc-campo + .cc-campo, .fisico > .cc-campo { margin-top: var(--espaco-3); }
+.leitura { margin-top: var(--espaco-4); }
+.leitura h3 { font: 600 14px/20px var(--font-corpo); color: var(--texto-apoio); margin: 0 0 4px; }
+.leitura p { margin: 0; white-space: pre-wrap; line-height: 24px; }
+.leitura-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--espaco-3); margin: 0; }
+.leitura-grade dt { font-size: 13px; color: var(--texto-apoio); }
+.leitura-grade dd { margin: 0; font-weight: 600; }
+.cc-tabela-caixa.plana { box-shadow: none; border: 1px solid var(--linha); }
+.cadastro-paciente summary { cursor: pointer; list-style: none; }
+.cadastro-paciente summary::-webkit-details-marker { display: none; }
+.cadastro-paciente summary h2 { display: inline; margin: 0; }
+.cadastro-paciente summary::after { content: "Mostrar"; float: right; font-size: 14px; color: var(--verde-texto); font-weight: 600; }
+.cadastro-paciente[open] summary::after { content: "Esconder"; }
+.cadastro-paciente[open] summary { margin-bottom: var(--espaco-4); }
+#receita { display: none; }
+@media print {
+  @page { margin: 18mm; }
+  body * { visibility: hidden !important; }
+  #receita, #receita * { visibility: visible !important; }
+  #receita { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: #000; font: 12pt/1.5 Inter, Arial, sans-serif; }
+  #receita header { border-bottom: 2px solid #203b59; padding-bottom: 8pt; margin-bottom: 14pt; }
+  #receita h1 { font: 700 18pt/1.2 Manrope, Arial, sans-serif; color: #203b59; margin: 0; }
+  #receita header p { margin: 4pt 0 0; font-size: 10pt; color: #333; }
+  #receita h2 { font-size: 13pt; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 10pt; }
+  .receita-dados { display: grid; grid-template-columns: 2fr 1.5fr 1fr; gap: 6pt; margin: 0 0 14pt; font-size: 10.5pt; }
+  .receita-dados dt { font-weight: 700; } .receita-dados dd { margin: 0; }
+  #receita ol { padding-left: 18pt; } #receita li { margin-bottom: 10pt; }
+  .assinatura { margin-top: 48pt; text-align: center; }
+  .assinatura span { display: block; width: 60%; margin: 0 auto 4pt; border-top: 1px solid #000; }
+  .assinatura p { margin: 0; font-weight: 700; } .assinatura small { font-size: 9pt; color: #444; }
+}
