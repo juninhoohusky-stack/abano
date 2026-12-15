@@ -2186,6 +2186,7 @@
       : g.tipo === "advertencia" ? "conta.html#avisos-moderacao"
       : g.tipo === "embaixador" ? "influencers.html?v=candidatura"
       : g.tipo === "lembrete" ? (/^🎂/.test(g.pet_nome || "") ? "caderneta.html" : "conta.html#rotina")
+      : g.tipo === "care_vinculo" ? "conta.html#clinicas"
       : ehParceria ? "influencers.html?v=parcerias"
       : g.tipo === "convite_clube" ? linkClube(g.clube || "")
       : g.tipo === "pedido_adocao" ? "ong.html#pedidos"
@@ -2200,7 +2201,7 @@
       : foto ? `<a class="aviso-mini" href="${link}" tabindex="-1" aria-hidden="true"><img src="${esc(foto)}" alt="" loading="lazy"></a>` : "";
     return `<li class="aviso-li${lado ? " com-lado" : ""}"><a class="aviso${g.lida ? "" : " novo"}" href="${link}">
       <span class="aviso-av">${avatar(ehParceria ? { nome: g.pet_nome || quem.de_nome, foto_url: null } : { nome: quem.de_nome, foto_url: quem.de_foto })}<span class="aviso-ico t-${g.tipo}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_AVISO[g.tipo] || ICONE_AVISO.curtida}</svg></span></span>
-      <span class="aviso-txt">${g.tipo === "lembrete" ? `${/^🎂/.test(g.pet_nome || "") ? esc(g.pet_nome) : `<b>Lembrete da rotina:</b> ${esc(g.pet_nome || "você tem um lembrete para hoje.")}`}<small>${tempo(g.criado_em)}</small></span>` : `${nomes} ${(TEXTO_AVISO[g.tipo] || (() => "mandou um aviso"))(g.pessoas.length, g)}${trecho ? `: <span class="aviso-trecho">“${esc(trecho)}”</span>` : g.tipo === "adocao_concluida" ? "" : "."}<small>${tempo(g.criado_em)}</small></span>`}
+      <span class="aviso-txt">${g.tipo === "care_vinculo" ? `<b>Abanô Care:</b> ${esc(g.pet_nome || "uma clínica quer conectar seus pets.")}<small>${tempo(g.criado_em)}</small></span>` : g.tipo === "lembrete" ? `${/^🎂/.test(g.pet_nome || "") ? esc(g.pet_nome) : `<b>Lembrete da rotina:</b> ${esc(g.pet_nome || "você tem um lembrete para hoje.")}`}<small>${tempo(g.criado_em)}</small></span>` : `${nomes} ${(TEXTO_AVISO[g.tipo] || (() => "mandou um aviso"))(g.pessoas.length, g)}${trecho ? `: <span class="aviso-trecho">“${esc(trecho)}”</span>` : g.tipo === "adocao_concluida" ? "" : "."}<small>${tempo(g.criado_em)}</small></span>`}
     </a>${lado}</li>`;
   }
   async function telaNotificacoes() {

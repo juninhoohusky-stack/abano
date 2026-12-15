@@ -705,3 +705,26 @@ main.leitura:has(.app-passos) .app-painel{margin-top:var(--e-3)}
   .faixa-empresas p{font-size:var(--t-xs)}
 }
 @media print{.faixa-empresas{display:none}}
+/* Minha conta: Clínicas e serviços (Abanô Care) */
+#clinicas-lista{display:grid;gap:var(--e-4);margin-top:var(--e-4)}
+.care-cartao{border:1px solid var(--linha);border-radius:var(--raio-md);padding:var(--e-4) var(--e-5)}
+.care-cartao.pendente{border-color:var(--marca);box-shadow:inset 4px 0 0 var(--marca)}
+.care-cartao.passado{opacity:.75}
+.care-cartao p{margin:var(--e-2) 0 0;font-size:var(--t-sm);line-height:1.5}
+.care-topo{display:flex;justify-content:space-between;gap:var(--e-3);align-items:flex-start}
+.care-nome{display:block;font-size:var(--t-base)}
+.care-topo small{color:var(--suave);font-size:var(--t-sm)}
+.care-selo{flex:none;border-radius:var(--raio-pill);padding:2px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.care-selo.novo{background:var(--marca);color:#fff}
+.care-selo.ok{background:var(--hover);color:var(--marca-sobre-branco)}
+.care-escopos{border:0;margin:var(--e-3) 0 0;padding:0;display:grid;gap:var(--e-2)}
+.care-escopos legend{font-size:var(--t-sm);font-weight:800;margin-bottom:var(--e-2)}
+.care-opcao{display:flex;gap:var(--e-3);align-items:flex-start;font-size:var(--t-sm);line-height:1.45;cursor:pointer}
+.care-opcao input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--marca);cursor:pointer}
+.care-opcao small{display:block;color:var(--suave)}
+.care-msg{color:var(--perigo);font-weight:700}
+.care-msg:empty{display:none}
+.care-cartao .ado-links{margin-top:var(--e-3)}
+.care-mudar{margin-top:var(--e-3)}
+.care-mudar summary{cursor:pointer;font-weight:800;font-size:var(--t-sm);color:var(--marca-sobre-branco)}
+.care-vazio{color:var(--suave);font-size:var(--t-sm);margin:0}

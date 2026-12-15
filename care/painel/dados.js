@@ -47,7 +47,26 @@
       mudarMembro: function (empresa, usuario, d) { return r(care.from("equipe").update(d).eq("empresa", empresa).eq("usuario", usuario)); },
       removerMembro: function (empresa, usuario) { return r(care.from("equipe").delete().eq("empresa", empresa).eq("usuario", usuario)); },
       meusConvites: function () { return r(care.rpc("meus_convites")); },
-      responderConvite: function (empresa, aceitar) { return r(care.rpc("responder_convite", { p_empresa: empresa, p_aceitar: aceitar })); }
+      responderConvite: function (empresa, aceitar) { return r(care.rpc("responder_convite", { p_empresa: empresa, p_aceitar: aceitar })); },
+      clientes: function (empresa) { return r(care.from("clientes").select("*, pacientes(id, nome, especie, obito_em)").eq("empresa", empresa).order("nome")); },
+      cliente: function (id) { return r(care.from("clientes").select("*, pacientes(*)").eq("id", id).single()); },
+      criarCliente: function (empresa, d) { d.empresa = empresa; return r(care.from("clientes").insert(d).select().single()); },
+      editarCliente: function (id, d) { return r(care.from("clientes").update(d).eq("id", id).select().single()); },
+      pacientes: function (empresa) { return r(care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("empresa", empresa).order("nome")); },
+      paciente: function (id) { return r(care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("id", id).single()); },
+      criarPaciente: function (empresa, d) { d.empresa = empresa; return r(care.from("pacientes").insert(d).select().single()); },
+      editarPaciente: function (id, d) { return r(care.from("pacientes").update(d).eq("id", id).select().single()); },
+      // A empresa só vê vínculos autorizados ou revogados (o banco esconde pedidos pendentes e recusados)
+      vinculos: function (empresa) {
+        return Promise.all([
+          r(care.from("vinculos").select("id, status, escopos, respondido_em, revogado_em").eq("empresa", empresa).order("respondido_em", { ascending: false })),
+          r(care.from("clientes").select("id, nome, vinculo").eq("empresa", empresa).not("vinculo", "is", null))
+        ]).then(function (x) {
+          return x[0].map(function (v) { var c = x[1].filter(function (k) { return k.vinculo === v.id; })[0]; v.cliente = c || null; return v; });
+        });
+      },
+      solicitarVinculo: function (empresa, contato) { return r(care.rpc("solicitar_vinculo", { p_empresa: empresa, p_contato: contato })); },
+      importarTutor: function (vinculo) { return r(care.rpc("importar_tutor", { p_vinculo: vinculo })); }
     };
   }
 
@@ -60,7 +79,7 @@
     }
     function novo() {
       return {
-        empresas: [], unidades: [], equipe: [],
+        empresas: [], unidades: [], equipe: [], clientes: [], pacientes: [], vinculos: [],
         // Um convite de exemplo, para ver como a pessoa convidada aceita
         convites: [{ empresa: { id: "demo-convite", nome: "Hospital Veterinário Exemplo", tipo: "hospital", cidade: "Santos", estado: "SP" }, papel: "veterinario", convidado_em: new Date().toISOString() }]
       };
@@ -89,6 +108,16 @@
       b.equipe.push({ empresa: e.id, usuario: EU.id, nome: EU.nome, arroba: EU.arroba, papel: papel, unidade: null, crmv: null, ativo: true, aceito_em: agora(), criado_em: agora() });
       b.unidades.push({ id: id(), empresa: e.id, nome: "Principal", principal: true, whatsapp: e.whatsapp, endereco: null, cidade: e.cidade, estado: e.estado, ativa: true, criado_em: agora() });
       return e;
+    }
+    function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; }
+    function um(lista, x) { var v = lista.filter(function (i) { return i.id === x; })[0]; if (!v) throw erro("Registro não encontrado."); return v; }
+    function porNome(x, y) { return String(x.nome).localeCompare(String(y.nome), "pt-BR"); }
+    function comTutor(b, p) { var c = b.clientes.filter(function (k) { return k.id === p.cliente; })[0] || {}; var r = copia(p); r.clientes = { id: c.id, nome: c.nome, tutor: c.tutor || null }; return r; }
+    function validarCliente(d) { if ("nome" in d && (!d.nome || !d.nome.trim())) throw erro("Preencha o nome do tutor.", "23514"); }
+    function validarPaciente(d) {
+      if (!d.nome || !d.nome.trim()) throw erro("Preencha o nome do animal.", "23514");
+      if (!d.especie) throw erro("Escolha a espécie.", "23514");
+      if (!d.cliente) throw erro("Escolha o tutor.", "23514");
     }
     function validarEmpresa(d) {
       if (!d.nome || d.nome.trim().length < 2) throw erro("O nome precisa ter pelo menos 2 letras.", "23514");
@@ -178,6 +207,101 @@
       meusConvites: function () {
         var b = ler();
         return espera(copia(b.convites.map(function (c) { return { empresa: c.empresa.id, nome: c.empresa.nome, tipo: c.empresa.tipo, cidade: c.empresa.cidade, estado: c.empresa.estado, papel: c.papel, convidado_em: c.convidado_em }; })));
+      },
+      clientes: function (empresa) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa);
+          return espera(copia(b.clientes.filter(function (c) { return c.empresa === empresa; }).sort(porNome).map(function (c) {
+            c = copia(c);
+            c.pacientes = b.pacientes.filter(function (p) { return p.cliente === c.id; }).map(function (p) { return { id: p.id, nome: p.nome, especie: p.especie, obito_em: p.obito_em }; });
+            return c;
+          })));
+        } catch (x) { return falha(x); }
+      },
+      cliente: function (cid) {
+        try {
+          var b = ler(); base(b); var c = um(b.clientes, cid); exigir(b, c.empresa);
+          c = copia(c); c.pacientes = copia(b.pacientes.filter(function (p) { return p.cliente === cid; }).sort(porNome));
+          return espera(c);
+        } catch (x) { return falha(x); }
+      },
+      criarCliente: function (empresa, d) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa); validarCliente(d);
+          var c = { id: id(), empresa: empresa, tutor: null, vinculo: null, nome: d.nome, whatsapp: d.whatsapp || null, email: d.email || null, cpf: d.cpf || null, cidade: d.cidade || null, estado: d.estado || null, endereco: d.endereco || null, observacoes: d.observacoes || null, criado_em: agora() };
+          b.clientes.push(c); gravar(b); return espera(copia(c));
+        } catch (x) { return falha(x); }
+      },
+      editarCliente: function (cid, d) {
+        try {
+          var b = ler(); base(b); var c = um(b.clientes, cid); exigir(b, c.empresa); validarCliente(d);
+          Object.keys(d).forEach(function (k) { c[k] = d[k]; }); gravar(b); return espera(copia(c));
+        } catch (x) { return falha(x); }
+      },
+      pacientes: function (empresa) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa);
+          return espera(copia(b.pacientes.filter(function (p) { return p.empresa === empresa; }).sort(porNome).map(function (p) { return comTutor(b, p); })));
+        } catch (x) { return falha(x); }
+      },
+      paciente: function (pid) {
+        try { var b = ler(); base(b); var p = um(b.pacientes, pid); exigir(b, p.empresa); return espera(copia(comTutor(b, p))); } catch (x) { return falha(x); }
+      },
+      criarPaciente: function (empresa, d) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa); validarPaciente(d);
+          var p = { id: id(), empresa: empresa, cliente: d.cliente, pet: null, nome: d.nome, especie: d.especie, raca: d.raca || null, sexo: d.sexo || null, nascimento: d.nascimento || null, idade_tutor: null, castrado: d.castrado == null ? null : d.castrado, microchip: d.microchip || null, tipo_sanguineo: null, pelagem: d.pelagem || null, obito_em: null, observacoes: d.observacoes || null, criado_em: agora() };
+          b.pacientes.push(p); gravar(b); return espera(copia(p));
+        } catch (x) { return falha(x); }
+      },
+      editarPaciente: function (pid, d) {
+        try {
+          var b = ler(); base(b); var p = um(b.pacientes, pid); exigir(b, p.empresa); validarPaciente(Object.assign({}, p, d));
+          Object.keys(d).forEach(function (k) { p[k] = d[k]; }); gravar(b); return espera(copia(p));
+        } catch (x) { return falha(x); }
+      },
+      vinculos: function (empresa) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa);
+          return espera(copia(b.vinculos.filter(function (v) { return v.empresa === empresa; }).map(function (v) {
+            var c = b.clientes.filter(function (k) { return k.vinculo === v.id; })[0];
+            return { id: v.id, status: v.status, escopos: v.escopos, respondido_em: v.respondido_em, revogado_em: v.revogado_em, cliente: c ? { id: c.id, nome: c.nome } : null };
+          })));
+        } catch (x) { return falha(x); }
+      },
+      // Na demonstração, o tutor "aceita" na hora e libera perfil, pets e vacinas
+      solicitarVinculo: function (empresa, contato) {
+        try {
+          var b = ler(); base(b); exigir(b, empresa, ["dono", "admin", "veterinario", "recepcao"]);
+          var c = contato.trim().toLowerCase(), apelido = c.charAt(0) === "@" ? c.slice(1) : c.split("@")[0];
+          var tutor = "tutor-" + apelido;
+          if (!b.vinculos.some(function (v) { return v.empresa === empresa && v.tutor === tutor; })) {
+            var nome = apelido.replace(/[._\d]+/g, " ").trim();
+            nome = nome ? nome.split(" ").map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(" ") : "Tutor";
+            b.vinculos.push({ id: id(), empresa: empresa, tutor: tutor, status: "autorizado", escopos: ["perfil", "pets", "vacinas"], respondido_em: agora(), revogado_em: null,
+              demoTutor: { nome: nome + " Souza", email: c.indexOf("@") > 0 ? c : apelido + "@exemplo.com", cidade: "Santos", estado: "SP",
+                pets: [{ id: "pet-" + apelido + "-1", nome: "Thor", especie: "cachorro", raca: "Golden retriever", sexo: "macho", idade: "6 anos", tipo_sanguineo: "DEA 1.1 negativo" },
+                       { id: "pet-" + apelido + "-2", nome: "Mia", especie: "gato", raca: "SRD", sexo: "femea", idade: "2 anos", tipo_sanguineo: null }] } });
+            gravar(b);
+          }
+          return espera("Se existir uma Conta Abanô com esse contato, o tutor vai receber o pedido. Na demonstração, o tutor já aceitou: veja abaixo.");
+        } catch (x) { return falha(x); }
+      },
+      importarTutor: function (vid) {
+        try {
+          var b = ler(); base(b); var v = um(b.vinculos, vid); exigir(b, v.empresa);
+          if (v.status !== "autorizado") throw erro("Vínculo não autorizado.");
+          var t = v.demoTutor, perfil = v.escopos.indexOf("perfil") > -1;
+          var c = b.clientes.filter(function (k) { return k.empresa === v.empresa && k.tutor === v.tutor; })[0];
+          if (!c) { c = { id: id(), empresa: v.empresa, tutor: v.tutor, nome: perfil ? t.nome : "Tutor Abanô", whatsapp: null, email: perfil ? t.email : null, cpf: null, cidade: perfil ? t.cidade : null, estado: perfil ? t.estado : null, endereco: null, observacoes: null, criado_em: agora() }; b.clientes.push(c); }
+          c.vinculo = v.id;
+          if (v.escopos.indexOf("pets") > -1) t.pets.forEach(function (pt) {
+            var p = b.pacientes.filter(function (x) { return x.empresa === v.empresa && x.pet === pt.id; })[0];
+            if (!p) { p = { id: id(), empresa: v.empresa, cliente: c.id, pet: pt.id, nascimento: null, castrado: null, microchip: null, pelagem: null, obito_em: null, observacoes: null, criado_em: agora() }; b.pacientes.push(p); }
+            p.nome = pt.nome; p.especie = pt.especie; p.raca = pt.raca; p.sexo = pt.sexo; p.idade_tutor = pt.idade; p.tipo_sanguineo = pt.tipo_sanguineo || p.tipo_sanguineo || null;
+          });
+          gravar(b); return espera(c.id);
+        } catch (x) { return falha(x); }
       },
       responderConvite: function (empresa, aceitar) {
         var b = ler();

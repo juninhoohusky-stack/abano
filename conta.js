@@ -16,6 +16,7 @@
     auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
+  window.abanoSb = sb; // usado por conta-care.js (Clínicas e serviços)
   var PASTA_FOTOS = SUPABASE_URL + "/storage/v1/object/public/fotos/";
   var $ = function (id) { return document.getElementById(id); };
 

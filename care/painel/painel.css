@@ -18,7 +18,7 @@ body { margin: 0; font: 16px/24px var(--font-corpo); color: var(--texto); backgr
 h1, h2, h3 { font-family: var(--font-titulo); margin: 0; }
 a { color: var(--verde-texto); }
 button { font: inherit; color: inherit; }
-.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.so-leitor { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cc-icone { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* Botão */
@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; }
 .cc-cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-3); flex-wrap: wrap; margin-bottom: var(--espaco-4); }
 .cc-cartao h2, .cc-cartao h3 { font: 700 18px/24px var(--font-titulo); }
 .cc-cartao p { margin: 0; }
-.cc-tabela-caixa { background: var(--branco); border-radius: var(--raio-lg); box-shadow: var(--sombra-cartao); overflow-x: auto; }
+.cc-tabela-caixa { position: relative; background: var(--branco); border-radius: var(--raio-lg); box-shadow: var(--sombra-cartao); overflow-x: auto; }
 .cc-tabela { width: 100%; border-collapse: collapse; font: 14px/20px var(--font-corpo); }
 .cc-tabela th { text-align: left; font-weight: 600; color: var(--texto-apoio); padding: 12px var(--espaco-4); border-bottom: 1px solid var(--linha); white-space: nowrap; }
 .cc-tabela td { padding: 12px var(--espaco-4); border-bottom: 1px solid var(--linha); vertical-align: middle; }
@@ -158,3 +158,21 @@ main { padding: var(--espaco-8); display: grid; gap: var(--espaco-6); align-cont
 @media (prefers-reduced-motion: reduce) { .cc-menu { transition: none; } }
 .cc-tabela td.data { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cc-tabela td:first-child { min-width: 160px; }
+
+/* Etapa 2: clientes, pacientes e Conexão Abanô */
+.apoio { color: var(--texto-apoio); font-size: 14px; line-height: 20px; margin: 0; }
+.cc-link { color: var(--verde-texto); text-decoration: none; border-radius: 4px; }
+.cc-link:hover { text-decoration: underline; }
+.cc-tabela a.cc-link { color: var(--texto); }
+.cc-tabela a.cc-link:hover { color: var(--verde-texto); }
+.voltar { font: 600 14px/20px var(--font-corpo); justify-self: start; }
+.busca { max-width: 420px; }
+.duas-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--espaco-6); align-items: start; }
+.lista-animais { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espaco-3); }
+.lista-animais li { border: 1px solid var(--linha); border-radius: var(--raio-md); padding: var(--espaco-3) var(--espaco-4); font-size: 15px; }
+.lista-animais small { display: block; color: var(--texto-apoio); font-size: 14px; margin-top: 2px; }
+.divisor { border: 0; border-top: 1px solid var(--linha); margin: var(--espaco-6) 0; }
+.cc-indicador strong.menor { font-size: 22px; line-height: 28px; }
+.cc-campo textarea { resize: vertical; min-height: 64px; }
+.vazio p { margin: 0 0 4px; }
+@media (max-width: 1000px) { .duas-colunas { grid-template-columns: 1fr; } }
