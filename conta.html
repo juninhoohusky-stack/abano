@@ -59,6 +59,9 @@
 
   .minha-conta .aceite{max-width:520px;margin:0 auto}
   .minha-conta > .aviso-conta{margin-bottom:var(--e-4)}
+  .dica-adocao{margin:0 0 var(--e-4);padding:var(--e-3) var(--e-4);border-radius:var(--raio-sm);background:var(--marca-clara);color:var(--marca-esc);font-size:var(--t-ui);line-height:1.45}
+  .dica-adocao a{color:inherit;font-weight:800;text-decoration:underline}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dica-adocao{color:#FF9EC4}}
   #conta-boasvindas{margin:0 0 var(--e-5)}
   .conta-topo{display:flex;align-items:center;gap:var(--e-4);margin-bottom:var(--e-6)}
   .conta-topo h1{font-size:var(--t-h3);line-height:1.1;margin:0 0 var(--e-1)}
@@ -358,6 +361,7 @@
                 <h2>Meus pets</h2>
                 <button type="button" class="btn" id="btn-add-pet">Adicionar pet</button>
               </div>
+              <p class="dica-adocao">Aqui ficam os pets que <b>vivem com você</b>. Quer encontrar um novo lar para um animal? Não cadastre aqui: <a href="ong.html">anuncie na Adoção</a>.</p>
               <p class="sub" id="pets-vazio" hidden>Você ainda não cadastrou nenhum pet. Adicione quando quiser: cachorro, gato ou outro bichinho.</p>
               <ul class="lista-pets" id="lista-pets"></ul>
               <p class="aviso-conta" id="aviso-pets" role="alert" hidden></p>
@@ -445,6 +449,7 @@
         <h2 id="titulo-pet">Adicionar pet</h2>
         <button type="button" class="fechar" id="fechar-pet" aria-label="Fechar">&times;</button>
       </div>
+      <p class="dica-adocao">Aqui ficam os pets que <b>vivem com você</b>. Quer encontrar um novo lar para um animal? Não cadastre aqui: <a href="ong.html">anuncie na Adoção</a>.</p>
       <div class="foto-linha">
         <span class="avatar" id="pet-previa" aria-hidden="true"></span>
         <label class="btn btn-sec arquivo">Escolher foto<input type="file" id="foto-pet" accept="image/jpeg,image/png,image/webp,image/heic"></label>
