@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/care/painel/painel.css?v=20261215n">
+<link rel="stylesheet" href="/care/painel/painel.css?v=20261215o">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="/lista.js" defer></script>
-<script src="/care/painel/dados.js?v=20261215n" defer></script>
-<script src="/care/painel/painel.js?v=20261215n" defer></script>
+<script src="/care/painel/dados.js?v=20261215o" defer></script>
+<script src="/care/painel/painel.js?v=20261215o" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,14 +53,31 @@
 
 <div class="tela-solta" id="tela-carregando"><p class="carregando" role="status">Carregando o painel…</p></div>
 
+<div class="tela-solta" id="tela-aceite" hidden>
+  <div class="cc-cartao">
+    <div class="logo"><img src="/care/img/logo-claro.svg" alt="Abanô Care" width="190" height="36"></div>
+    <div>
+      <h1>Falta só um passo<span id="aceite-nome"></span></h1>
+      <p>Para usar o Abanô Care, confirme a política de privacidade.</p>
+    </div>
+    <form id="form-aceite" class="cc-campos" novalidate>
+      <label class="marcar"><input type="checkbox" name="aceite" required><span>Li a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> e tenho 18 anos ou mais.</span></label>
+      <label class="marcar comunidade"><input type="checkbox" name="comunidade"><span><b>Quero participar também da Comunidade Abanô</b><small>Perfil público, posts e clubes de tutores. É opcional e dá para entrar depois.</small></span></label>
+      <div id="aceite-msg" role="alert"></div>
+      <button type="submit" class="cc-botao cc-botao-principal">Continuar para o painel</button>
+    </form>
+    <p class="rodape">Entrou com a conta errada? <a href="#" data-sair>Sair</a></p>
+  </div>
+</div>
+
 <div class="tela-solta" id="tela-entrar" hidden>
   <div class="cc-cartao">
     <div class="logo"><img src="/care/img/logo-claro.svg" alt="Abanô Care" width="190" height="36"></div>
     <h1>Entre no painel</h1>
-    <p>O Abanô Care usa a mesma Conta Abanô do site. Entre com o seu e-mail ou com o Google e volte direto para cá.</p>
+    <p>Entre com a sua conta do Abanô Care. Quem já tem conta na Comunidade Abanô usa o mesmo login.</p>
     <div class="acoes">
-      <a class="cc-botao cc-botao-principal" href="/entrar.html?volta=/care/painel/">Entrar com a Conta Abanô</a>
-      <a class="cc-botao cc-botao-secundario" href="/cadastro.html?volta=/care/painel/">Criar conta</a>
+      <a class="cc-botao cc-botao-principal" href="/care/entrar/">Entrar</a>
+      <a class="cc-botao cc-botao-secundario" href="/care/entrar/?modo=criar">Criar conta</a>
     </div>
     <p class="rodape">Quer só conhecer? <a href="/care/painel/?demo=1">Abrir a demonstração</a>, que não precisa de conta.</p>
   </div>

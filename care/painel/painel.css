@@ -438,3 +438,28 @@ body { background: var(--fundo); }
 .seg-card:has(input:checked) { box-shadow: inset 0 0 0 2px var(--verde-vivo); background: #f0f8f6; }
 .seg-check { background: var(--verde-vivo); }
 .seg-icone { background: var(--petroleo-claro); color: var(--verde-vivo); }
+
+/* ===== Acesso: entrar, criar conta e aceite (15/12/2026) ===== */
+.acesso-cartao { gap: var(--espaco-4) !important; }
+.acesso-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--fundo); }
+.acesso-abas button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font: 700 15px/20px var(--font-titulo); color: var(--texto-apoio); cursor: pointer; }
+.acesso-abas button[aria-selected="true"] { background: var(--branco); color: var(--petroleo); box-shadow: 0 1px 3px rgba(15, 82, 96, .14); }
+.acesso-abas button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--foco); }
+.acesso-painel { display: grid; gap: var(--espaco-4); }
+.acesso-painel:focus { outline: none; }
+.acesso-painel h1 { margin-bottom: 4px; }
+.botao-google { width: 100%; }
+.botao-google svg { width: 20px; height: 20px; }
+.acesso-ou { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--texto-apoio); }
+.acesso-ou::before, .acesso-ou::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
+.acesso-painel .cc-botao-principal, #form-aceite .cc-botao-principal { width: 100%; }
+.campo-senha { position: relative; }
+.campo-senha input { padding-right: 92px !important; }
+.campo-senha button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-height: 36px; border: 0; border-radius: 8px; font: 600 14px var(--font-corpo); cursor: pointer; }
+a.ajuda { color: var(--verde-texto); justify-self: start; }
+.marcar { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; cursor: pointer; }
+.marcar input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--petroleo); }
+.marcar small { display: block; color: var(--texto-apoio); font-size: 13px; line-height: 18px; margin-top: 2px; }
+.marcar.comunidade { padding: 12px 14px; border-radius: 14px; background: var(--petroleo-claro); }
+.captcha { min-height: 65px; }
+.link-sair { background: none; border: 0; padding: 0; color: var(--verde-texto); text-decoration: underline; cursor: pointer; font: inherit; }

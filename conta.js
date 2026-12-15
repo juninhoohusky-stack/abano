@@ -180,6 +180,8 @@
     $("btn-voltar-entrar").addEventListener("click", function () {
       formRecuperar.hidden = true; formEntrar.hidden = false; formEntrar.email.focus();
     });
+    // Link "Esqueci minha senha" de outras páginas (ex.: Abanô Care) abre direto a recuperação
+    if (busca.get("esqueci") === "1") $("btn-esqueci").click();
     formRecuperar.addEventListener("submit", function (e) {
       e.preventDefault();
       var email = formRecuperar.email.value.trim().toLowerCase();

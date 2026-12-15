@@ -30,10 +30,19 @@
           if (!s) return null;
           return sb.from("perfis").select("nome, usuario").eq("id", s.user.id).maybeSingle().then(function (p) {
             var d = p.data || {};
-            return { id: s.user.id, email: s.user.email, nome: d.nome || s.user.email, arroba: d.usuario || "" };
+            return { id: s.user.id, email: s.user.email, nome: d.nome || (s.user.user_metadata || {}).nome || s.user.email, arroba: d.usuario || "", meta: s.user.user_metadata || {} };
           });
         });
       },
+      // Conta liberada para o Care (comunidade ou aceite feito no Care)
+      minhaConta: function () {
+        return r(care.rpc("minha_conta")).catch(function (e) {
+          // Banco ainda sem o 002_conta_so_care.sql: segue como antes
+          if (e && (e.code === "PGRST202" || e.code === "42883")) return { ativa: true, comunidade: true };
+          throw e;
+        });
+      },
+      aceitarTermos: function (versao, comunidade) { return r(care.rpc("aceitar_termos", { p_versao: versao, p_comunidade: !!comunidade })); },
       aoSair: function (fn) { sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") fn(); }); },
       sair: function () { return sb.auth.signOut(); },
       empresas: function () { return r(care.from("empresas").select("*").order("nome")); },
@@ -225,7 +234,10 @@
 
     return {
       demo: true,
-      sessao: function () { return espera(copia(EU)); },
+      sessao: function () { var e = copia(EU); e.meta = {}; return espera(e); },
+      // Na demonstração, ?aceite=1 mostra a tela de aceite (como quem entrou pelo Google)
+      minhaConta: function () { var b = ler(); return espera({ ativa: !b.semAceite, comunidade: !b.semAceite && !b.soCare }); },
+      aceitarTermos: function (versao, comunidade) { var b = ler(); b.semAceite = false; b.soCare = !comunidade; gravar(b); return espera({ ativa: true, comunidade: !!comunidade }); },
       aoSair: function () {},
       sair: function () { localStorage.removeItem(CHAVE); sessionStorage.removeItem("care-demo"); return espera(); },
       empresas: function () {

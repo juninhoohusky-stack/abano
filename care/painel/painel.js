@@ -62,7 +62,7 @@
   }
   function gestor() { return ["dono", "admin"].indexOf(meuPapel()) > -1; }
   function mostrar(id) {
-    ["tela-carregando", "tela-entrar", "tela-boas-vindas", "painel"].forEach(function (t) { $(t).hidden = t !== id; });
+    ["tela-carregando", "tela-entrar", "tela-aceite", "tela-boas-vindas", "painel"].forEach(function (t) { $(t).hidden = t !== id; });
   }
 
   // ---------- Início ----------
@@ -73,13 +73,37 @@
       if (!eu) { mostrar("tela-entrar"); return; }
       estado.eu = eu;
       D.aoSair(function () { location.reload(); });
-      return carregarEmpresas();
+      return D.minhaConta().then(function (c) {
+        if (c.ativa) return carregarEmpresas();
+        // Criou a conta pelo Care com e-mail: o aceite já foi dado no formulário
+        if (eu.meta && eu.meta.care_versao) return D.aceitarTermos(eu.meta.care_versao, false).then(function () { return carregarEmpresas(); });
+        pedirAceite();
+      });
     }).catch(function (e) {
       mostrar("tela-entrar");
       var c = document.querySelector("#tela-entrar .cc-cartao");
       var div = document.createElement("div"); c.insertBefore(div, c.children[2]);
       aviso(div, "erro", esc(traduzir(e)));
     });
+  }
+
+  // Conta nova pelo Google (ou conta antiga sem aceite): aceite da política e, se quiser, a comunidade
+  function pedirAceite() {
+    var f = $("form-aceite");
+    $("aceite-nome").textContent = estado.eu.nome && estado.eu.nome.indexOf("@") < 0 ? ", " + estado.eu.nome.split(" ")[0] : "";
+    try { f.comunidade.checked = sessionStorage.getItem("care-comunidade") === "1"; } catch (x) {}
+    mostrar("tela-aceite");
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      if (!f.aceite.checked) { aviso($("aceite-msg"), "erro", "Para continuar, marque que leu a Política de privacidade e tem 18 anos ou mais."); f.aceite.focus(); return; }
+      var b = f.querySelector("[type=submit]");
+      ocupado(b, true, "Salvando…");
+      D.aceitarTermos(VERSAO_POLITICA, f.comunidade.checked).then(function () {
+        try { sessionStorage.removeItem("care-comunidade"); } catch (x) {}
+        mostrar("tela-carregando");
+        return carregarEmpresas();
+      }).catch(function (x) { ocupado(b, false); aviso($("aceite-msg"), "erro", esc(traduzir(x))); });
+    };
   }
 
   function carregarEmpresas(escolher) {
