@@ -24,6 +24,13 @@
   let eu = null, pets = [], pet = null, doc = "rg", fotoCache = {}, rotina = { lembretes: [], registros: [] };
   const TIPO_VAC = { vacina: "Vacina", vermifugo: "Vermífugo", antipulgas: "Antipulgas" };
 
+  // Nome bonito: tira ponto no fim e, se veio TODO EM MAIÚSCULAS, deixa só as iniciais maiúsculas
+  const nomeBonito = (n) => {
+    let s = String(n || "").replace(/\s+/g, " ").trim().replace(/[.,;:!]+$/, "");
+    if (s.length > 3 && s === s.toUpperCase() && s !== s.toLowerCase())
+      s = s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E) /g, (m) => m.toLowerCase());
+    return s;
+  };
   let tt;
   function toast(m) { const t = $("toast-doc"); t.textContent = m; t.classList.add("ver"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("ver"), 3400); }
 
@@ -87,7 +94,7 @@
   }
   async function fontes() {
     if (!document.fonts) return;
-    try { await Promise.all([document.fonts.load('700 100px "Dancing Script"'), document.fonts.load("900 40px Nunito"), document.fonts.load("700 30px Nunito")]); } catch (e) {}
+    try { await Promise.all([document.fonts.load('700 100px "Dancing Script"'), document.fonts.load('600 100px Fredoka'), document.fonts.load("900 40px Nunito"), document.fonts.load("700 30px Nunito")]); } catch (e) {}
   }
 
   async function desenharRG(p, x) {
@@ -124,7 +131,7 @@
       const t = caber(ctx, val || "—", "900", grande ? 76 : 40, larg);
       ctx.font = "900 " + t + "px Nunito"; ctx.fillText(val || "—", cx, cy + (grande ? 78 : 48));
     }
-    campo("Nome", x.nome, col1, 270, 950, true);
+    campo("Nome", nomeBonito(x.nome), col1, 270, 950, true);
     campo("Espécie", ESPECIE[p.especie] || "Pet", col1, 420, larg1);
     campo("Raça", x.raca || "Sem raça definida", col2, 420, larg2);
     campo("Sexo", sexoTxt(x.sexo), col1, 530, larg1);
@@ -155,7 +162,7 @@
     // Título
     marcaAbano(ctx, W / 2, 200, 52, COR.magenta, "center");
     ctx.textAlign = "center"; ctx.fillStyle = COR.vinho;
-    ctx.font = '700 118px "Dancing Script"'; ctx.fillText("Certidão de Nascimento", W / 2, 345);
+    ctx.font = '600 96px Fredoka, Nunito, sans-serif'; ctx.fillText("Certidão de Nascimento", W / 2, 340);
     ctx.font = "800 34px Nunito"; ctx.fillStyle = COR.suave; ctx.fillText("Registro " + registro(p), W / 2, 405);
     // Foto redonda
     const cx = W / 2, cy = 680, r = 220;
@@ -167,8 +174,9 @@
     ctx.lineWidth = 14; ctx.strokeStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, r + 7, 0, Math.PI * 2); ctx.stroke();
     // Nome
     ctx.fillStyle = COR.magenta; ctx.textAlign = "center";
-    const tn = caber(ctx, x.nome, "900", 104, W - 260);
-    ctx.font = "900 " + tn + "px Nunito"; ctx.fillText(x.nome, W / 2, 1035);
+    const nome = nomeBonito(x.nome);
+    const tn = caber(ctx, nome, "600", 110, W - 260, "Fredoka, Nunito");
+    ctx.font = "600 " + tn + "px Fredoka, Nunito"; ctx.fillText(nome, W / 2, 1035);
     // Texto
     const fem = x.sexo === "femea";
     const partes = [];

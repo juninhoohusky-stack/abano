@@ -4,6 +4,13 @@
    Depende de supabase-js, lista.js, conta.js e site.js (abanoMarca). */
 (() => {
   "use strict";
+  // Nome bonito: tira ponto no fim e, se veio TODO EM MAIÚSCULAS, deixa só as iniciais maiúsculas
+  const nomeBonito = (n) => {
+    let s = String(n || "").replace(/\s+/g, " ").trim().replace(/[.,;:!]+$/, "");
+    if (s.length > 3 && s === s.toUpperCase() && s !== s.toLowerCase())
+      s = s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E) /g, (m) => m.toLowerCase());
+    return s;
+  };
   const app = document.getElementById("card-centro");
   const C = window.abanoConta;
   if (!app || !C) return;
@@ -54,7 +61,7 @@
     const { w: W, h: H } = FORMATOS[fmt];
     const st = fmt === "stories";
     if (document.fonts) {
-      try { await Promise.all([document.fonts.load('700 120px "Dancing Script"'), document.fonts.load("800 40px Nunito"), document.fonts.load("italic 600 30px Nunito")]); } catch (e) {}
+      try { await Promise.all([document.fonts.load('600 120px Fredoka'), document.fonts.load("800 40px Nunito"), document.fonts.load("italic 600 30px Nunito")]); } catch (e) {}
     }
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d");
@@ -84,10 +91,11 @@
     ctx.restore();
     // Nome em letra cursiva, com um traço laranja embaixo
     const yNome = fy + fh + (st ? 150 : 118);
-    const tam = caberTexto(ctx, pet.nome, '700 {t}px "Dancing Script", "Segoe Script", cursive', st ? 170 : 140, W - 180);
+    const nome = nomeBonito(pet.nome);
+    const tam = caberTexto(ctx, nome, '600 {t}px Fredoka, Nunito, sans-serif', st ? 150 : 124, W - 180);
     ctx.fillStyle = COR.vinho; ctx.textBaseline = "alphabetic";
-    ctx.fillText(pet.nome, W / 2, yNome);
-    const ln = Math.min(ctx.measureText(pet.nome).width, W - 240) / 2 + 30;
+    ctx.fillText(nome, W / 2, yNome);
+    const ln = Math.min(ctx.measureText(nome).width, W - 240) / 2 + 30;
     ctx.strokeStyle = COR.laranja; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath();
     ctx.moveTo(W / 2 - ln, yNome + tam * 0.2); ctx.quadraticCurveTo(W / 2, yNome + tam * 0.12, W / 2 + ln, yNome + tam * 0.24); ctx.stroke();
     // Frase, assinatura e site
