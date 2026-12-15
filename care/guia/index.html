@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Primeiros passos no Abanô Care</title>
+<meta name="description" content="Guia rápido para a clínica começar no Abanô Care: entrar, cadastrar a clínica, a equipe, os serviços, os clientes e fazer o primeiro atendimento.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#203B59">
+<link rel="icon" href="care/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="care/img/icone-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="care/care.css?v=20261215c">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h2M14 14h2M8 17.5h2"/></symbol>
+  <symbol id="i-pessoas" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.9.8 3.2 2.6 3.5 5.2"/></symbol>
+  <symbol id="i-pata" viewBox="0 0 24 24"><circle cx="6.5" cy="10" r="1.9"/><circle cx="10" cy="6" r="1.9"/><circle cx="14" cy="6" r="1.9"/><circle cx="17.5" cy="10" r="1.9"/><path d="M12 12c-2.6 0-5 3-5 5.2 0 1.7 1.3 2.4 2.7 2.4 1 0 1.4-.5 2.3-.5s1.3.5 2.3.5c1.4 0 2.7-.7 2.7-2.4C17 15 14.6 12 12 12z"/></symbol>
+  <symbol id="i-prontuario" viewBox="0 0 24 24"><path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h4.5"/></symbol>
+  <symbol id="i-vacina" viewBox="0 0 24 24"><path d="m17 3 4 4M19 5l-3 3M14.5 5.5l4 4M16.5 7.5 8 16l-3 .5.5-3L14 5M10 11l1.5 1.5M8 13l1.5 1.5M5.5 16.5 3 19"/></symbol>
+  <symbol id="i-financeiro" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h3"/></symbol>
+  <symbol id="i-estoque" viewBox="0 0 24 24"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+  <symbol id="i-equipe" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/></symbol>
+  <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M4 20.5h16M7 17v-5M12 17V7M17 17v-8"/></symbol>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-raio" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></symbol>
+  <symbol id="i-conexao" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="m10.8 7.7-4.1 8M13.2 7.7l4.1 8M8 18h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16 9.5"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-mensagem" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.2-4.2A8.5 8.5 0 1 1 20.5 12z"/></symbol>
+  <symbol id="i-hospital" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M12 7.5v6M9 10.5h6M9.5 20.5v-3h5v3"/></symbol>
+  <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 9.5V20h16V9.5M3 4h18l-1.5 5.5a2.8 2.8 0 0 1-5.2.4 2.8 2.8 0 0 1-4.6 0 2.8 2.8 0 0 1-5.2-.4z"/><path d="M9.5 20v-5h5v5"/></symbol>
+  <symbol id="i-tesoura" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8l12 10M8 16 20 6"/></symbol>
+  <symbol id="i-apito" viewBox="0 0 24 24"><circle cx="9" cy="14" r="5.5"/><path d="M13 10.2 20.5 6v4.5l-5.6 3M3.5 5l2 2M8 3v2.5"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7"/><path d="M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<a class="pular" href="care/guia/#conteudo">Pular para o conteúdo</a>
+
+<header class="topo">
+  <div class="envolve">
+    <a class="topo-logo" href="care/" aria-label="Abanô Care, início"><img src="care/img/logo-claro.svg" alt="" width="186" height="34"></a>
+    <a class="topo-entrar" href="care/painel/">Entrar</a>
+    <a class="botao botao-principal" href="care/painel/?demo=1"><span class="so-grande">Abrir a demonstração</span><span class="so-celular">Demonstração</span></a>
+  </div>
+</header>
+
+<main id="conteudo">
+  <section class="guia-abertura">
+    <div class="envolve">
+      <p class="selo">Guia do piloto</p>
+      <h1>Primeiros passos no Abanô Care</h1>
+      <p>Do primeiro acesso ao primeiro atendimento assinado, em uns 20 minutos. Siga na ordem: cada passo usa o que foi feito no anterior.</p>
+      <nav class="guia-indice" aria-label="Passos do guia">
+        <ol>
+          <li><a href="care/guia/#entrar">Entrar</a></li>
+          <li><a href="care/guia/#clinica">Clínica</a></li>
+          <li><a href="care/guia/#equipe">Equipe</a></li>
+          <li><a href="care/guia/#servicos">Serviços</a></li>
+          <li><a href="care/guia/#clientes">Clientes</a></li>
+          <li><a href="care/guia/#agenda">Agenda</a></li>
+          <li><a href="care/guia/#atendimento">Atendimento</a></li>
+        </ol>
+      </nav>
+    </div>
+  </section>
+
+  <div class="envolve guia">
+    <aside class="guia-dica">
+      <svg class="icone" aria-hidden="true"><use href="#i-raio"/></svg>
+      <p><b>Quer treinar antes?</b> A <a href="care/painel/?demo=1">demonstração</a> tem uma clínica de exemplo pronta. Os dados ficam só no seu navegador e não vão para o sistema de verdade.</p>
+    </aside>
+
+    <section class="guia-passo" id="entrar">
+      <span class="guia-num" aria-hidden="true">1</span>
+      <div>
+        <h2>Entrar com a Conta Abanô</h2>
+        <p>Abra <a href="care/painel/">abano.com.br/care/painel</a> e clique em <b>Entrar com a Conta Abanô</b>. Se ainda não tem conta, crie uma ali mesmo: é gratuita e é a mesma conta da comunidade Abanô.</p>
+        <p class="guia-obs">Cada pessoa da equipe entra com a própria conta. Não compartilhe a sua senha: o sistema registra quem fez cada coisa, e isso protege a clínica.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="clinica">
+      <span class="guia-num" aria-hidden="true">2</span>
+      <div>
+        <h2>Cadastrar a clínica</h2>
+        <p>No primeiro acesso aparece o cadastro: nome, tipo de negócio, cidade, estado e WhatsApp. Quem cadastra vira o <b>dono</b> da clínica no sistema. A unidade principal é criada sozinha.</p>
+        <p>Depois, em <b>Dados da clínica</b>, dá para completar o CNPJ e o e-mail de contato.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="equipe">
+      <span class="guia-num" aria-hidden="true">3</span>
+      <div>
+        <h2>Chamar a equipe</h2>
+        <p>Em <b>Equipe</b>, convide cada pessoa pelo e-mail ou pelo @usuario da Conta Abanô e escolha o papel. A pessoa vê o convite quando entra no Abanô Care e só passa a ter acesso depois de aceitar.</p>
+        <ul class="guia-lista">
+          <li><b>Administração:</b> cuida de tudo, como o dono.</li>
+          <li><b>Veterinário(a):</b> agenda, prontuário e assinatura dos atendimentos.</li>
+          <li><b>Auxiliar:</b> agenda e prontuário, sem assinar.</li>
+          <li><b>Recepção:</b> clientes e agenda. Não vê o prontuário.</li>
+          <li><b>Financeiro:</b> vai usar o financeiro, quando ele chegar.</li>
+        </ul>
+        <p>Na mesma tela, preencha o <b>CRMV</b> de quem assina, no formato SP-12345. Ele sai na receita impressa.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="servicos">
+      <span class="guia-num" aria-hidden="true">4</span>
+      <div>
+        <h2>Cadastrar os serviços</h2>
+        <p>Em <b>Serviços</b>, clique em <b>Usar sugestões</b> para começar com os mais comuns e ajuste a duração e o preço. A duração define o tamanho do horário na agenda.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="clientes">
+      <span class="guia-num" aria-hidden="true">5</span>
+      <div>
+        <h2>Cadastrar clientes e pacientes</h2>
+        <p>Há dois jeitos:</p>
+        <ul class="guia-lista">
+          <li><b>À mão:</b> em <b>Clientes</b> → <b>Novo cliente</b>. Na página do cliente, clique em <b>+ Animal</b> para cadastrar cada pet.</li>
+          <li><b>Pela Conexão Abanô:</b> se o tutor já usa o Abanô, peça o vínculo pelo e-mail ou @usuario dele em <b>Conexão Abanô</b>. O tutor autoriza na conta dele, escolhe o que compartilha, e o cadastro e os pets chegam prontos.</li>
+        </ul>
+        <p class="guia-obs">Com a Conexão, as vacinas aplicadas na clínica vão para a carteirinha do pet no Abanô, se o tutor permitir. O tutor pode desfazer a autorização quando quiser.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="agenda">
+      <span class="guia-num" aria-hidden="true">6</span>
+      <div>
+        <h2>Marcar na agenda</h2>
+        <p>Em <b>Agenda</b> → <b>Novo horário</b>, busque o paciente, escolha o serviço, o profissional e a hora. O sistema não deixa marcar dois horários ao mesmo tempo para a mesma pessoa.</p>
+        <p>Em cada horário dá para mudar o estado (confirmado, chegou, faltou…), <b>Remarcar</b> e <b>Lembrar no WhatsApp</b>, que abre uma mensagem pronta para o tutor.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="atendimento">
+      <span class="guia-num" aria-hidden="true">7</span>
+      <div>
+        <h2>Atender e assinar</h2>
+        <p>No horário, clique em <b>Atender</b>. Abre o atendimento como rascunho: peso, temperatura, anamnese, exame físico, diagnóstico e conduta. Salve quantas vezes quiser.</p>
+        <ul class="guia-lista">
+          <li><b>Receita:</b> uma linha por medicamento, com dose, via, frequência e duração.</li>
+          <li><b>Vacinas:</b> com lote e data da próxima dose.</li>
+          <li><b>Exames:</b> peça no atendimento e registre o resultado quando chegar, mesmo depois de assinado.</li>
+        </ul>
+        <p>Ao terminar, clique em <b>Assinar atendimento</b>. Depois de assinado, ele não muda mais: para acrescentar algo, use <b>Criar adendo</b>. Aí aparece <b>Imprimir receita</b>, e o horário na agenda vira concluído.</p>
+        <p class="guia-obs">Só veterinário(a), dono ou administração assinam. O histórico completo fica na página do paciente.</p>
+      </div>
+    </section>
+
+    <section class="guia-fim">
+      <h2>Durante o piloto</h2>
+      <ul class="guia-lista">
+        <li>Anote o que travou, o que faltou e o que poderia ser mais rápido. É isso que decide as próximas melhorias.</li>
+        <li>Se aparecer uma mensagem de erro, mande um print para a gente.</li>
+        <li>Os dados da clínica são da clínica: só a equipe que você chamou enxerga.</li>
+        <li>No computador, o menu da esquerda recolhe em <b>Recolher menu</b>, para sobrar mais espaço.</li>
+      </ul>
+      <p>Dúvidas: <a href="mailto:contato@abano.com.br">contato@abano.com.br</a></p>
+      <p class="acoes"><a class="botao botao-principal" href="care/painel/">Entrar no painel <svg class="icone" aria-hidden="true"><use href="#i-seta"/></svg></a></p>
+    </section>
+  </div>
+</main>
+
+<footer class="rodape">
+  <div class="envolve">
+    <div>
+      <img src="care/img/logo-escuro.svg" alt="Abanô Care" width="164" height="30">
+      <p>Um produto do ecossistema Abanô.</p>
+    </div>
+    <ul>
+      <li><a href="care/">Abanô Care</a></li>
+      <li><a href="empresas/">Abanô Empresas</a></li>
+      <li><a href="privacidade.html">Privacidade</a></li>
+      <li><a href="mailto:contato@abano.com.br">contato@abano.com.br</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
