@@ -156,3 +156,17 @@
 .cad-atalho-vet{display:flex;align-items:center;justify-content:space-between;gap:var(--e-3);flex-wrap:wrap;padding:var(--e-4);border-radius:var(--raio-md);background:var(--marca-clara);color:var(--marca-esc);font-weight:800}
 .cad-atalho-vet .btn{width:auto;margin:0;min-height:44px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cad-atalho-vet{color:#FF9EC4}}
+
+/* Aniversário */
+.cad-check small{display:block;font-weight:500;color:var(--suave);font-size:var(--t-sm);margin-top:2px}
+.cad-check:has(small){align-items:flex-start}
+.cad-check:has(small) input{margin-top:2px;flex:none}
+.cad-festa{display:flex;align-items:center;gap:var(--e-4);flex-wrap:wrap;margin:var(--e-4) 0;padding:var(--e-5);border-radius:var(--raio-lg);
+  background:linear-gradient(120deg,rgba(209,15,94,.16),rgba(255,138,30,.16));border:2px dashed rgba(255,138,30,.55)}
+.cad-bolo{font-size:44px;line-height:1}
+.cad-festa>div:first-of-type{flex:1 1 260px}
+.cad-festa h2{margin:0 0 4px;font:600 1.4rem/1.2 Fredoka,var(--fonte)}
+.cad-festa p{margin:0;color:var(--suave)}
+.cad-festa-botoes{display:flex;gap:var(--e-2);flex-wrap:wrap}
+.cad-festa-botoes .btn{width:auto;margin:0}
+@media (max-width:560px){.cad-festa-botoes,.cad-festa-botoes .btn{width:100%}}

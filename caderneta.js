@@ -85,6 +85,19 @@
     return dias <= 60 ? `Faz ${faz} ${faz === 1 ? "ano" : "anos"} em ${dias} dias` : `Aniversário em ${diaMes(prox)}`;
   }
 
+  // Aniversário: hoje (0), amanhã (1) ou nada (null). Quem nasceu em 29/02 comemora em 28/02 nos anos comuns
+  function festa(nasc) {
+    if (!nasc) return null;
+    const [a, m, d] = nasc.split("-").map(Number), hoje = hojeISO(), ano = Number(hoje.slice(0, 4));
+    const bis = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const dia = (y) => y + "-" + String(m).padStart(2, "0") + "-" + String(m === 2 && d === 29 && !bis(y) ? 28 : d).padStart(2, "0");
+    for (const y of [ano, ano + 1]) {
+      const dd = diasAte(dia(y));
+      if ((dd === 0 || dd === 1) && y - a >= 1) return { dias: dd, anos: y - a };
+    }
+    return null;
+  }
+
   // Tudo o que aparece na história: registros da caderneta + "Feito" da Rotina + nascimento e entrada no Abanô
   function itens() {
     const lista = eventos.map((e) => Object.assign({ origem: "caderneta" }, e));
@@ -93,6 +106,13 @@
       registros.filter((r) => r.lembrete === l.id).forEach((r) => lista.push({ id: "r" + r.id, origem: "rotina", tipo: ROTINA_TIPO[l.tipo], data: String(r.feito_em).slice(0, 10), titulo: nome }));
     });
     if (ficha.nascimento && !eventos.some((e) => e.tipo === "nascimento")) lista.push({ id: "nasc", origem: "ficha", tipo: "nascimento", data: ficha.nascimento, titulo: "Nasceu" });
+    if (ficha.nascimento) {   // cada aniversário já feito vira um momento na história
+      const [a, m, d] = ficha.nascimento.split("-"), hoje = hojeISO();
+      for (let y = Number(a) + 1; y <= Number(hoje.slice(0, 4)); y++) {
+        const data = y + "-" + m + "-" + (m === "02" && d === "29" ? "28" : d);
+        if (data <= hoje) lista.push({ id: "niver" + y, origem: "ficha", tipo: "momento", data, titulo: "Fez " + (y - Number(a)) + (y - Number(a) === 1 ? " ano 🎂" : " anos 🎂") });
+      }
+    }
     if (pet.criado_em) lista.push({ id: "abano", origem: "abano", tipo: "momento", data: String(pet.criado_em).slice(0, 10), titulo: "Entrou para o Abanô" });
     return lista.sort((a, b) => b.data.localeCompare(a.data) || String(b.criado_em || "").localeCompare(String(a.criado_em || "")));
   }
@@ -112,6 +132,7 @@
         </div>
         <button type="button" class="btn cad-registrar" id="cad-registrar">+ Registrar</button>
       </section>
+      <div id="cad-festa"></div>
       ${pets.length > 1 ? `<nav class="cad-trocar" aria-label="Trocar de pet">${pets.map((p) => `<a href="caderneta.html?pet=${encodeURIComponent(p.id)}"${p.id === pet.id ? ' aria-current="page"' : ""}>${esc(p.nome)}</a>`).join("")}</nav>` : ""}
       <div class="cad-resumo">
         <section class="cad-ficha" aria-labelledby="cad-ficha-t">
@@ -148,12 +169,24 @@
     history.replaceState(null, "", "caderneta.html?pet=" + encodeURIComponent(pet.id) + (k === "historia" ? "" : "&aba=" + k));
   }
   function desenharTudo() {
-    const idade = idadeTexto(ficha.nascimento), ani = aniversario(ficha.nascimento);
+    const idade = idadeTexto(ficha.nascimento), ani = festa(ficha.nascimento) ? "" : aniversario(ficha.nascimento);   // no dia (e na véspera) o quadro de aniversário já diz
     $("cad-idade").innerHTML = [idade && esc(idade), ani && `<span class="cad-ani">${esc(ani)}</span>`].filter(Boolean).join(" · ") ||
       `<button type="button" class="link-botao" id="cad-por-nasc">Informar a data de nascimento</button>`;
     const pn = $("cad-por-nasc"); if (pn) pn.addEventListener("click", abrirFicha);
+    desenharFesta();
     desenharFicha(); desenharProximos(); desenharHistoria(); desenharPeso(); desenharSaude(); desenharDocumentos();
     trocarAba(aba);
+  }
+  function desenharFesta() {
+    const f = festa(ficha.nascimento), caixa = $("cad-festa");
+    if (!f) { caixa.innerHTML = ""; return; }
+    const anos = f.anos + (f.anos === 1 ? " ano" : " anos"), id = encodeURIComponent(pet.id);
+    caixa.innerHTML = `<section class="cad-festa" aria-label="Aniversário">
+      <span class="cad-bolo" aria-hidden="true">🎂</span>
+      <div><h2>${f.dias === 0 ? `Hoje é aniversário de ${esc(pet.nome)}!` : `Amanhã é aniversário de ${esc(pet.nome)}!`}</h2>
+        <p>${f.dias === 0 ? `${esc(pet.nome)} está fazendo ${anos}. Comemore com a Comunidade: o post já fica pronto, é só conferir e publicar.` : `${esc(pet.nome)} vai fazer ${anos}. Amanhã a gente avisa você para postar na Comunidade.`}</p></div>
+      ${f.dias === 0 ? `<div class="cad-festa-botoes"><a class="btn" href="comunidade/?niver=${id}">Postar na Comunidade</a><a class="btn btn-sec" href="card-pet.html?pet=${id}">Fazer um card</a></div>` : ""}
+    </section>`;
   }
   function desenharFicha() {
     const campos = [["alergias", "Alergias"], ["cronicas", "Doenças crônicas"], ["remedios", "Remédios em uso"], ["racao", "Ração atual"]];
@@ -428,6 +461,7 @@
     const f = $("form-ficha");
     f.reset(); $("aviso-ficha").hidden = true;
     ["nascimento", "alergias", "cronicas", "remedios", "racao", "observacoes"].forEach((k) => { f[k].value = ficha[k] || ""; });
+    f.aniversario_publico.checked = ficha.aniversario_publico !== false;
     if (!f.nascimento.value) { try { const x = JSON.parse(localStorage.getItem("abano-doc-" + pet.id) || "{}"); if (x.nascimento) f.nascimento.value = x.nascimento; } catch (e) {} }
     f.nascimento.max = hojeISO();
     $("dlg-ficha").showModal();
@@ -435,7 +469,11 @@
   async function gravarFicha(nova) {
     const linha = { pet: pet.id, dono: eu.id };
     ["nascimento", "alergias", "cronicas", "remedios", "racao", "observacoes"].forEach((k) => { linha[k] = nova[k] ? String(nova[k]).trim() || null : null; });
-    const r = await sb.from("pet_ficha").upsert(linha, { onConflict: "pet" }).select("*").single();
+    if (typeof nova.aniversario_publico === "boolean") linha.aniversario_publico = nova.aniversario_publico;
+    let r = await sb.from("pet_ficha").upsert(linha, { onConflict: "pet" }).select("*").single();
+    if (r.error && /aniversario_publico/.test(r.error.message || "")) {   // falta rodar o caderneta_aniversario.sql
+      delete linha.aniversario_publico; r = await sb.from("pet_ficha").upsert(linha, { onConflict: "pet" }).select("*").single();
+    }
     if (r.error) throw r.error;
     ficha = r.data || linha;
     if (ficha.nascimento) {   // a certidão usa a mesma data
@@ -448,7 +486,7 @@
     if (f.nascimento.value && f.nascimento.value > hojeISO()) { const a = $("aviso-ficha"); a.textContent = "A data de nascimento não pode ser no futuro."; a.hidden = false; f.nascimento.focus(); return; }
     b.disabled = true;
     try {
-      const nova = {}; ["nascimento", "alergias", "cronicas", "remedios", "racao", "observacoes"].forEach((k) => { nova[k] = f[k].value; });
+      const nova = { aniversario_publico: f.aniversario_publico.checked }; ["nascimento", "alergias", "cronicas", "remedios", "racao", "observacoes"].forEach((k) => { nova[k] = f[k].value; });
       await gravarFicha(nova);
       $("dlg-ficha").close(); toast("Ficha atualizada."); desenharTudo();
     } catch (err) { const a = $("aviso-ficha"); a.textContent = C.traduzir(err); a.hidden = false; }

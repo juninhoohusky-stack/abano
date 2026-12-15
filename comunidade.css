@@ -1274,3 +1274,17 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .aviso-li .aviso-seguir{flex:none;width:auto;min-width:0;min-height:34px;margin:0;padding:0 14px;font-size:13px;white-space:nowrap;box-shadow:none}
 .aviso-ico.t-lembrete{background:#1F9D6B}
 .aviso-ico.t-lembrete svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+/* Aniversariantes de hoje */
+.niver-faixa{background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra);padding:var(--e-4);margin-bottom:var(--e-4)}
+.niver-faixa h2{margin:0 0 var(--e-3);font-size:var(--t-lg)}
+.niver-faixa ul{list-style:none;margin:0;padding:2px 2px var(--e-2);display:flex;gap:var(--e-3);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.niver-faixa li{flex:none;scroll-snap-align:start}
+.niver-faixa a{display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;text-align:center;text-decoration:none;color:inherit;border-radius:var(--raio-sm);padding:var(--e-2) 2px}
+.niver-faixa a:hover b{color:var(--marca)}
+.niver-foto{width:68px;height:68px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,#D10F5E,#FF8A1E,#B5E61D,#D10F5E);margin-bottom:4px}
+.niver-foto img,.niver-foto span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;border:3px solid var(--superficie);background:var(--superficie)}
+.niver-foto span{background:linear-gradient(135deg,#D10F5E,#FF8A1E);color:#fff;font-weight:900;font-size:24px}
+.niver-faixa b{font-size:var(--t-sm);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.niver-faixa small{font-size:12px;color:var(--suave);font-weight:700}
+.niver-faixa .niver-tutor{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

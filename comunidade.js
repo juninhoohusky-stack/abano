@@ -801,6 +801,37 @@
         botao.disabled = false; botao.textContent = "Publicar";
       }
     });
+    if (q.get("niver")) prepararPostAniversario(q.get("niver"));
+
+    // Vindo da Caderneta (?niver=PET): o post de aniversário já fica escrito, com a foto do pet
+    async function prepararPostAniversario(petId) {
+      const url = new URL(location.href); url.searchParams.delete("niver"); history.replaceState(null, "", url);
+      const [rp, rf] = await Promise.all([
+        sb.from("pets").select("id,nome,sexo,foto_url").eq("id", petId).eq("dono", est.eu.id).maybeSingle(),
+        sb.from("pet_ficha").select("nascimento").eq("pet", petId).maybeSingle()
+      ]);
+      const pet = rp.data; if (!pet) return;
+      const nasc = rf.data && rf.data.nascimento;
+      let anos = 0;
+      if (nasc) {
+        const n = new Date(nasc + "T12:00:00"), h = new Date();
+        anos = h.getFullYear() - n.getFullYear() - ((h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate() - (n.getMonth() === 1 && n.getDate() === 29 ? 1 : 0))) ? 1 : 0);
+      }
+      const ela = pet.sexo === "femea", idade = anos >= 1 ? ` ${ela ? "Ela" : "Ele"} está fazendo ${anos} ${anos === 1 ? "aninho" : "anos"}!` : "";
+      texto.value = `Hoje é aniversário de ${pet.nome}! 🎂🐾${idade}\n\nDeixa um parabéns pra ${ela ? "ela" : "ele"} aqui nos comentários 🥳`;
+      texto.dispatchEvent(new Event("input"));
+      if (pet.foto_url && String(pet.foto_url).indexOf(PASTA_FOTOS) === 0) {
+        try {
+          const b = await (await fetch(pet.foto_url)).blob();
+          if (/^image\/(jpeg|png|webp)$/.test(b.type)) {
+            fotos = [new File([b], "aniversario." + b.type.split("/")[1], { type: b.type })];
+            f.querySelector('input[name="tipo"][value="foto"]').checked = true; trocarTipo(); desenharPrevias();
+          }
+        } catch (e) { /* sem a foto, fica só o texto */ }
+      }
+      f.scrollIntoView({ block: "center" }); texto.focus();
+      toast("O post de aniversário está pronto. Confira e toque em Publicar.");
+    }
   }
 
   // ---------- Ações ----------
@@ -1306,6 +1337,7 @@
         <span class="capa-pets" aria-hidden="true"><img src="imagens/comunidade-trio.webp" width="760" height="585" alt=""></span>
       </section>
       ${caixaPublicar()}
+      ${f === "recentes" || f === "em-alta" ? '<div id="niver-hoje"></div>' : ""}
       <nav class="abas-feed" aria-label="Filtros do feed">
         ${ABAS.map(([v, t]) => `<a href="comunidade/${v === "recentes" ? "" : "?f=" + v}"${v === f ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_ABA[v]}</svg>${t}</a>`).join("")}
       </nav>
@@ -1322,8 +1354,22 @@
       "perguntas": vazio("Nenhuma pergunta ainda", "Tem uma dúvida sobre rotina, alimentação ou comportamento? Pergunte para a comunidade."),
       "seguindo": vazio("Nada por aqui ainda", "Você ainda não segue ninguém, ou quem você segue não publicou. Visite perfis e toque em Seguir.")
     };
+    aniversariantesHoje();
     const l = lista(feed, { tipo: f }, vazios[f]);
     ligarPublicar((p) => { if (f !== "seguindo" && (f !== "perguntas" || p.tipo === "pergunta")) l.inserirNoTopo(p); });
+  }
+
+  // Faixa "Aniversariantes de hoje": pets cujo tutor deixou aparecer (a data de nascimento fica privada)
+  async function aniversariantesHoje() {
+    const caixa = document.getElementById("niver-hoje"); if (!caixa) return;
+    const r = await sb.rpc("aniversariantes_hoje");
+    if (r.error || !r.data || !r.data.length || !caixa.isConnected) return;
+    caixa.innerHTML = `<section class="niver-faixa" aria-labelledby="niver-t">
+      <h2 id="niver-t"><span aria-hidden="true">🎂</span> Aniversariantes de hoje</h2>
+      <ul>${r.data.map((p) => {
+        const foto = p.foto_url && String(p.foto_url).indexOf(PASTA_FOTOS) === 0 ? `<img src="${esc(p.foto_url)}" alt="" loading="lazy">` : `<span>${esc(String(p.nome).charAt(0).toUpperCase())}</span>`;
+        return `<li><a href="${linkPerfil(p.tutor_usuario)}"><span class="niver-foto">${foto}</span><b>${esc(p.nome)}</b><small>${p.anos} ${p.anos === 1 ? "aninho" : "anos"} hoje</small><small class="niver-tutor">@${esc(p.tutor_usuario)}</small></a></li>`;
+      }).join("")}</ul></section>`;
   }
 
   async function telaPost(id) {
@@ -2139,7 +2185,7 @@
       : g.tipo === "oportunidade_interesse" ? "influencers.html?v=oportunidades"
       : g.tipo === "advertencia" ? "conta.html#avisos-moderacao"
       : g.tipo === "embaixador" ? "influencers.html?v=candidatura"
-      : g.tipo === "lembrete" ? "conta.html#rotina"
+      : g.tipo === "lembrete" ? (/^🎂/.test(g.pet_nome || "") ? "caderneta.html" : "conta.html#rotina")
       : ehParceria ? "influencers.html?v=parcerias"
       : g.tipo === "convite_clube" ? linkClube(g.clube || "")
       : g.tipo === "pedido_adocao" ? "ong.html#pedidos"
@@ -2154,7 +2200,7 @@
       : foto ? `<a class="aviso-mini" href="${link}" tabindex="-1" aria-hidden="true"><img src="${esc(foto)}" alt="" loading="lazy"></a>` : "";
     return `<li class="aviso-li${lado ? " com-lado" : ""}"><a class="aviso${g.lida ? "" : " novo"}" href="${link}">
       <span class="aviso-av">${avatar(ehParceria ? { nome: g.pet_nome || quem.de_nome, foto_url: null } : { nome: quem.de_nome, foto_url: quem.de_foto })}<span class="aviso-ico t-${g.tipo}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_AVISO[g.tipo] || ICONE_AVISO.curtida}</svg></span></span>
-      <span class="aviso-txt">${g.tipo === "lembrete" ? `<b>Lembrete da rotina:</b> ${esc(g.pet_nome || "você tem um lembrete para hoje.")}<small>${tempo(g.criado_em)}</small></span>` : `${nomes} ${(TEXTO_AVISO[g.tipo] || (() => "mandou um aviso"))(g.pessoas.length, g)}${trecho ? `: <span class="aviso-trecho">“${esc(trecho)}”</span>` : g.tipo === "adocao_concluida" ? "" : "."}<small>${tempo(g.criado_em)}</small></span>`}
+      <span class="aviso-txt">${g.tipo === "lembrete" ? `${/^🎂/.test(g.pet_nome || "") ? esc(g.pet_nome) : `<b>Lembrete da rotina:</b> ${esc(g.pet_nome || "você tem um lembrete para hoje.")}`}<small>${tempo(g.criado_em)}</small></span>` : `${nomes} ${(TEXTO_AVISO[g.tipo] || (() => "mandou um aviso"))(g.pessoas.length, g)}${trecho ? `: <span class="aviso-trecho">“${esc(trecho)}”</span>` : g.tipo === "adocao_concluida" ? "" : "."}<small>${tempo(g.criado_em)}</small></span>`}
     </a>${lado}</li>`;
   }
   async function telaNotificacoes() {
