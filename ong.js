@@ -3,6 +3,7 @@
    Depende de supabase-js, lista.js, conta.js e adocao-comum.js. */
 (() => {
   "use strict";
+  const SMS_ATIVO = false;   // confirmação do telefone por SMS: ligar quando o provedor de SMS estiver ativo no Supabase
   const C = window.abanoConta, A = window.ABANO_ADOCAO;
   const raiz = document.getElementById("painel-ong");
   if (!C || !A || !raiz) return;
@@ -61,7 +62,8 @@
         const c = await sb.rpc("confirmar_telefone");
         if (!c.error && c.data) org.telefone_confirmado = true;
       }
-      $("tel-box").hidden = !(org.tipo === "pessoa" && !org.telefone_confirmado);
+      // O envio de SMS ainda não está ativo no Abanô: a confirmação do telefone fica escondida
+      $("tel-box").hidden = !(SMS_ATIVO && org.tipo === "pessoa" && !org.telefone_confirmado);
       if (!$("tel-box").hidden && !$("tel-num").value) $("tel-num").value = A.formatarWhatsapp(org.whatsapp || "");
       st.hidden = true;
       $("ong-painel").hidden = false;
@@ -100,7 +102,7 @@
   const TEXTOS_TIPO = {
     ong: ["Nome da ONG ou instituição", "Conte sobre o trabalho", "A equipe do Abanô confere os dados (redes sociais, CNPJ, site) e libera os anúncios. Seu WhatsApp e CNPJ não aparecem no site."],
     protetor: ["Nome do seu trabalho de proteção (ou o seu nome)", "Conte sobre o trabalho", "A equipe do Abanô confere seus dados e redes sociais e libera os anúncios. Seu WhatsApp não aparece no site."],
-    pessoa: ["Seu nome", "Conte um pouco sobre você", "Depois de salvar, você confirma seu telefone por código. Cada anúncio é revisado pela equipe antes de aparecer. Seu WhatsApp só é mostrado para quem tiver o pedido aceito por você."]
+    pessoa: ["Seu nome", "Conte um pouco sobre você", "Cada anúncio é revisado pela equipe antes de aparecer. Seu WhatsApp só é mostrado para quem tiver o pedido aceito por você."]
   };
   function trocarTipo() {
     const tipo = fo.querySelector('input[name="tipo"]:checked').value, tx = TEXTOS_TIPO[tipo];
@@ -141,7 +143,7 @@
     b.disabled = false; b.textContent = txt;
     if (r.error) { aviso(av, C.traduzir(r.error)); return; }
     aviso(av, "");
-    toast(org ? "Dados salvos." : tipo === "pessoa" ? "Pronto! Agora confirme seu telefone para anunciar." : "Enviado para análise! Você recebe um e-mail quando for aprovado.");
+    toast(org ? "Dados salvos." : tipo === "pessoa" ? "Pronto! Agora você já pode anunciar." : "Enviado para análise! Você recebe um e-mail quando for aprovado.");
     await carregarOrg();
   });
 
@@ -323,7 +325,7 @@
   }
   $("pa-terceiros").addEventListener("change", (e) => { $("pa-autorizado-box").hidden = !e.target.checked; });
   $("btn-anunciar").addEventListener("click", () => {
-    if (org.tipo === "pessoa" && !org.telefone_confirmado) {
+    if (SMS_ATIVO && org.tipo === "pessoa" && !org.telefone_confirmado) {
       toast("Confirme seu telefone por código antes de anunciar.");
       $("tel-box").scrollIntoView({ behavior: "smooth", block: "center" }); $("tel-num").focus();
       return;
