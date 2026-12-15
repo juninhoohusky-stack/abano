@@ -68,7 +68,6 @@
   // ---------- Início ----------
   function iniciar() {
     $("faixa-demo").hidden = !D.demo;
-    $("e-tipo").innerHTML = opcoes(TIPOS, "clinica");
     $("e-estado").innerHTML = opcoesUF("");
     D.sessao().then(function (eu) {
       if (!eu) { mostrar("tela-entrar"); return; }
@@ -100,9 +99,9 @@
     mostrar("tela-boas-vindas");
     var tem = estado.convites.length > 0;
     $("bv-convites").hidden = !tem;
-    $("bv-titulo").textContent = tem ? "Ou cadastre a sua clínica" : "Cadastre a sua clínica";
+    $("bv-titulo").textContent = tem ? "Ou cadastre a sua empresa: como ela se chama?" : "Como se chama a sua empresa?";
     $("bv-lista").innerHTML = listaConvites();
-    $("e-nome").focus();
+    irEtapa(1);
   }
 
   function listaConvites() {
@@ -124,20 +123,106 @@
     }).catch(function (e) { ocupado(botao, false); alert(traduzir(e)); });
   }
 
-  // Cadastro da clínica
+  // ---------- Cadastro em etapas: Empresa → Segmento → Dados → Conclusão ----------
+  // Cada segmento terá o próprio painel. Por enquanto só o de clínica/hospital está completo;
+  // os outros já entram com o básico (agenda, clientes, equipe…) e o resto aparece como "Em breve".
+  var SEGMENTOS = {
+    clinica: { nome: "Clínica veterinária / Hospital", icone: "estetoscopio", pronto: true },
+    petshop: { nome: "Pet shop", icone: "loja" },
+    banho_tosa: { nome: "Banho e tosa", icone: "tesoura" },
+    hospedagem: { nome: "Hotel / Creche pet", icone: "hotel" },
+    adestramento: { nome: "Adestramento / Treinamento", icone: "capelo" },
+    outro: { nome: "Outros serviços pet", icone: "grade" }
+  };
+  function segmentoDe(tipo) { return tipo === "hospital" ? "clinica" : (SEGMENTOS[tipo] ? tipo : "outro"); }
+  function ehClinica() { return !!estado.empresa && segmentoDe(estado.empresa.tipo) === "clinica"; }
+
+  var cadastro = { etapa: 1, segmento: null, criada: null };
+  $("segmentos").innerHTML = Object.keys(SEGMENTOS).map(function (k) {
+    var g = SEGMENTOS[k];
+    return '<label class="segmento"><input type="radio" name="segmento" value="' + k + '">' +
+      '<span class="seg-icone">' + icone(g.icone) + "</span><span class=\"seg-nome\">" + esc(g.nome) + "</span>" +
+      (g.pronto ? "" : '<span class="seg-breve">Painel em breve</span>') + '<span class="seg-check" aria-hidden="true">' + icone("check") + "</span></label>";
+  }).join("");
+  $("segmentos").addEventListener("change", function (ev) {
+    cadastro.segmento = ev.target.value;
+    aviso($("e-msg"), "", "");
+  });
+
+  function irEtapa(n) {
+    cadastro.etapa = n;
+    document.querySelectorAll("#form-empresa .etapa").forEach(function (sec) { sec.hidden = Number(sec.dataset.etapa) !== n; });
+    document.querySelectorAll("#etapas li").forEach(function (li) {
+      var k = Number(li.dataset.n);
+      li.className = k < n ? "feita" : k === n ? "atual" : "";
+      li.querySelector(".bolinha").innerHTML = k < n ? icone("check") : String(k);
+      if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    $("e-voltar").hidden = n === 1 || n === 4;
+    var seguir = $("e-seguir");
+    seguir.innerHTML = n === 3 ? "Cadastrar" : n === 4 ? "Abrir o painel" : 'Continuar <svg class="cc-icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    if (n === 3) $("subtipo").hidden = cadastro.segmento !== "clinica";
+    aviso($("e-msg"), "", "");
+    var foco = n === 1 ? $("e-nome") : n === 2 ? (document.querySelector("#segmentos input:checked") || document.querySelector("#segmentos input")) : n === 3 ? $("e-whatsapp") : $("pronto-titulo");
+    if (foco) { if (n === 4) foco.setAttribute("tabindex", "-1"); foco.focus(); }
+  }
+  $("e-voltar").addEventListener("click", function () { irEtapa(cadastro.etapa - 1); });
+
   $("form-empresa").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var f = ev.target, msg = $("e-msg"), botao = f.querySelector("button[type=submit]");
-    var nome = $("e-nome").value.trim(), zap = soDigitos($("e-whatsapp").value);
-    aviso(msg, "", "");
-    $("e-nome").parentNode.classList.toggle("com-erro", nome.length < 2);
-    if (nome.length < 2) { aviso(msg, "erro", "Preencha o nome da clínica ou empresa."); $("e-nome").focus(); return; }
+    var msg = $("e-msg"), botao = $("e-seguir");
+    if (cadastro.etapa === 1) {
+      var nome = $("e-nome").value.trim();
+      $("e-nome").parentNode.classList.toggle("com-erro", nome.length < 2);
+      if (nome.length < 2) { aviso(msg, "erro", "Preencha o nome da empresa."); $("e-nome").focus(); return; }
+      return irEtapa(2);
+    }
+    if (cadastro.etapa === 2) {
+      if (!cadastro.segmento) { aviso(msg, "erro", "Escolha o ramo da empresa."); document.querySelector("#segmentos input").focus(); return; }
+      return irEtapa(3);
+    }
+    if (cadastro.etapa === 4) { ocupado(botao, true, "Abrindo…"); return carregarEmpresas(cadastro.criada.id); }
+    var zap = soDigitos($("e-whatsapp").value);
     if (zap && (zap.length < 10 || zap.length > 11)) { aviso(msg, "erro", "Confira o WhatsApp: DDD e número, por exemplo (13) 99999-0000."); $("e-whatsapp").focus(); return; }
+    var tipo = cadastro.segmento === "clinica" ? (document.querySelector("input[name=subtipo]:checked") || {}).value || "clinica" : cadastro.segmento;
     ocupado(botao, true, "Cadastrando…");
-    D.criarEmpresa({ nome: nome, tipo: $("e-tipo").value, whatsapp: zap ? "55" + zap : null, cidade: $("e-cidade").value.trim() || null, estado: $("e-estado").value || null, criado_por: estado.eu.id })
-      .then(function (e) { f.reset(); ocupado(botao, false); return carregarEmpresas(e.id); })
+    D.criarEmpresa({ nome: $("e-nome").value.trim(), tipo: tipo, whatsapp: zap ? "55" + zap : null, cidade: $("e-cidade").value.trim() || null, estado: $("e-estado").value || null, criado_por: estado.eu.id })
+      .then(function (e) {
+        cadastro.criada = e; ocupado(botao, false);
+        var g = SEGMENTOS[segmentoDe(e.tipo)];
+        $("pronto-titulo").textContent = e.nome + " está no Abanô Care";
+        $("pronto-texto").innerHTML = g.pronto
+          ? "<p>O painel de <b>" + esc(TIPOS[e.tipo]) + "</b> está pronto: agenda, clientes e pacientes, prontuário com receita, vacinas e exames.</p><p>Próximo passo: chamar a equipe e cadastrar os serviços. O painel mostra o caminho.</p>"
+          : "<p>O painel de <b>" + esc(g.nome) + "</b> está sendo construído. Enquanto isso, vocês já podem usar a agenda, os clientes e os pets, a Conexão Abanô, os serviços e a equipe.</p><p>As partes próprias do seu ramo aparecem no menu como <b>Em breve</b>, e avisamos quando chegarem.</p>";
+        irEtapa(4);
+      })
       .catch(function (e) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e))); });
   });
+
+  // Menu de cada segmento: telas que já existem e o que vem depois ("Em breve")
+  var MENU_BASE = [["inicio", "casa", "Início"], ["agenda", "agenda", "Agenda"], ["clientes", "pessoas", "Clientes"]];
+  var BREVE = {
+    clinica: [["Financeiro", "financeiro"], ["Estoque", "estoque"]],
+    hospedagem: [["Reservas", "agenda"], ["Check-in / Check-out", "entrar"], ["Rotina dos pets", "pata"], ["Financeiro", "financeiro"]],
+    banho_tosa: [["Pacotes", "estoque"], ["Financeiro", "financeiro"]],
+    petshop: [["Vendas", "loja"], ["Estoque", "estoque"], ["Financeiro", "financeiro"]],
+    adestramento: [["Planos e turmas", "capelo"], ["Financeiro", "financeiro"]],
+    outro: [["Financeiro", "financeiro"]]
+  };
+  function montarMenu() {
+    var seg = segmentoDe(estado.empresa.tipo), clin = seg === "clinica";
+    var link = function (tela, ic, rot) { return '<a href="#' + tela + '" data-tela="' + tela + '"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + ic + '"/></svg>' + rot + "</a>"; };
+    var html = MENU_BASE.map(function (m) { return link(m[0], m[1], m[2]); }).join("") +
+      link("pacientes", "pata", clin ? "Pacientes" : "Pets") +
+      (clin ? link("atendimentos", "prontuario", "Atendimentos") : "") +
+      link("conexao", "conexao", "Conexão Abanô") +
+      BREVE[seg].map(function (b) { return '<a class="breve" aria-disabled="true" tabindex="-1"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + b[1] + '"/></svg>' + b[0] + '<span class="tag">Em breve</span></a>'; }).join("") +
+      '<span class="cc-menu-grupo">Gestão</span>' +
+      link("servicos", "relatorio", "Serviços") + link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") +
+      link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa");
+    $("menu-itens").innerHTML = html;
+    document.querySelectorAll("#menu a").forEach(function (l) { l.title = l.textContent.replace("Em breve", " (em breve)").trim(); });
+  }
 
   // ---------- Painel ----------
   function abrirEmpresa() {
@@ -148,6 +233,7 @@
       var ativas = estado.unidades.filter(function (u) { return u.ativa; });
       estado.unidade = ativas.filter(function (u) { return u.id === guardada; })[0] || ativas[0] || null;
       montarBarra();
+      montarMenu();
       mostrar("painel");
       rota();
     });
@@ -182,6 +268,7 @@
   function rota() {
     var partes = location.hash.slice(1).split("/"), nome = partes[0], param = partes[1] ? decodeURIComponent(partes[1]) : null;
     if (!TELAS[nome] || ((nome === "cliente" || nome === "paciente" || nome === "atendimento") && !param)) nome = "inicio";
+    if (!ehClinica() && (nome === "atendimentos" || nome === "atendimento")) nome = "inicio";
     var doMenu = MENU_DE[nome] || nome;
     document.querySelectorAll("#menu a[data-tela]").forEach(function (a) {
       if (a.dataset.tela === doMenu) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -202,7 +289,6 @@
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") fecharMenu(); });
 
   // Recolher o menu no computador (fica só com os ícones; a escolha fica guardada)
-  document.querySelectorAll("#menu a").forEach(function (l) { l.title = l.textContent.trim(); });
   function recolherMenu(sim) {
     $("painel").classList.toggle("menu-recolhido", sim);
     $("recolher-menu").setAttribute("aria-expanded", sim ? "false" : "true");
@@ -235,12 +321,13 @@
       '<div class="cc-indicador"><small>Pessoas na equipe</small><strong>' + ativos + "</strong><span>" + (pendentes ? pendentes + (pendentes > 1 ? " convites pendentes" : " convite pendente") : "nenhum convite pendente") + "</span></div>" +
       '<div class="cc-indicador"><small>Unidades</small><strong>' + unidades + "</strong><span>" + (unidades > 1 ? "unidades ativas" : "unidade ativa") + "</span></div>" +
       "</div>" +
-      (!gestor() ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span><b>Agenda, clientes, pacientes e Conexão Abanô estão liberados.</b> O prontuário aparece só para a equipe clínica.</span></div>" :
+      (ehClinica() ? "" : '<div class="cc-alerta cc-alerta-info">' + icone(SEGMENTOS[segmentoDe(estado.empresa.tipo)].icone) + "<span><b>O painel de " + esc(SEGMENTOS[segmentoDe(estado.empresa.tipo)].nome) + " está em construção.</b> Agenda, clientes e pets, Conexão Abanô, serviços e equipe já funcionam. O que é próprio do seu ramo aparece no menu como Em breve.</span></div>") +
+      (!gestor() ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span><b>Agenda, clientes, " + (ehClinica() ? "pacientes" : "pets") + " e Conexão Abanô estão liberados.</b>" + (ehClinica() ? " O prontuário aparece só para a equipe clínica." : "") + "</span></div>" :
       '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Primeiros passos</h2></div><ol class="passos">' +
-      passo(true, 1, "Cadastrar a clínica", "Feito. Confira os dados quando quiser.", '<a href="#clinica">Dados da clínica</a>') +
+      passo(true, 1, ehClinica() ? "Cadastrar a clínica" : "Cadastrar a empresa", "Feito. Confira os dados quando quiser.", '<a href="#clinica">' + (ehClinica() ? "Dados da clínica" : "Dados da empresa") + "</a>") +
       passo(convidou, 2, "Convidar a equipe", "Cada pessoa entra com a própria Conta Abanô e aceita o convite.", '<a href="#equipe">Equipe</a>') +
-      passo(false, 3, "Cadastrar clientes e pacientes", "Cadastre à mão ou traga tutor e pets que já estão no Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#conexao">Conexão Abanô</a>') +
-      passo(false, 4, "Cadastrar os serviços e abrir a agenda", "Na agenda, o botão Atender abre o prontuário do paciente.", '<a href="#servicos">Serviços</a> · <a href="#agenda">Agenda</a>') +
+      passo(false, 3, ehClinica() ? "Cadastrar clientes e pacientes" : "Cadastrar clientes e pets", "Cadastre à mão ou traga tutor e pets que já estão no Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#conexao">Conexão Abanô</a>') +
+      passo(false, 4, "Cadastrar os serviços e abrir a agenda", ehClinica() ? "Na agenda, o botão Atender abre o prontuário do paciente." : "Os serviços definem o tamanho de cada horário na agenda.", '<a href="#servicos">Serviços</a> · <a href="#agenda">Agenda</a>') +
       "</ol></div>");
     t.querySelectorAll("[data-convite]").forEach(function (b) { b.addEventListener("click", function () { responderConvite(b); }); });
   }
@@ -381,11 +468,11 @@
     var plano = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Plano</h2><span class="cc-selo cc-selo-info">' + esc(PLANOS[e.plano] || e.plano) + "</span></div>" +
       "<p style=\"font-size:14px;color:var(--texto-apoio)\">Start para quem está começando, Pro para a gestão completa e Business para várias unidades. Para mudar de plano, fale com a gente em <a href=\"mailto:contato@abano.com.br\">contato@abano.com.br</a>.</p></div>";
     if (!pode) {
-      t.innerHTML = cabeca("Empresa", "Dados da clínica") +
+      t.innerHTML = cabeca("Empresa", ehClinica() ? "Dados da clínica" : "Dados da empresa") +
         '<div class="cc-cartao"><dl class="dl"><dt>Nome</dt><dd>' + esc(e.nome) + "</dd><dt>Tipo</dt><dd>" + esc(TIPOS[e.tipo] || e.tipo) + "</dd><dt>WhatsApp</dt><dd>" + esc(telefone(zap)) + "</dd><dt>Cidade</dt><dd>" + esc(e.cidade || "") + (e.estado ? "/" + esc(e.estado) : "") + "</dd></dl></div>" + plano;
       return;
     }
-    t.innerHTML = cabeca("Empresa", "Dados da clínica") +
+    t.innerHTML = cabeca("Empresa", ehClinica() ? "Dados da clínica" : "Dados da empresa") +
       '<div class="cc-cartao"><form id="form-dados" class="cc-campos" novalidate>' +
       '<div class="cc-campo"><label for="d-nome">Nome</label><input id="d-nome" maxlength="80" value="' + esc(e.nome) + '"></div>' +
       '<div class="cc-campos-2"><div class="cc-campo"><label for="d-tipo">Tipo</label><select id="d-tipo">' + opcoes(TIPOS, e.tipo) + "</select></div>" +
@@ -1101,7 +1188,7 @@
   var STATUS_EXAME = { solicitado: ["Pedido", "info"], coletado: ["Coletado", "atencao"], em_analise: ["Em análise", "atencao"], resultado: ["Resultado", "sucesso"], cancelado: ["Cancelado", "neutro"] };
   var EXAME_FISICO = [["fc", "Freq. cardíaca (bpm)"], ["fr", "Freq. respiratória (mpm)"], ["mucosas", "Mucosas"], ["hidratacao", "Hidratação"], ["tpc", "TPC (s)"], ["linfonodos", "Linfonodos"], ["ecc", "Escore corporal (1–9)"], ["dor", "Dor"]];
 
-  function clinico() { return ["dono", "admin", "veterinario", "auxiliar"].indexOf(meuPapel()) > -1; }
+  function clinico() { return ehClinica() && ["dono", "admin", "veterinario", "auxiliar"].indexOf(meuPapel()) > -1; }
   function assina() { return ["dono", "admin", "veterinario"].indexOf(meuPapel()) > -1; }
   function dataHora(iso) { return iso ? new Date(iso).toLocaleDateString("pt-BR") + " " + hora(iso) : ""; }
   function hojeIso() { return isoDia(new Date()); }

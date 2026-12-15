@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/care/painel/painel.css?v=20261215j">
+<link rel="stylesheet" href="/care/painel/painel.css?v=20261215k">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="/lista.js" defer></script>
-<script src="/care/painel/dados.js?v=20261215j" defer></script>
-<script src="/care/painel/painel.js?v=20261215j" defer></script>
+<script src="/care/painel/dados.js?v=20261215k" defer></script>
+<script src="/care/painel/painel.js?v=20261215k" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -38,6 +38,13 @@
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l-4-4 4-4M6 12h10"/></symbol>
   <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-estetoscopio" viewBox="0 0 24 24"><path d="M6 3.5H4.5v5a5 5 0 0 0 10 0v-5H13"/><path d="M9.5 13.5v1.5a5 5 0 0 0 10 0v-2"/><circle cx="19.5" cy="11" r="2"/></symbol>
+  <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 9.5V20h16V9.5M3 4h18l-1.5 5.5a2.8 2.8 0 0 1-5.2.4 2.8 2.8 0 0 1-4.6 0 2.8 2.8 0 0 1-5.2-.4z"/><path d="M9.5 20v-5h5v5"/></symbol>
+  <symbol id="i-tesoura" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8l12 10M8 16 20 6"/></symbol>
+  <symbol id="i-hotel" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14.5" r="1.6"/><circle cx="9.6" cy="12" r=".9"/><circle cx="14.4" cy="12" r=".9"/></symbol>
+  <symbol id="i-capelo" viewBox="0 0 24 24"><path d="m2.5 9 9.5-4.5L21.5 9 12 13.5z"/><path d="M6.5 11v5c1.5 1.5 3.5 2.2 5.5 2.2s4-.7 5.5-2.2v-5M21.5 9v5"/></symbol>
+  <symbol id="i-grade" viewBox="0 0 24 24"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></symbol>
+  <symbol id="i-entrar" viewBox="0 0 24 24"><path d="M10 4.5H17a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5h-7"/><path d="M3.5 12h10M10 8.5l3.5 3.5-3.5 3.5"/></symbol>
   <symbol id="i-predio" viewBox="0 0 24 24"><path d="M4.5 20.5V5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v15M15.5 10h2a2 2 0 0 1 2 2v8.5M3 20.5h18M8 7.5h4M8 11h4M8 14.5h4"/></symbol>
 </svg>
 
@@ -66,23 +73,49 @@
       <p>Aceite para entrar na equipe. Você pode recusar se não conhece a empresa.</p>
       <div class="lista-convites" id="bv-lista"></div>
     </div>
-    <div id="bv-cadastro">
-      <h1 id="bv-titulo">Cadastre a sua clínica</h1>
-      <p>Comece pelo básico. Dá para mudar tudo depois, em Dados da clínica.</p>
+    <div id="bv-cadastro" class="cadastro">
+      <ol class="etapas" id="etapas" aria-label="Etapas do cadastro">
+        <li data-n="1"><span class="bolinha">1</span><span class="nome">Empresa</span></li>
+        <li data-n="2"><span class="bolinha">2</span><span class="nome">Segmento</span></li>
+        <li data-n="3"><span class="bolinha">3</span><span class="nome">Dados</span></li>
+        <li data-n="4"><span class="bolinha">4</span><span class="nome">Conclusão</span></li>
+      </ol>
+      <form id="form-empresa" novalidate>
+        <section class="etapa" data-etapa="1">
+          <h1 id="bv-titulo">Como se chama a sua empresa?</h1>
+          <p>O nome que os clientes conhecem. Dá para mudar depois.</p>
+          <div class="cc-campo"><label for="e-nome">Nome da empresa</label><input id="e-nome" name="nome" maxlength="80" autocomplete="organization" placeholder="Ex.: Clínica Vet Mar Azul" required></div>
+        </section>
+        <section class="etapa" data-etapa="2" hidden>
+          <h1>Qual é o ramo da sua empresa?</h1>
+          <p>Escolha o segmento principal. O painel é personalizado para a sua rotina.</p>
+          <div class="segmentos" id="segmentos" role="radiogroup" aria-label="Segmento"></div>
+        </section>
+        <section class="etapa" data-etapa="3" hidden>
+          <h1>Onde fica e como falar com vocês</h1>
+          <p>Tudo opcional. Ajuda os tutores a encontrar e chamar vocês.</p>
+          <fieldset class="subtipo" id="subtipo" hidden><legend>A empresa é</legend>
+            <label><input type="radio" name="subtipo" value="clinica" checked> Clínica veterinária</label>
+            <label><input type="radio" name="subtipo" value="hospital"> Hospital veterinário</label>
+          </fieldset>
+          <div class="cc-campo"><label for="e-whatsapp">WhatsApp <span class="opcional">(opcional)</span></label><input id="e-whatsapp" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(13) 99999-0000"></div>
+          <div class="cc-campos-2">
+            <div class="cc-campo"><label for="e-cidade">Cidade <span class="opcional">(opcional)</span></label><input id="e-cidade" name="cidade" maxlength="80" autocomplete="address-level2"></div>
+            <div class="cc-campo"><label for="e-estado">Estado <span class="opcional">(opcional)</span></label><select id="e-estado" name="estado"></select></div>
+          </div>
+        </section>
+        <section class="etapa" data-etapa="4" hidden>
+          <div class="pronto-icone" aria-hidden="true"><svg class="cc-icone"><use href="#i-check"/></svg></div>
+          <h1 id="pronto-titulo">Tudo pronto!</h1>
+          <div id="pronto-texto"></div>
+        </section>
+        <div class="mensagem" id="e-msg" role="alert"></div>
+        <div class="etapa-botoes">
+          <button class="cc-botao cc-botao-secundario" type="button" id="e-voltar" hidden>Voltar</button>
+          <button class="cc-botao cc-botao-principal" type="submit" id="e-seguir">Continuar <svg class="cc-icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </form>
     </div>
-    <form id="form-empresa" class="cc-campos" novalidate>
-      <div class="cc-campo"><label for="e-nome">Nome da clínica ou empresa</label><input id="e-nome" name="nome" maxlength="80" autocomplete="organization" required></div>
-      <div class="cc-campos-2">
-        <div class="cc-campo"><label for="e-tipo">Tipo</label><select id="e-tipo" name="tipo"></select></div>
-        <div class="cc-campo"><label for="e-whatsapp">WhatsApp <span class="opcional">(opcional)</span></label><input id="e-whatsapp" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(13) 99999-0000"></div>
-      </div>
-      <div class="cc-campos-2">
-        <div class="cc-campo"><label for="e-cidade">Cidade <span class="opcional">(opcional)</span></label><input id="e-cidade" name="cidade" maxlength="80" autocomplete="address-level2"></div>
-        <div class="cc-campo"><label for="e-estado">Estado <span class="opcional">(opcional)</span></label><select id="e-estado" name="estado"></select></div>
-      </div>
-      <div class="mensagem" id="e-msg" role="alert"></div>
-      <div class="acoes"><button class="cc-botao cc-botao-principal" type="submit">Cadastrar e abrir o painel</button></div>
-    </form>
     <p class="rodape">Entrou com a conta errada? <a href="#" data-sair>Sair</a></p>
   </div>
 </div>
@@ -90,17 +123,7 @@
 <div class="painel" id="painel" hidden>
   <nav class="cc-menu" id="menu" aria-label="Menu principal">
     <div class="cc-menu-logo"><img src="/care/img/logo-escuro.svg" alt="Abanô Care" width="150" height="28"></div>
-    <a href="#inicio" data-tela="inicio"><svg class="cc-icone" aria-hidden="true"><use href="#i-casa"/></svg>Início</a>
-    <a href="#agenda" data-tela="agenda"><svg class="cc-icone" aria-hidden="true"><use href="#i-agenda"/></svg>Agenda</a>
-    <a href="#clientes" data-tela="clientes"><svg class="cc-icone" aria-hidden="true"><use href="#i-pessoas"/></svg>Clientes</a>
-    <a href="#pacientes" data-tela="pacientes"><svg class="cc-icone" aria-hidden="true"><use href="#i-pata"/></svg>Pacientes</a>
-    <a href="#atendimentos" data-tela="atendimentos"><svg class="cc-icone" aria-hidden="true"><use href="#i-prontuario"/></svg>Atendimentos</a>
-    <a href="#conexao" data-tela="conexao"><svg class="cc-icone" aria-hidden="true"><use href="#i-conexao"/></svg>Conexão Abanô</a>
-    <span class="cc-menu-grupo">Gestão</span>
-    <a href="#servicos" data-tela="servicos"><svg class="cc-icone" aria-hidden="true"><use href="#i-relatorio"/></svg>Serviços</a>
-    <a href="#equipe" data-tela="equipe"><svg class="cc-icone" aria-hidden="true"><use href="#i-equipe"/></svg>Equipe</a>
-    <a href="#unidades" data-tela="unidades"><svg class="cc-icone" aria-hidden="true"><use href="#i-predio"/></svg>Unidades</a>
-    <a href="#clinica" data-tela="clinica"><svg class="cc-icone" aria-hidden="true"><use href="#i-hospital"/></svg>Dados da clínica</a>
+    <div class="cc-menu-itens" id="menu-itens"></div>
     <div class="fim">
       <button type="button" class="recolher" id="recolher-menu" aria-expanded="true" aria-controls="menu"><svg class="cc-icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Recolher menu</span></button>
       <a href="#" data-sair><svg class="cc-icone" aria-hidden="true"><use href="#i-sair"/></svg>Sair</a>
