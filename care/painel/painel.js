@@ -293,7 +293,18 @@
           : "<p>O painel de <b>" + esc(g.nome) + "</b> está sendo construído. Enquanto isso, vocês já podem usar a agenda, os clientes e os pets, a Conexão Abanô, os serviços e a equipe.</p><p>As partes próprias do seu ramo aparecem no menu como <b>Em breve</b>, e avisamos quando chegarem.</p>";
         irEtapa(4);
       })
-      .catch(function (e) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e))); });
+      .catch(function (e) {
+        ocupado(botao, false);
+        // Recusado pelo banco: confere se falta o aceite ou o e-mail confirmado antes de culpar o papel
+        var c = (e && e.code) || "", m = String((e && e.message) || "").toLowerCase();
+        if (c === "42501" || m.indexOf("row-level security") > -1) {
+          return D.minhaConta().then(function (k) {
+            if (!k.ativa || k.verificado === false) { mostrar("tela-carregando"); return conferirConta(); }
+            aviso(msg, "erro", "A sua conta ainda não pode cadastrar empresas. Saia, entre de novo e tente outra vez. Se continuar, fale com o suporte do Abanô.");
+          }).catch(function () { aviso(msg, "erro", esc(traduzir(e))); });
+        }
+        aviso(msg, "erro", esc(traduzir(e)));
+      });
   });
 
   // Menu de cada segmento: telas que já existem e o que vem depois ("Em breve")
