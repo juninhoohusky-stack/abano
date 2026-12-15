@@ -1,0 +1,142 @@
+/* Abanô — Caderneta do pet (caderneta.html). Usa a base de card-pet.css */
+.cad .wrap{max-width:980px}
+.cad-ico{width:22px;height:22px;flex:none}
+.cad-ico-mini{width:16px;height:16px;flex:none;vertical-align:-3px}
+.cad-rotulo{margin:0;font-size:var(--t-sm);font-weight:800;color:var(--suave)}
+
+/* Topo: foto, nome, idade e o botão de registrar */
+.cad-topo{display:grid;grid-template-columns:auto 1fr auto;gap:var(--e-5);align-items:center;padding:var(--e-6);border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra)}
+.cad-foto{width:108px;height:108px;border-radius:50%;padding:4px;background:linear-gradient(135deg,var(--marca),var(--laranja))}
+.cad-foto img,.cad-foto span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--superficie);border:3px solid var(--superficie)}
+.cad-foto span{background:linear-gradient(135deg,var(--marca),var(--laranja));color:#fff;font:600 44px/1 Fredoka,var(--fonte);border:0}
+.cad-quem h1{margin:2px 0 4px;font:600 clamp(2rem,5vw,2.8rem)/1.05 Fredoka,var(--fonte);color:var(--tinta)}
+.cad-meta{margin:0;color:var(--suave);font-weight:700}
+.cad-idade{margin:var(--e-2) 0 0;font-weight:800;color:var(--tinta)}
+.cad-ani{color:var(--marca)}
+.cad-registrar{width:auto;margin:0;min-height:52px;padding:0 var(--e-6);white-space:nowrap}
+
+.cad-trocar{display:flex;gap:var(--e-2);flex-wrap:wrap;margin:var(--e-4) 0 0}
+.cad-trocar a{min-height:40px;display:inline-flex;align-items:center;padding:0 var(--e-4);border-radius:var(--raio-pill);border:1.5px solid var(--linha);color:var(--tinta);font-weight:800;text-decoration:none}
+.cad-trocar a[aria-current]{background:var(--tinta);border-color:var(--tinta);color:var(--superficie)}
+
+/* Ficha rápida e próximos cuidados */
+.cad-resumo{display:grid;grid-template-columns:1.6fr 1fr;gap:var(--e-4);margin-top:var(--e-4)}
+.cad-ficha,.cad-proximos,.cad-bloco{padding:var(--e-5);border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra)}
+.cad-cab{display:flex;align-items:baseline;justify-content:space-between;gap:var(--e-3);margin-bottom:var(--e-3)}
+.cad-cab h2,.cad-cab h3{margin:0;font-size:var(--t-lg)}
+.cad-cab .link-botao{font-size:var(--t-sm);min-height:32px}
+.cad-ficha dl{display:grid;grid-template-columns:1fr 1fr;gap:var(--e-3);margin:0}
+.cad-ficha dl div{padding:var(--e-3);border-radius:var(--raio-sm);background:var(--fundo)}
+.cad-ficha dl .larga{grid-column:1 / -1}
+.cad-ficha dl .atencao{background:var(--marca-clara)}
+.cad-ficha dt{font-size:var(--t-xs,.78rem);font-weight:800;color:var(--suave);text-transform:none}
+.cad-ficha dd{margin:2px 0 0;font-weight:700;color:var(--tinta);overflow-wrap:anywhere}
+.cad-ficha .atencao dd{color:var(--marca-esc)}
+.vazio{color:var(--suave);font-weight:600}
+.cad-proximos ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--e-2)}
+.cad-proximos li{display:flex;justify-content:space-between;gap:var(--e-3);padding:var(--e-2) 0;border-bottom:1px solid var(--linha);font-weight:700}
+.cad-proximos li:last-child{border-bottom:0}
+.cad-proximos .quando{color:var(--suave);white-space:nowrap}
+.cad-proximos .atrasado{color:var(--perigo,#C0392B)}
+
+/* Abas */
+.cad-abas{display:flex;gap:var(--e-1);margin:var(--e-6) 0 var(--e-4);padding:4px;border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);overflow-x:auto}
+.cad-abas button{flex:1;min-height:44px;border:0;border-radius:var(--raio-pill);background:none;font:inherit;font-weight:800;color:var(--suave);cursor:pointer;white-space:nowrap;padding:0 var(--e-4);transition:background-color var(--dur-rapida,.15s) ease,color var(--dur-rapida,.15s) ease}
+.cad-abas button[aria-selected=true]{background:var(--marca);color:var(--sobre-marca,#fff)}
+.cad-abas button:focus-visible{outline:3px solid var(--marca-clara);outline-offset:2px}
+
+/* Linha do tempo */
+.cad-filtros{display:flex;gap:var(--e-2);flex-wrap:wrap;margin-bottom:var(--e-4)}
+.cad-filtros button{min-height:38px;padding:0 var(--e-4);border-radius:var(--raio-pill);border:1.5px solid var(--linha);background:var(--superficie);font:inherit;font-size:var(--t-sm);font-weight:800;color:var(--tinta);cursor:pointer}
+.cad-filtros button[aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:var(--superficie)}
+.cad-ano{margin:var(--e-5) 0 var(--e-3);font:600 var(--t-xl)/1 Fredoka,var(--fonte);color:var(--marca)}
+.cad-linha{list-style:none;margin:0;padding:0 0 0 22px;position:relative;display:grid;gap:var(--e-3)}
+.cad-linha::before{content:"";position:absolute;left:21px;top:8px;bottom:8px;width:2px;background:var(--linha)}
+.cad-ev{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:var(--e-3);align-items:start;margin-left:-22px;padding:var(--e-3) var(--e-4) var(--e-3) 0}
+.cad-ev-ico{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--superficie);border:2px solid var(--linha);color:var(--marca)}
+.cad-ev.g-saude .cad-ev-ico{border-color:var(--marca);color:var(--marca)}
+.cad-ev.g-peso .cad-ev-ico{border-color:var(--laranja);color:var(--laranja)}
+.cad-ev.g-alimentacao .cad-ev-ico{border-color:var(--lima);color:var(--sobre-lima,#3B5A00)}
+.cad-ev.g-momentos .cad-ev-ico{background:linear-gradient(135deg,var(--marca),var(--laranja));border-color:transparent;color:#fff}
+.cad-ev-corpo{min-width:0;padding:var(--e-3) var(--e-4);border-radius:var(--raio-md);background:var(--superficie);box-shadow:var(--sombra)}
+.cad-ev-topo{margin:0;font-size:var(--t-sm);font-weight:700;color:var(--suave)}
+.cad-ev-topo time{color:var(--tinta);font-weight:800}
+.cad-ev-tit{margin:2px 0 0;font-weight:800;color:var(--tinta);overflow-wrap:anywhere}
+.cad-ev-det{margin:var(--e-1) 0 0;color:var(--suave);white-space:pre-line;overflow-wrap:anywhere}
+.cad-ev-foto{display:block;margin-top:var(--e-3);max-width:min(100%,320px);border-radius:var(--raio-sm)}
+.cad-ev > .link-botao{align-self:center;font-size:var(--t-sm);min-height:44px}
+.cad-kg{color:var(--laranja);margin-left:4px}
+.cad-selo{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:var(--raio-pill);background:var(--fundo);font-size:var(--t-xs,.78rem);font-weight:800;color:var(--suave)}
+.cad-linha.compacta .cad-ev-ico{width:36px;height:36px}
+.cad-linha.compacta .cad-ico{width:18px;height:18px}
+.cad-vazio{padding:var(--e-8) var(--e-5);border-radius:var(--raio-lg);background:var(--superficie);text-align:center;box-shadow:var(--sombra)}
+.cad-vazio p{margin:0 0 var(--e-4);color:var(--suave);font-weight:700}
+.cad-vazio .btn{width:auto;margin:0}
+.cad-dica{margin:var(--e-3) 0;color:var(--suave)}
+.cad-sub{margin:var(--e-6) 0 var(--e-3);font-size:var(--t-lg)}
+
+/* Peso */
+.cad-peso-topo{display:flex;justify-content:space-between;align-items:center;gap:var(--e-4);flex-wrap:wrap;padding:var(--e-5);border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra)}
+.cad-peso-num{margin:0;font:600 clamp(2rem,6vw,2.6rem)/1.1 Fredoka,var(--fonte);color:var(--tinta)}
+.cad-peso-sub{margin:0;color:var(--suave);font-weight:700}
+.cad-peso-topo .btn{width:auto;margin:0}
+.cad-grafico{display:block;width:100%;height:auto;margin-top:var(--e-4);padding:var(--e-3);border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra);color:var(--laranja)}
+.cad-grafico .g-grade{stroke:var(--linha);stroke-width:1}
+.cad-grafico .g-eixo{fill:var(--suave);font:700 12px var(--fonte)}
+.cad-grafico .g-linha{fill:none;stroke:var(--laranja);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.cad-grafico .g-ponto{fill:var(--superficie);stroke:var(--laranja);stroke-width:3}
+.cad-lembrete-peso{display:flex;align-items:center;justify-content:space-between;gap:var(--e-3);flex-wrap:wrap;margin-top:var(--e-4);padding:var(--e-4);border-radius:var(--raio-md);background:var(--fundo);font-weight:700}
+.cad-lembrete-peso .btn{width:auto;margin:0;min-height:44px}
+
+/* Saúde e documentos */
+#painel-saude{display:grid;gap:var(--e-4)}
+.cad-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--e-3)}
+.cad-doc{display:flex;gap:var(--e-3);align-items:center;padding:var(--e-4);border-radius:var(--raio-lg);background:var(--superficie);box-shadow:var(--sombra);color:var(--tinta);text-decoration:none;transition:transform var(--dur-rapida,.15s) ease}
+.cad-doc .cad-ico{width:28px;height:28px;color:var(--marca)}
+.cad-doc b{display:block}
+.cad-doc small{display:block;color:var(--suave);font-weight:600;margin-top:2px}
+.cad-doc:active{transform:scale(.98)}
+.cad-mini-foto{width:52px;height:52px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,var(--marca),var(--laranja));color:#fff;font:600 22px Fredoka,var(--fonte)}
+.cad-mini-foto img{width:100%;height:100%;object-fit:cover}
+.cad-escolha h1{font:600 clamp(2rem,5vw,2.6rem)/1.1 Fredoka,var(--fonte);margin:0 0 var(--e-2)}
+.cad-escolha .btn{width:auto}
+.cad-privado{display:flex;gap:var(--e-2);align-items:flex-start;margin:var(--e-8) 0 0;color:var(--suave);font-size:var(--t-sm)}
+
+/* Diálogos */
+.cad-dlg{margin:auto;border:0;padding:0;background:transparent;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border-radius:var(--raio)}
+.cad-dlg::backdrop{background:rgba(43,22,34,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.cad-dlg[open]{animation:cad-entra .22s var(--mola,ease-out)}
+@keyframes cad-entra{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.cad-dlg .fc{padding:var(--e-6)}
+.cad-dlg .titulo-linha{display:flex;align-items:center;justify-content:space-between;gap:var(--e-3)}
+.cad-dlg .titulo-linha h2{margin:0;font-size:var(--t-lg)}
+.cad-dlg .fechar{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--areia);color:var(--tinta);font-size:26px;line-height:1;cursor:pointer}
+.cad-dlg p.rot{display:block;font-weight:800;font-size:var(--t-sm);margin:var(--e-4) 0 var(--e-2);color:var(--tinta)}
+.cad-dlg span.rot{display:block;font-weight:800;font-size:var(--t-sm);margin:var(--e-4) 0 0;color:var(--tinta)}
+.cad-tipos{display:flex;flex-wrap:wrap;gap:var(--e-2)}
+.cad-tipos button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 var(--e-3);border-radius:var(--raio-pill);border:1.5px solid var(--linha);background:var(--superficie);font:inherit;font-size:var(--t-sm);font-weight:800;color:var(--tinta);cursor:pointer}
+.cad-tipos button[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:var(--sobre-marca,#fff)}
+.cad-tipos button:disabled{opacity:.4;cursor:default}
+.cad-dlg .foto-linha{display:flex;align-items:center;gap:var(--e-3);flex-wrap:wrap;margin-top:var(--e-2)}
+.cad-dlg .arquivo{position:relative;width:auto;margin:0;min-height:44px;padding:0 var(--e-4);font-size:var(--t-ui);cursor:pointer;overflow:hidden}
+.cad-dlg .arquivo input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.cad-foto-previa img{width:64px;height:64px;border-radius:var(--raio-sm);object-fit:cover}
+.cad-check{display:flex;gap:var(--e-2);align-items:center;margin-top:var(--e-4);font-weight:700}
+.cad-check input{width:20px;height:20px;accent-color:var(--marca)}
+.cad-check[hidden],#reg-bloco-peso[hidden],#reg-bloco-titulo[hidden],#reg-bloco-foto[hidden]{display:none}
+.cad-apagar{display:block;margin:var(--e-4) auto 0;min-height:44px;color:var(--perigo,#C0392B)}
+
+@media (max-width:720px){
+  .cad-topo{grid-template-columns:auto 1fr;padding:var(--e-5)}
+  .cad-foto{width:84px;height:84px}
+  .cad-foto span{font-size:34px}
+  .cad-registrar{grid-column:1 / -1;width:100%}
+  .cad-resumo{grid-template-columns:1fr}
+  .cad-ficha dl{grid-template-columns:1fr}
+  .cad-abas button{padding:0 var(--e-3)}
+  .cad-dlg .fc .duas{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .cad-dlg[open]{animation:none}
+  .cad-doc,.cad-abas button{transition:none}
+}

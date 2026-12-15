@@ -783,13 +783,10 @@
         var rm = document.createElement("button"); rm.type = "button"; rm.className = "link-botao"; rm.textContent = "Remover";
         rm.setAttribute("aria-label", "Remover " + p.nome);
         rm.addEventListener("click", function () { removerPet(p); });
-        var qr = document.createElement("a"); qr.className = "link-botao pet-qr"; qr.href = "perfil-qr.html?pet=" + encodeURIComponent(p.id); qr.textContent = "Perfil QR";
-        qr.setAttribute("aria-label", "Perfil com QR Code de " + p.nome);
-        var cd = document.createElement("a"); cd.className = "link-botao pet-qr"; cd.href = "card-pet.html?pet=" + encodeURIComponent(p.id); cd.textContent = "Criar card";
-        cd.setAttribute("aria-label", "Criar card para compartilhar " + p.nome);
-        var dc = document.createElement("a"); dc.className = "link-botao pet-qr"; dc.href = "documentos-pet.html?pet=" + encodeURIComponent(p.id); dc.textContent = "Carteirinha e certidão";
-        dc.setAttribute("aria-label", "Carteirinha e certidão de nascimento de " + p.nome);
-        acoes.appendChild(ed); acoes.appendChild(cd); acoes.appendChild(qr); acoes.appendChild(dc); acoes.appendChild(rm);
+        // Caderneta: história, saúde, peso e os documentos (certidão, carteirinha, card e Perfil QR)
+        var cad = document.createElement("a"); cad.className = "btn"; cad.href = "caderneta.html?pet=" + encodeURIComponent(p.id); cad.textContent = "Caderneta";
+        cad.setAttribute("aria-label", "Abrir a caderneta de " + p.nome + ": história, saúde, peso e documentos");
+        acoes.appendChild(cad); acoes.appendChild(ed); acoes.appendChild(rm);
         li.appendChild(foto); li.appendChild(txt); li.appendChild(acoes);
         lista.appendChild(li);
       });
