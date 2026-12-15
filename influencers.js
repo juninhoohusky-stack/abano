@@ -884,8 +884,13 @@
             <label>Estado<select name="estado" required><option value="">Escolha</option>${UFS.map((x) => `<option${v.estado === x ? " selected" : ""}>${x}</option>`).join("")}</select></label>
             <label class="inf-col2"><span data-mostra="influencer">Apresentação</span><span data-mostra="ugc ambos">Breve apresentação profissional</span><textarea name="apresentacao" rows="4" minlength="20" maxlength="600" required>${esc(v.apresentacao)}</textarea><small><span id="inf-conta-apres">0</span>/600 · mínimo de 20 letras</small></label>
             <fieldset class="inf-col2" data-mostra="ugc ambos"><legend>Você aparece nos conteúdos que produz?</legend><div class="inf-ops">${ur("aparece")}</div></fieldset>
+            <div class="inf-col2 inf-confianca">
+              <span class="inf-confianca-ico" aria-hidden="true">🤝</span>
+              <div><b>Mostre quem está por trás do pet</b>
+                <p>A marca contrata você, o tutor, para produzir o conteúdo com o seu pet. Por isso, coloque <strong>uma foto sua</strong> e <strong>uma foto do pet</strong>: a empresa sabe com quem está fechando o trabalho e confia mais no seu perfil.</p></div>
+            </div>
             <div class="inf-col2 inf-fotos-cad">
-              <div class="inf-foto-campo"><b>Sua foto <small>(tutor responsável)</small></b><small>Uma foto sua, a pessoa por trás do perfil. É a mesma foto da sua conta na Comunidade.</small>
+              <div class="inf-foto-campo${fotoOk(eu.foto_url) ? "" : " inf-foto-falta"}" id="campo-tutor"><b>Sua foto <small>(tutor responsável)</small></b><small>Uma foto em que dê para ver o seu rosto, de preferência com o pet. É a mesma foto da sua conta na Comunidade.</small>${fotoOk(eu.foto_url) ? "" : '<span class="inf-falta-tag">Falta a sua foto</span>'}
                 <div class="inf-foto-prev" id="prev-tutor">${fotoOk(eu.foto_url) ? `<img src="${esc(eu.foto_url)}" alt="">` : ""}</div>
                 <label class="btn btn-sec btn-peq">${fotoOk(eu.foto_url) ? "Trocar foto" : "Escolher foto"}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" data-foto="tutor" hidden></label></div>
               <div class="inf-foto-campo"><b>Foto do pet influencer</b><small>Só o pet. Aparece no card da vitrine. Sem ela, usamos a foto do perfil do pet.</small>
@@ -992,6 +997,7 @@
       if (!/^image\//.test(arq.type) && !/\.heic$/i.test(arq.name)) { mostrarErro("Escolha uma foto (JPG, PNG, WEBP ou HEIC)."); return; }
       fotos[k].nova = arq; fotos[k].tirar = false;
       $("prev-" + k).innerHTML = `<img src="${URL.createObjectURL(arq)}" alt="">`;
+      if (k === "tutor") { const c = $("campo-tutor"); c.classList.remove("inf-foto-falta"); const t = c.querySelector(".inf-falta-tag"); if (t) t.remove(); }
     });
     form.addEventListener("click", (e) => {
       const b = e.target.closest("[data-tirar-foto]"); if (!b) return;
