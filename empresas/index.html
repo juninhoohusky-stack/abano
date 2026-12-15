@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<base href="/">
+<title>Abanô Empresas | Tecnologia, parcerias e clientes para o mercado pet</title>
+<meta name="description" content="Abanô Empresas: sistema de gestão Abanô Care, parcerias comerciais, publicidade e rede de profissionais para clínicas, pet shops, marcas e negócios do mercado pet.">
+<meta property="og:title" content="Abanô Empresas">
+<meta property="og:description" content="Tecnologia, parcerias e novos clientes para quem trabalha com pets.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#D10F5E">
+<link rel="canonical" href="https://abano.com.br/empresas/">
+<meta property="og:site_name" content="Abanô">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://abano.com.br/empresas/">
+<meta property="og:image" content="https://abano.com.br/compartilhar.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=20261215a">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
+<script src="site.js?v=20261215a" defer></script>
+<script src="app.js?v=20261202p" defer></script>
+<script src="lista.js?v=20261130" defer></script>
+<script src="empresas.js?v=20261215a" defer></script>
+<style>
+  /* ---------- Abanô Empresas ---------- */
+  .emp-sec{padding:var(--e-20) 0 0}
+  .emp-sec:last-of-type{padding-bottom:var(--e-20)}
+  .emp-cabeca{max-width:760px;margin-bottom:var(--e-10)}
+  .emp-cabeca h2{font-size:var(--t-h2);margin:var(--e-2) 0 var(--e-3)}
+  .emp-cabeca p{color:var(--suave);font-size:var(--t-lead);line-height:1.5}
+
+  /* Abertura */
+  .emp-hero{padding:var(--e-16) 0 0}
+  .emp-hero-in{background:var(--superficie);border:1px solid var(--linha);border-radius:var(--raio-lg);padding:var(--e-16) var(--e-14);box-shadow:var(--sombra)}
+  .emp-hero h1{font-size:var(--t-h1);margin:var(--e-3) 0 var(--e-4);max-width:900px}
+  .emp-hero .lead{color:var(--suave);font-size:var(--t-lead);line-height:1.5;max-width:720px}
+  .emp-acoes{display:flex;flex-wrap:wrap;gap:var(--e-3);margin-top:var(--e-8)}
+  .emp-atalhos{list-style:none;display:flex;flex-wrap:wrap;gap:var(--e-2);margin-top:var(--e-10);padding-top:var(--e-8);border-top:1px solid var(--linha)}
+  .emp-atalhos a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--areia);color:var(--tinta);font-size:var(--t-ui);font-weight:600;text-decoration:none;transition:background-color var(--dur-rapida)}
+  .emp-atalhos a:hover{background:var(--marca-clara);color:var(--marca)}
+
+  /* Abanô Care */
+  .care{background:var(--degrade-forte);color:#fff;border-radius:var(--raio-lg);padding:var(--e-14);box-shadow:var(--sombra-marca)}
+  .care h2,.care h3{color:#fff}
+  .care-topo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-3)}
+  .care-nome{font-size:var(--t-h2);font-weight:900;letter-spacing:-.02em;margin:0}
+  .selo-breve{display:inline-flex;align-items:center;min-height:30px;padding:0 var(--e-3);border-radius:var(--raio-pill);background:var(--lima);color:var(--sobre-lima);font-size:var(--t-xs);font-weight:800}
+  .care-lead{font-size:var(--t-lead);line-height:1.5;margin-top:var(--e-3);max-width:760px;color:#fff}
+  .care-grade{display:grid;grid-template-columns:1.15fr .85fr;gap:var(--e-10);margin-top:var(--e-10);align-items:start}
+  .modulos{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--e-2)}
+  .modulos li{display:flex;flex-direction:column;gap:2px;padding:var(--e-3) var(--e-4);border-radius:var(--raio-md);background:rgba(255,255,255,.12)}
+  .modulos b{font-size:var(--t-base);font-weight:800}
+  .modulos span{font-size:var(--t-sm);opacity:.92;line-height:1.4}
+  .modulos .destaque{grid-column:1 / -1;background:rgba(255,255,255,.22)}
+  .care h3{font-size:var(--t-2xl);margin:var(--e-10) 0 var(--e-4)}
+  .care-grade > div > h3:first-child{margin-top:0}
+  .conexao{list-style:none;counter-reset:c;display:grid;gap:var(--e-3)}
+  .conexao li{counter-increment:c;display:flex;gap:var(--e-3);align-items:flex-start;font-size:var(--t-base);line-height:1.45}
+  .conexao li::before{content:counter(c);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--marca);font-size:var(--t-sm);font-weight:800}
+  .planos{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e-3)}
+  .plano{padding:var(--e-5);border-radius:var(--raio-md);background:rgba(255,255,255,.12)}
+  .plano b{display:block;font-size:var(--t-xl);font-weight:900}
+  .plano p{font-size:var(--t-sm);line-height:1.45;margin-top:var(--e-1)}
+  .nota-planos{font-size:var(--t-sm);margin-top:var(--e-3);opacity:.92}
+
+  .care-form{background:var(--superficie);color:var(--tinta);border-radius:var(--raio);padding:var(--e-8);box-shadow:var(--sombra-alta)}
+  .care-form h3{color:var(--tinta);font-size:var(--t-2xl);margin:0 0 var(--e-2)}
+  .care-form .form-bloco > p{color:var(--suave);font-size:var(--t-sm);line-height:1.5}
+  .care-form .emp-form .duas{grid-template-columns:1fr;gap:0}
+  .modulos li:last-child{grid-column:1 / -1}
+
+  /* Formulários */
+  .emp-form label{display:block;font-weight:600;font-size:var(--t-sm);margin:var(--e-4) 0 var(--e-2);color:var(--tinta)}
+  .emp-form .opcional{font-weight:400;color:var(--suave)}
+  .emp-form input,.emp-form select,.emp-form textarea{width:100%;min-height:48px;padding:var(--e-2) var(--e-3);border:1.5px solid transparent;border-radius:var(--raio-sm);font-size:var(--t-corpo);font-family:inherit;color:var(--tinta);background:var(--areia);transition:border-color var(--dur-rapida),box-shadow var(--dur-rapida),background-color var(--dur-rapida)}
+  .emp-form textarea{min-height:110px;resize:vertical;line-height:1.45}
+  .emp-form input:focus,.emp-form select:focus,.emp-form textarea:focus{outline:none;border-color:var(--marca);background:var(--superficie);box-shadow:0 0 0 4px var(--marca-clara)}
+  .emp-form .duas{display:grid;grid-template-columns:1fr 1fr;gap:var(--e-3)}
+  .emp-form .btn{width:100%;margin-top:var(--e-6)}
+  .emp-form button.btn:disabled{opacity:.6;cursor:progress}
+  .emp-form .consentimento{display:flex;gap:var(--e-3);align-items:flex-start;margin:var(--e-5) 0 0;font-weight:400;font-size:var(--t-sm);line-height:1.5;color:var(--suave);cursor:pointer}
+  .emp-form .consentimento input{flex:none;width:22px;height:22px;min-height:0;margin-top:1px;padding:0;accent-color:var(--marca);cursor:pointer}
+  .emp-form .consentimento a{font-weight:600}
+  .escondido{display:none}
+  .form-aviso{margin-top:var(--e-4);padding:var(--e-3);border-radius:var(--raio-sm);background:var(--acento-claro);color:var(--acento);font-size:var(--t-ui);font-weight:600}
+  .form-ok{text-align:center;padding:var(--e-8) var(--e-4)}
+  .form-ok:focus{outline:none}
+  .form-ok h3{font-size:var(--t-3xl);margin-bottom:var(--e-2);color:var(--tinta)}
+  .form-ok p{color:var(--suave)}
+
+  /* Cartões das seções */
+  .grade-cartoes{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e-4)}
+  .cartao-emp{background:var(--superficie);border:1px solid var(--linha);border-radius:var(--raio);padding:var(--e-6);box-shadow:var(--sombra)}
+  .cartao-emp .ico{width:44px;height:44px;border-radius:var(--raio-xs);display:grid;place-items:center;background:var(--marca-clara);color:var(--marca);margin-bottom:var(--e-4)}
+  .cartao-emp .ico svg{width:22px;height:22px}
+  .cartao-emp h3{font-size:var(--t-xl);margin-bottom:var(--e-2)}
+  .cartao-emp p{color:var(--suave);font-size:var(--t-base);line-height:1.5}
+
+  .dupla{display:grid;grid-template-columns:1fr 1fr;gap:var(--e-4);align-items:stretch}
+  .painel{background:var(--superficie);border:1px solid var(--linha);border-radius:var(--raio);padding:var(--e-10);box-shadow:var(--sombra);display:flex;flex-direction:column}
+  .painel h2{font-size:var(--t-h3);margin:var(--e-2) 0 var(--e-3)}
+  .painel > p{color:var(--suave);font-size:var(--t-corpo);line-height:1.5}
+  .lista-check{list-style:none;display:grid;gap:var(--e-2);margin:var(--e-6) 0 var(--e-8)}
+  .lista-check li{display:flex;gap:var(--e-3);align-items:flex-start;font-size:var(--t-base);line-height:1.45}
+  .lista-check svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--marca)}
+  .chips{list-style:none;display:flex;flex-wrap:wrap;gap:var(--e-2);margin:var(--e-6) 0 var(--e-8)}
+  .chips li{font-size:var(--t-sm);font-weight:600;padding:var(--e-2) var(--e-3);border-radius:var(--raio-pill);background:var(--marca-clara);color:var(--marca)}
+  .painel .acoes{margin-top:auto;display:flex;flex-wrap:wrap;gap:var(--e-3)}
+
+  .contato{display:grid;grid-template-columns:.9fr 1.1fr;gap:var(--e-14);align-items:start;background:var(--superficie);border:1px solid var(--linha);border-radius:var(--raio-lg);padding:var(--e-14);box-shadow:var(--sombra)}
+  .contato h2{font-size:var(--t-h2);margin:var(--e-2) 0 var(--e-3)}
+  .contato > div > p{color:var(--suave);font-size:var(--t-corpo);line-height:1.5}
+  .contato .emp-form{background:var(--fundo);border-radius:var(--raio-md);padding:var(--e-8)}
+  .contato .emp-form > label:first-of-type{margin-top:0}
+  .contato-direto{margin-top:var(--e-6);font-size:var(--t-base)}
+
+  @media (max-width:1000px){
+    .care-grade,.contato{grid-template-columns:1fr;gap:var(--e-8)}
+    .grade-cartoes{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:900px){
+    .emp-sec{padding-top:var(--e-14)}
+    .emp-sec:last-of-type{padding-bottom:var(--e-14)}
+    .emp-hero{padding-top:var(--e-8)}
+    .emp-hero-in,.care,.contato{padding:var(--e-10) var(--e-6)}
+    .dupla{grid-template-columns:1fr}
+    .painel{padding:var(--e-8) var(--e-6)}
+  }
+  @media (max-width:600px){
+    .emp-hero-in,.care,.contato{padding:var(--e-8) var(--e-4);border-radius:var(--raio)}
+    .grade-cartoes,.modulos,.planos{grid-template-columns:1fr}
+    .emp-form .duas{grid-template-columns:1fr;gap:0}
+    .care-form,.contato .emp-form{padding:var(--e-6) var(--e-4)}
+    .emp-acoes .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span><span class="logo-frase">O universo pet em um só lugar</span></a>
+    <nav class="abas" aria-label="Seções do site">
+      <span class="aba-pilula" aria-hidden="true"></span>
+      <a href="index.html" class="aba"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9v10.5a.5.5 0 0 0 .5.5H10v-5.5h4V20h3.5a.5.5 0 0 0 .5-.5V9"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.4 3.2a1 1 0 0 1 1.2 0l8 6.4a.8.8 0 0 1-1 1.3l-.4-.3v9.2a1.4 1.4 0 0 1-1.4 1.4h-3.6v-5.6h-4.4v5.6H6.2a1.4 1.4 0 0 1-1.4-1.4v-9.2l-.4.3a.8.8 0 0 1-1-1.3z"/></svg><span>Início</span></a>
+      <a href="comunidade/" class="aba"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3v-3H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path d="M17 9.5h3a2 2 0 0 1 2 2v5.5a2 2 0 0 1-2 2h-1v2.5L16 19h-3.5"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h11a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 15 16H9.3l-3.6 3.1a.6.6 0 0 1-1-.45V16H4a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 4 5z"/><path d="M19 9a2.5 2.5 0 0 1 2.5 2.5V17a2.5 2.5 0 0 1-2.5 2.5h-.6v2a.6.6 0 0 1-1 .45L14.6 19.5H12a2.5 2.5 0 0 1-2-1h5a3.5 3.5 0 0 0 3.5-3.5V9z"/></svg><span>Comunidade</span></a>
+      <div class="grupo-menu">
+        <button type="button" class="aba aba-menu" aria-expanded="false" aria-controls="menu-servicos"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="8" height="8" rx="2.2"/><rect x="12.5" y="3.5" width="8" height="8" rx="2.2"/><rect x="3.5" y="12.5" width="8" height="8" rx="2.2"/><rect x="12.5" y="12.5" width="8" height="8" rx="2.2"/></svg><span>Serviços</span><svg class="seta" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="submenu" id="menu-servicos">
+          <p class="submenu-titulo">Serviços</p>
+          <a href="veterinarios.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.5"/></svg></span>Veterinários</a>
+          <a href="banho-e-tosa.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.2 7.8 20 17M8.2 16.2 20 7"/></svg></span>Banho e tosa</a>
+          <a href="pet-shop.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span>Pet shop</a>
+          <a href="adestramento.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.6 13.4 7 21l5-2.5 5 2.5-1.6-7.6"/><path d="m10 9 1.4 1.4L14.2 7.6"/></svg></span>Adestramento</a>
+          <a href="hospedagem.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg></span>Hospedagem</a>
+        </div>
+      </div>
+    <div class="grupo-menu">
+      <button type="button" class="aba aba-menu" aria-expanded="false" aria-controls="menu-recursos"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1z"/><path d="M9.6 12.6h4.8M12 10.2V15"/></svg><svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.3s-8.4-5-8.4-11.2A5 5 0 0 1 12 7a5 5 0 0 1 8.4 3.1c0 6.2-8.4 11.2-8.4 11.2z" fill="currentColor"/><path d="M9.4 12.6h5.2M12 10v5.2" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--superficie)"/></svg><span>Recursos</span><svg class="seta" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+      <div class="submenu" id="menu-recursos">
+          <p class="submenu-titulo">Recursos</p>
+          <a href="loja.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span>Achadinhos<small>Novo</small></a>
+          <a href="adocao.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></span>Adoção<small>Novo</small></a>
+          <a href="perdidos.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg></span>Pet desaparecido<small>Novo</small></a>
+          <a href="eventos.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a4.5 4.5 0 0 1 5 4.8"/></svg></span>Agenda Pet<small>Novo</small></a>
+          <a href="doador-de-sangue.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5s6 6.4 6 10.7a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/><path d="M12 11v5M9.5 13.5h5"/></svg></span>Doador de sangue<small>Novo</small></a>
+          <a href="influencers.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg></span>Pet Influencers<small>Novo</small></a>
+          <a href="perfil-qr.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v.01M14 20h.01M18 18h2v2h-2z"/></svg></span>Perfil do pet com QR<small>Novo</small></a>
+      </div>
+    </div>
+      <a href="loja.html" class="aba aba-loja"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.2 7.2V6.5a3.8 3.8 0 0 1 7.6 0v.7H19a.8.8 0 0 1 .8.9l-1.2 11.2A2.8 2.8 0 0 1 15.8 22H8.2a2.8 2.8 0 0 1-2.8-2.7L4.2 8.1a.8.8 0 0 1 .8-.9zm1.6 0h4.4v-.7a2.2 2.2 0 0 0-4.4 0z"/></svg><span>Achadinhos</span></a>
+      <a href="calculadora.html" class="aba so-desktop"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="2.2" width="15.6" height="19.6" rx="3.6" fill="currentColor"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--superficie)"/></svg><span>Calculadora</span></a>
+      <a href="guia/" class="aba"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.3 5.6A3.3 3.3 0 0 1 6.6 2.3h14.1v16.3H6.6a1.6 1.6 0 1 0 0 3.2h14.1v1.4H6.6a3.3 3.3 0 0 1-3.3-3.3z"/></svg><span>Guia pet</span></a>
+      <a href="influencers.html" class="aba so-desktop"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg><span>Influencers</span></a>
+      <a href="sobre.html" class="aba so-desktop aba-extra"><span>Nossa história</span></a>
+      <a href="anuncie.html" class="aba so-desktop aba-extra"><span>Divulgue</span></a>
+      <div class="grupo-menu so-celular">
+        <button type="button" class="aba aba-menu" aria-expanded="false" aria-controls="menu-mais"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="7.8" cy="12" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/><circle cx="16.2" cy="12" r=".6" fill="currentColor"/></svg><svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="currentColor"/><circle cx="7.8" cy="12" r="1.3" style="fill:var(--superficie)"/><circle cx="12" cy="12" r="1.3" style="fill:var(--superficie)"/><circle cx="16.2" cy="12" r="1.3" style="fill:var(--superficie)"/></svg><span>Mais</span></button>
+        <div class="submenu" id="menu-mais">
+          <a href="calculadora.html" class="so-celular-item"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg></span>Calculadora de custos</a>
+          <a href="novidades.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.2v3.6a1 1 0 0 0 1 1H7l7 4.4V4.8L7 9.2H4.5a1 1 0 0 0-1 1z"/><path d="M17.6 9.3a3.9 3.9 0 0 1 0 5.4M20 7a7.2 7.2 0 0 1 0 10"/></svg></span>Novidades</a>
+          <a href="sobre.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M9.5 11.5h5"/></svg></span>Nossa história</a>
+          <a href="anuncie.html"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.2v3.6a1 1 0 0 0 1 1H7l7 4.4V4.8L7 9.2H4.5a1 1 0 0 0-1 1z"/><path d="M17.6 9.3a3.9 3.9 0 0 1 0 5.4"/></svg></span>Divulgue no Abanô</a>
+          <a href="cadastro.html?volta=%2Fcomunidade%2F"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>Participar da Comunidade</a>
+        </div>
+      </div>
+    </nav>
+    <a href="cadastro.html?volta=%2Fcomunidade%2F" class="topo-cta">Participar</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="emp-hero">
+    <div class="wrap">
+      <div class="emp-hero-in">
+        <span class="eyebrow">Abanô Empresas</span>
+        <h1>Tecnologia, parcerias e novos clientes para quem trabalha com pets.</h1>
+        <p class="lead">O Abanô reúne tutores de cães, gatos e outros pets num só lugar. Aqui, clínicas, pet shops, marcas e profissionais encontram sistema de gestão, parcerias e espaço para chegar até esses tutores.</p>
+        <div class="emp-acoes">
+          <a href="empresas/#care" class="btn">Conhecer o Abanô Care</a>
+          <a href="empresas/#contato" class="btn btn-sec">Falar com a gente</a>
+        </div>
+        <ul class="emp-atalhos" aria-label="Nesta página">
+          <li><a href="empresas/#care">Sistema de gestão</a></li>
+          <li><a href="empresas/#parcerias">Parcerias</a></li>
+          <li><a href="empresas/#publicidade">Publicidade</a></li>
+          <li><a href="empresas/#profissionais">Rede de profissionais</a></li>
+          <li><a href="empresas/#contato">Contato</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="emp-sec" id="care" aria-labelledby="care-titulo">
+    <div class="wrap">
+      <div class="care">
+        <div class="care-topo">
+          <h2 class="care-nome" id="care-titulo">Abanô Care</h2>
+          <span class="selo-breve">Em breve</span>
+        </div>
+        <p class="care-lead">Sistema de gestão para clínicas veterinárias, conectado aos tutores do Abanô. Agenda, prontuário, vacinas, financeiro e estoque num lugar só. Começa pelas clínicas e depois chega a hospitais, pet shops, banho e tosa, adestradores e hospedagens.</p>
+
+        <div class="care-grade">
+          <div>
+            <h3>O que vem no sistema</h3>
+            <ul class="modulos">
+              <li class="destaque"><b>Conexão Abanô</b><span>O cadastro da clínica se liga à conta que o tutor já tem no Abanô, com autorização dele.</span></li>
+              <li><b>Agenda</b><span>Consultas, retornos e procedimentos</span></li>
+              <li><b>Atendimentos</b><span>Prontuário e evolução clínica</span></li>
+              <li><b>Clientes e pacientes</b><span>Tutores e o histórico de cada pet</span></li>
+              <li><b>Vacinas</b><span>Aplicações e lembretes de reforço</span></li>
+              <li><b>Exames</b><span>Pedidos e resultados</span></li>
+              <li><b>Financeiro</b><span>Receitas, despesas e pagamentos</span></li>
+              <li><b>Estoque</b><span>Produtos e medicamentos</span></li>
+              <li><b>Equipe</b><span>Usuários e permissões por função</span></li>
+              <li><b>Painel e relatórios</b><span>Indicadores da clínica</span></li>
+            </ul>
+
+            <h3>Como a Conexão Abanô funciona</h3>
+            <ol class="conexao">
+              <li><span>A clínica cadastra o tutor e o pet no Abanô Care.</span></li>
+              <li><span>Se o tutor já tem conta no Abanô, ele recebe um pedido e decide o que autorizar.</span></li>
+              <li><span>Com a autorização, os dados do tutor e dos pets entram prontos na clínica.</span></li>
+              <li><span>A vacina aplicada vai para a carteirinha do pet no Abanô, e o tutor recebe o lembrete do reforço.</span></li>
+            </ol>
+
+            <h3>Planos</h3>
+            <div class="planos">
+              <div class="plano"><b>Start</b><p>O essencial para clínicas pequenas e profissionais que estão começando.</p></div>
+              <div class="plano"><b>Pro</b><p>Gestão completa para clínicas em crescimento.</p></div>
+              <div class="plano"><b>Business</b><p>Várias unidades, integrações e automações.</p></div>
+            </div>
+            <p class="nota-planos">Preços e limites de cada plano serão divulgados no lançamento. Quem entrar na lista fica sabendo primeiro.</p>
+          </div>
+
+          <div class="care-form">
+            <div class="form-bloco">
+              <h3>Quero saber quando lançar</h3>
+              <p>Deixe seu contato. Vamos chamar as primeiras clínicas para testar o Abanô Care antes do lançamento.</p>
+              <form class="emp-form" id="form-care" data-interesse="care" novalidate>
+                <p class="escondido" aria-hidden="true"><label>Não preencha: <input name="campo-robo" tabindex="-1" autocomplete="off"></label></p>
+
+                <label for="c-empresa">Nome da clínica ou empresa</label>
+                <input id="c-empresa" name="empresa" type="text" required maxlength="160" autocomplete="organization">
+
+                <label for="c-tipo">Tipo de negócio</label>
+                <select id="c-tipo" name="tipo_empresa" required>
+                  <option value="">Escolha uma opção</option>
+                  <option value="clinica">Clínica veterinária</option>
+                  <option value="hospital">Hospital veterinário</option>
+                  <option value="petshop">Pet shop</option>
+                  <option value="banho_tosa">Banho e tosa</option>
+                  <option value="adestramento">Adestramento</option>
+                  <option value="hospedagem">Hotel ou hospedagem</option>
+                  <option value="profissional">Profissional autônomo</option>
+                  <option value="outro">Outro</option>
+                </select>
+
+                <div class="duas">
+                  <div>
+                    <label for="c-profissionais">Pessoas na equipe <span class="opcional">(opcional)</span></label>
+                    <select id="c-profissionais" name="profissionais">
+                      <option value="">Escolha</option>
+                      <option value="1">Só eu</option>
+                      <option value="2-5">2 a 5</option>
+                      <option value="6-15">6 a 15</option>
+                      <option value="16+">16 ou mais</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="c-cidade">Cidade / Estado</label>
+                    <input id="c-cidade" name="cidade" type="text" required maxlength="120" placeholder="Ex.: Niterói / RJ">
+                  </div>
+                </div>
+
+                <label for="c-sistema">Sistema que usa hoje <span class="opcional">(opcional)</span></label>
+                <input id="c-sistema" name="sistema_atual" type="text" maxlength="80" placeholder="Ex.: planilha, papel, outro sistema">
+
+                <label for="c-nome">Seu nome</label>
+                <input id="c-nome" name="nome" type="text" required maxlength="120" autocomplete="name">
+
+                <div class="duas">
+                  <div>
+                    <label for="c-email">E-mail</label>
+                    <input id="c-email" name="email" type="email" required maxlength="254" autocomplete="email">
+                  </div>
+                  <div>
+                    <label for="c-whatsapp">WhatsApp <span class="opcional">(opcional)</span></label>
+                    <input id="c-whatsapp" name="whatsapp" type="tel" maxlength="30" autocomplete="tel" placeholder="(21) 99999-9999">
+                  </div>
+                </div>
+
+                <label class="consentimento">
+                  <input type="checkbox" name="ciente" required>
+                  <span>Li a <a href="privacidade.html#finalidades" target="_blank" rel="noopener">Política de privacidade</a> e quero receber o contato do Abanô sobre o Abanô Care.</span>
+                </label>
+
+                <p class="form-aviso" role="alert" hidden></p>
+                <button type="submit" class="btn">Entrar na lista</button>
+              </form>
+            </div>
+            <div class="form-ok" tabindex="-1" role="status" hidden>
+              <h3>Você está na lista!</h3>
+              <p>Obrigado pelo interesse. Avisamos pelo e-mail ou WhatsApp que você informou assim que o Abanô Care abrir para testes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="emp-sec" id="parcerias" aria-labelledby="parcerias-titulo">
+    <div class="wrap">
+      <div class="emp-cabeca">
+        <span class="eyebrow">Parcerias comerciais</span>
+        <h2 id="parcerias-titulo">Integre o seu negócio ao Abanô</h2>
+        <p>Benefícios para os tutores, indicação de serviços, campanhas em conjunto e integrações. Cada parceria é montada sob medida.</p>
+      </div>
+      <div class="grade-cartoes">
+        <article class="cartao-emp">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><path d="M12 7.3v5M9.5 9.8h5"/></svg></span>
+          <h3>Clínicas e hospitais veterinários</h3>
+          <p>Apareça para os tutores da sua região e conecte os atendimentos ao histórico do pet no Abanô.</p>
+        </article>
+        <article class="cartao-emp">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></span>
+          <h3>Pet shops</h3>
+          <p>Ofertas e benefícios para os tutores da comunidade, perto de quem compra.</p>
+        </article>
+        <article class="cartao-emp">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.5 13.5 20.5a2 2 0 0 1-2.8 0L3.5 13.3V3.5h9.8l7.2 7.2a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg></span>
+          <h3>Marcas de produtos</h3>
+          <p>Lançamentos, amostras, campanhas com criadores e presença nos Achadinhos.</p>
+        </article>
+        <article class="cartao-emp">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5s6 6.4 6 10.7a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/><path d="M12 11v5M9.5 13.5h5"/></svg></span>
+          <h3>Laboratórios e bancos de sangue</h3>
+          <p>Resultados de exames e a rede de pets doadores de sangue que já se cadastram no Abanô.</p>
+        </article>
+        <article class="cartao-emp">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 5 6v5.5c0 4.2 3 7.8 7 9 4-1.2 7-4.8 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3>Seguradoras e planos de saúde</h3>
+          <p>Planos pet apresentados para quem já cuida da rotina de saúde do pet no Abanô.</p>
+        </article>
+        <article class="cartao-emp">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></span>
+          <h3>ONGs e instituições</h3>
+          <p>Adoção, campanhas e eventos com o apoio da comunidade de tutores.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="emp-sec" aria-label="Publicidade e rede de profissionais">
+    <div class="wrap dupla">
+      <div class="painel" id="publicidade">
+        <span class="eyebrow">Publicidade e oportunidades</span>
+        <h2>Chegue até os tutores certos</h2>
+        <p>Campanhas pensadas para o público pet, com a cara do Abanô.</p>
+        <ul class="lista-check">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Divulgação de produtos e serviços</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Campanhas por cidade, espécie e raça</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Presença nos Achadinhos Abanô</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Campanhas promocionais e datas especiais</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Divulgação de eventos e encontros</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Ações com pet influencers</li>
+        </ul>
+        <div class="acoes">
+          <a href="empresas/#contato" class="btn" data-interesse="publicidade">Quero anunciar</a>
+          <a href="influencers.html" class="btn btn-sec">Ver Pet Influencers</a>
+        </div>
+      </div>
+
+      <div class="painel" id="profissionais">
+        <span class="eyebrow">Rede de profissionais</span>
+        <h2>Trabalha por conta própria com pets?</h2>
+        <p>Estamos montando a rede de profissionais do Abanô, para os tutores encontrarem quem atende perto deles.</p>
+        <ul class="chips" aria-label="Quem pode participar">
+          <li>Veterinários autônomos</li>
+          <li>Adestradores</li>
+          <li>Groomers</li>
+          <li>Pet sitters</li>
+          <li>Passeadores</li>
+          <li>Comportamentalistas</li>
+          <li>Fotógrafos pet</li>
+        </ul>
+        <div class="acoes">
+          <a href="empresas/#contato" class="btn" data-interesse="profissional">Quero fazer parte</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="emp-sec" id="contato" aria-labelledby="contato-titulo">
+    <div class="wrap">
+      <div class="contato">
+        <div>
+          <span class="eyebrow">Contato empresarial</span>
+          <h2 id="contato-titulo">Vamos conversar</h2>
+          <p>Conte o que você procura: sistema de gestão, parceria, publicidade ou entrar na rede de profissionais. A gente responde por e-mail ou WhatsApp.</p>
+          <p class="contato-direto">Prefere escrever direto? <a href="mailto:contato@abano.com.br">contato@abano.com.br</a></p>
+        </div>
+
+        <div>
+          <div class="form-bloco">
+            <form class="emp-form" id="form-contato" novalidate>
+              <p class="escondido" aria-hidden="true"><label>Não preencha: <input name="campo-robo" tabindex="-1" autocomplete="off"></label></p>
+
+              <label for="e-interesse">Sobre o que você quer falar?</label>
+              <select id="e-interesse" name="interesse" required>
+                <option value="">Escolha uma opção</option>
+                <option value="care">Abanô Care (sistema de gestão)</option>
+                <option value="parceria">Parceria comercial</option>
+                <option value="publicidade">Publicidade e divulgação</option>
+                <option value="profissional">Rede de profissionais</option>
+                <option value="outro">Outro assunto</option>
+              </select>
+
+              <div class="duas">
+                <div>
+                  <label for="e-empresa">Empresa ou nome profissional</label>
+                  <input id="e-empresa" name="empresa" type="text" required maxlength="160" autocomplete="organization">
+                </div>
+                <div>
+                  <label for="e-tipo">Tipo de negócio</label>
+                  <select id="e-tipo" name="tipo_empresa" required>
+                    <option value="">Escolha</option>
+                    <option value="clinica">Clínica veterinária</option>
+                    <option value="hospital">Hospital veterinário</option>
+                    <option value="petshop">Pet shop</option>
+                    <option value="banho_tosa">Banho e tosa</option>
+                    <option value="adestramento">Adestramento</option>
+                    <option value="hospedagem">Hotel ou hospedagem</option>
+                    <option value="marca">Marca de produtos</option>
+                    <option value="laboratorio">Laboratório ou banco de sangue</option>
+                    <option value="seguradora">Seguradora ou plano de saúde</option>
+                    <option value="ong">ONG ou instituição</option>
+                    <option value="profissional">Profissional autônomo</option>
+                    <option value="outro">Outro</option>
+                  </select>
+                </div>
+              </div>
+
+              <label for="e-cidade">Cidade / Estado</label>
+              <input id="e-cidade" name="cidade" type="text" required maxlength="120" placeholder="Ex.: Belo Horizonte / MG">
+
+              <label for="e-nome">Seu nome</label>
+              <input id="e-nome" name="nome" type="text" required maxlength="120" autocomplete="name">
+
+              <div class="duas">
+                <div>
+                  <label for="e-email">E-mail</label>
+                  <input id="e-email" name="email" type="email" required maxlength="254" autocomplete="email">
+                </div>
+                <div>
+                  <label for="e-whatsapp">WhatsApp <span class="opcional">(opcional)</span></label>
+                  <input id="e-whatsapp" name="whatsapp" type="tel" maxlength="30" autocomplete="tel" placeholder="(21) 99999-9999">
+                </div>
+              </div>
+
+              <label for="e-mensagem">Conte um pouco <span class="opcional">(opcional)</span></label>
+              <textarea id="e-mensagem" name="mensagem" maxlength="2000" placeholder="O que você oferece, o que procura, link do site ou Instagram..."></textarea>
+
+              <label class="consentimento">
+                <input type="checkbox" name="ciente" required>
+                <span>Li a <a href="privacidade.html#finalidades" target="_blank" rel="noopener">Política de privacidade</a> e quero que o Abanô entre em contato.</span>
+              </label>
+
+              <p class="form-aviso" role="alert" hidden></p>
+              <button type="submit" class="btn">Enviar</button>
+            </form>
+          </div>
+          <div class="form-ok" tabindex="-1" role="status" hidden>
+            <h3>Recebemos!</h3>
+            <p>Obrigado pelo contato. A gente responde em breve pelo e-mail ou WhatsApp que você informou.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="rodape-in">
+    <div class="rodape-marca">
+      <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span></a>
+      <p>Tudo pra quem ama pets, num lugar só: eventos, hospedagem, veterinários, adoção e cuidados perto de você.</p>
+    </div>
+    <div>
+      <h4>Conteúdo</h4>
+      <ul>
+        <li><a href="husky-solta-muito-pelo.html">Guia do Husky</a></li>
+        <li><a href="calculadora.html">Calculadora de custos</a></li>
+        <li><a href="novidades.html">Novidades</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Abanô</h4>
+      <ul>
+        <li><a href="cadastro.html?volta=%2Fcomunidade%2F">Participar da Comunidade</a></li>
+        <li><a href="aplicativo.html">Baixar o aplicativo</a></li>
+        <li><a href="anuncie.html">Divulgue no Abanô</a></li>
+        <li><a href="/empresas/">Abanô Empresas</a></li>
+        <li><a href="sobre.html">Nossa história</a></li>
+        <li><a href="https://www.instagram.com/somosabano/" target="_blank" rel="noopener me">Instagram @somosabano</a></li>
+        <li><a href="https://www.facebook.com/somosabano" target="_blank" rel="noopener me">Facebook /somosabano</a></li>
+        <li><a href="https://www.instagram.com/juninhoohusky/" target="_blank" rel="noopener">Instagram @juninhoohusky</a></li>
+        <li><a href="https://www.youtube.com/@JuninhoOhusky" target="_blank" rel="noopener">YouTube Juninho O Husky</a></li>
+        <li><a href="privacidade.html">Política de privacidade</a></li>
+        <li><a href="seus-dados.html">Seus dados (LGPD)</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="rodape-base"><span>© 2026 Abanô</span><span>Feito com carinho, com quatro huskies supervisionando.</span></div>
+</footer>
+
+</body>
+</html>

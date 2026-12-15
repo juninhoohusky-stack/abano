@@ -281,6 +281,22 @@
   cta.parentNode.insertBefore(entrar, cta);
 })();
 
+/* ---------- Faixa "Abanô Empresas": botão de acesso no alto de todas as páginas ---------- */
+(function () {
+  var topo = document.querySelector("header.topo");
+  if (!topo || document.querySelector(".faixa-empresas")) return;
+  var naEmpresas = /^\/empresas(\/|$)/.test(location.pathname);
+  var seta = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+  var faixa = document.createElement("div");
+  faixa.className = "faixa-empresas";
+  faixa.setAttribute("role", "region");
+  faixa.setAttribute("aria-label", naEmpresas ? "Abanô para tutores" : "Abanô Empresas");
+  faixa.innerHTML = '<div class="faixa-empresas-in">' + (naEmpresas
+    ? '<p>Abanô Empresas</p><a href="/">Abanô para tutores' + seta + '</a>'
+    : '<p>Tem um negócio pet?</p><a href="/empresas/">Abanô Empresas' + seta + '</a>') + '</div>';
+  topo.parentNode.insertBefore(faixa, topo);
+})();
+
 /* ---------- Atalho "Pular para o conteúdo" (teclado e leitores de tela) ---------- */
 (function () {
   var main = document.querySelector("main");
