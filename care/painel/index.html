@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>Painel · Abanô Care</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#203B59">
@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/care/painel/painel.css?v=20261215o">
+<link rel="stylesheet" href="/care/painel/painel.css?v=20261215p">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="/lista.js" defer></script>
-<script src="/care/painel/dados.js?v=20261215o" defer></script>
-<script src="/care/painel/painel.js?v=20261215o" defer></script>
+<script src="/care/painel/dados.js?v=20261215p" defer></script>
+<script src="/care/painel/painel.js?v=20261215p" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -67,6 +67,30 @@
       <button type="submit" class="cc-botao cc-botao-principal">Continuar para o painel</button>
     </form>
     <p class="rodape">Entrou com a conta errada? <a href="#" data-sair>Sair</a></p>
+  </div>
+</div>
+
+<div class="tela-solta" id="tela-email" hidden>
+  <div class="cc-cartao">
+    <div class="logo"><img src="/care/img/logo-claro.svg" alt="Abanô Care" width="190" height="36"></div>
+    <div>
+      <h1>Confirme o seu e-mail</h1>
+      <p>O Abanô Care guarda dados de clientes e prontuários. Por segurança, precisamos confirmar que o e-mail <b id="email-endereco"></b> é seu. É só uma vez.</p>
+    </div>
+    <div id="email-passo1" class="cc-campos">
+      <div class="captcha" id="captcha-email" hidden></div>
+      <button type="button" class="cc-botao cc-botao-principal" id="email-enviar">Enviar o código para o meu e-mail</button>
+    </div>
+    <form id="form-email" class="cc-campos" novalidate hidden>
+      <div class="cc-campo"><label for="email-codigo">Código que chegou no e-mail</label>
+        <input id="email-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
+        <span class="ajuda">Pode levar alguns minutos. Confira também o Spam e a aba Promoções. Se preferir, toque no link do e-mail.</span>
+      </div>
+      <button type="submit" class="cc-botao cc-botao-principal">Confirmar</button>
+      <button type="button" class="cc-botao cc-botao-texto" id="email-de-novo">Não chegou? Enviar de novo</button>
+    </form>
+    <div id="email-msg" role="alert"></div>
+    <p class="rodape">E-mail errado? <a href="#" data-sair>Sair</a> e crie a conta com o e-mail certo, ou entre com o Google.</p>
   </div>
 </div>
 

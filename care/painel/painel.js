@@ -62,7 +62,7 @@
   }
   function gestor() { return ["dono", "admin"].indexOf(meuPapel()) > -1; }
   function mostrar(id) {
-    ["tela-carregando", "tela-entrar", "tela-aceite", "tela-boas-vindas", "painel"].forEach(function (t) { $(t).hidden = t !== id; });
+    ["tela-carregando", "tela-entrar", "tela-aceite", "tela-email", "tela-boas-vindas", "painel"].forEach(function (t) { $(t).hidden = t !== id; });
   }
 
   // ---------- Início ----------
@@ -73,18 +73,91 @@
       if (!eu) { mostrar("tela-entrar"); return; }
       estado.eu = eu;
       D.aoSair(function () { location.reload(); });
-      return D.minhaConta().then(function (c) {
-        if (c.ativa) return carregarEmpresas();
-        // Criou a conta pelo Care com e-mail: o aceite já foi dado no formulário
-        if (eu.meta && eu.meta.care_versao) return D.aceitarTermos(eu.meta.care_versao, false).then(function () { return carregarEmpresas(); });
-        pedirAceite();
-      });
+      return D.marcarSeVeioPorEmail().then(function () { return conferirConta(); });
     }).catch(function (e) {
       mostrar("tela-entrar");
       var c = document.querySelector("#tela-entrar .cc-cartao");
       var div = document.createElement("div"); c.insertBefore(div, c.children[2]);
       aviso(div, "erro", esc(traduzir(e)));
     });
+  }
+
+  // Antes do painel: aceite da política e e-mail confirmado (Google já vem confirmado)
+  function conferirConta() {
+    var eu = estado.eu;
+    return D.minhaConta().then(function (c) {
+      if (!c.ativa) {
+        // Criou a conta pelo Care com e-mail: o aceite já foi dado no formulário
+        if (eu.meta && eu.meta.care_versao) return D.aceitarTermos(eu.meta.care_versao, false).then(conferirConta);
+        return pedirAceite();
+      }
+      if (c.verificado === false) return pedirEmail();   // undefined = banco sem o 003: não bloqueia
+      return carregarEmpresas();
+    });
+  }
+
+  // ---------- Confirmar o e-mail com um código ----------
+  var CAPTCHA = typeof TURNSTILE_CHAVE_SITE !== "undefined" && TURNSTILE_CHAVE_SITE ? TURNSTILE_CHAVE_SITE : "";
+  var captchaId = null, captchaCarregando = null;
+  function prepararCaptcha() {
+    var el = $("captcha-email");
+    if (!CAPTCHA || D.demo || captchaId != null) return;
+    el.hidden = false;
+    if (!captchaCarregando) captchaCarregando = new Promise(function (ok, falha) {
+      var s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true; s.onload = ok; s.onerror = falha;
+      document.head.appendChild(s);
+    });
+    captchaCarregando.then(function () {
+      captchaId = window.turnstile.render(el, { sitekey: CAPTCHA, language: "pt-br", theme: "light", size: "flexible" });
+    }, function () { el.textContent = "Não deu para carregar a verificação contra robôs. Recarregue a página."; });
+  }
+  function pedirEmail() {
+    var email = estado.eu.email, f = $("form-email"), msg = $("email-msg");
+    $("email-endereco").textContent = email;
+    mostrar("tela-email");
+    prepararCaptcha();
+    function passo(n) { $("email-passo1").hidden = n !== 1; f.hidden = n !== 2; }
+    $("email-enviar").onclick = function () {
+      var b = this, tk;
+      if (CAPTCHA && !D.demo) {
+        tk = window.turnstile && captchaId != null ? window.turnstile.getResponse(captchaId) || "" : "";
+        if (!tk) { aviso(msg, "erro", "Conclua a verificação “Não sou um robô” e toque em Enviar o código."); return; }
+      }
+      ocupado(b, true, "Enviando…");
+      D.enviarCodigo(email, tk).then(function () {
+        ocupado(b, false); passo(2);
+        aviso(msg, "sucesso", "Enviamos um código para " + esc(email) + ".");
+        f.codigo.focus();
+      }).catch(function (x) {
+        ocupado(b, false);
+        if (window.turnstile && captchaId != null) window.turnstile.reset(captchaId);
+        aviso(msg, "erro", /captcha/i.test(x.message || "") ? "Conclua a verificação “Não sou um robô” e tente de novo." : esc(traduzir(x)));
+      });
+    };
+    $("email-de-novo").onclick = function () {
+      if (window.turnstile && captchaId != null) window.turnstile.reset(captchaId);
+      passo(1); aviso(msg, "info", "Conclua a verificação e toque em Enviar o código.");
+    };
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var cod = f.codigo.value.replace(/\D/g, "");
+      if (cod.length < 6) { aviso(msg, "erro", "Digite o código com todos os números que chegaram no e-mail."); f.codigo.focus(); return; }
+      var b = f.querySelector("[type=submit]");
+      ocupado(b, true, "Confirmando…");
+      D.confirmarCodigo(email, cod).then(function (ok) {
+        ocupado(b, false);
+        if (!ok) { aviso(msg, "erro", "O código foi aceito, mas não deu para salvar agora. Tente de novo em instantes."); return; }
+        aviso(msg, "", "");
+        mostrar("tela-carregando");
+        return carregarEmpresas();
+      }).catch(function (x) {
+        ocupado(b, false);
+        aviso(msg, "erro", /expired|invalid/i.test(x.message || "") ? "Código errado ou vencido. Confira os números ou peça um novo." : esc(traduzir(x)));
+      });
+    };
+    passo(1);
   }
 
   // Conta nova pelo Google (ou conta antiga sem aceite): aceite da política e, se quiser, a comunidade
@@ -101,7 +174,7 @@
       D.aceitarTermos(VERSAO_POLITICA, f.comunidade.checked).then(function () {
         try { sessionStorage.removeItem("care-comunidade"); } catch (x) {}
         mostrar("tela-carregando");
-        return carregarEmpresas();
+        return conferirConta();
       }).catch(function (x) { ocupado(b, false); aviso($("aceite-msg"), "erro", esc(traduzir(x))); });
     };
   }

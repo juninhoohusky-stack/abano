@@ -42,6 +42,28 @@
           throw e;
         });
       },
+      // Confirmação do e-mail (mesma da adoção no site): código por e-mail e marca no perfil
+      enviarCodigo: function (email, captcha) {
+        return sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, captchaToken: captcha,
+          emailRedirectTo: location.origin + "/entrar.html?volta=" + encodeURIComponent("/care/painel/") } }).then(function (x) { if (x.error) throw x.error; });
+      },
+      confirmarCodigo: function (email, codigo) {
+        return sb.auth.verifyOtp({ email: email, token: codigo, type: "email" }).then(function (x) {
+          if (x.error) throw x.error;
+          return r(sb.rpc("marcar_email_verificado"));
+        });
+      },
+      // Abriu o link do e-mail: a sessão nova vem marcada como "otp"/"magiclink"
+      marcarSeVeioPorEmail: function () {
+        return sb.auth.getSession().then(function (x) {
+          var s = x.data.session; if (!s) return false;
+          try {
+            var p = JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+            if (!(p.amr || []).some(function (a) { return /^(otp|magiclink|recovery|invite|email_change)$/.test(a.method); })) return false;
+          } catch (e) { return false; }
+          return r(sb.rpc("marcar_email_verificado")).catch(function () { return false; });
+        });
+      },
       aceitarTermos: function (versao, comunidade) { return r(care.rpc("aceitar_termos", { p_versao: versao, p_comunidade: !!comunidade })); },
       aoSair: function (fn) { sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") fn(); }); },
       sair: function () { return sb.auth.signOut(); },
@@ -236,7 +258,14 @@
       demo: true,
       sessao: function () { var e = copia(EU); e.meta = {}; return espera(e); },
       // Na demonstração, ?aceite=1 mostra a tela de aceite (como quem entrou pelo Google)
-      minhaConta: function () { var b = ler(); return espera({ ativa: !b.semAceite, comunidade: !b.semAceite && !b.soCare }); },
+      // Na demonstração: b.semEmail mostra a tela de confirmar e-mail; o código é 123456
+      minhaConta: function () { var b = ler(); return espera({ ativa: !b.semAceite, comunidade: !b.semAceite && !b.soCare, verificado: !b.semEmail }); },
+      enviarCodigo: function () { return espera(); },
+      confirmarCodigo: function (email, codigo) {
+        if (codigo !== "123456") return falha(Object.assign(new Error("Token has expired or is invalid"), { code: "otp_expired" }));
+        var b = ler(); b.semEmail = false; gravar(b); return espera(true);
+      },
+      marcarSeVeioPorEmail: function () { return espera(false); },
       aceitarTermos: function (versao, comunidade) { var b = ler(); b.semAceite = false; b.soCare = !comunidade; gravar(b); return espera({ ativa: true, comunidade: !!comunidade }); },
       aoSair: function () {},
       sair: function () { localStorage.removeItem(CHAVE); sessionStorage.removeItem("care-demo"); return espera(); },
