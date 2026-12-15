@@ -1054,6 +1054,8 @@ html:not(.tem-sessao) .so-logado{display:none !important}
 .perfil-abas button[aria-selected="true"] svg{color:#fff}
 .perfil-painel h2{font-size:var(--t-xl)}
 .perfil-cab-botoes{display:flex;flex-wrap:wrap;gap:var(--e-2)}
+.grade-pets .pet-doc{display:inline-flex;align-items:center;min-height:36px;margin-top:var(--e-2);padding:0 12px;border-radius:var(--raio-pill);color:var(--marca);font-size:var(--t-sm);font-weight:800;text-decoration:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.grade-pets .pet-doc:hover{background:var(--marca);color:#fff}
 .chips-clubes a small{margin-left:6px;font-size:12px;font-weight:700;opacity:.8}
 /* Conquistas */
 .grade-conquistas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--e-3)}
