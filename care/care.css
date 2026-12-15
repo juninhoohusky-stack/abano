@@ -57,7 +57,10 @@ p { margin: 0; }
 .topo nav a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--texto); text-decoration: none; font-size: 15px; font-weight: 500; }
 .topo nav a:hover { background: var(--cinza); }
 .topo .botao { min-height: 42px; padding: 0 16px; font-size: 15px; }
-@media (max-width: 900px) { .topo nav { display: none; } .topo .botao { margin-left: auto; } }
+.topo-entrar { padding: 8px 12px; border-radius: 8px; color: var(--marinho); font: 700 15px/1 var(--titulo); text-decoration: none; white-space: nowrap; }
+.topo-entrar:hover { background: var(--cinza); }
+@media (max-width: 900px) { .topo nav { display: none; } .topo-entrar { margin-left: auto; } }
+@media (max-width: 520px) { .topo .envolve { gap: 8px; } .topo-entrar { padding: 8px; } }
 .so-celular { display: none; }
 @media (max-width: 520px) { .so-grande { display: none; } .so-celular { display: inline; } }
 @media (max-width: 420px) { .topo-logo img { height: 28px; } .topo .botao { padding: 0 12px; font-size: 14px; } }
