@@ -200,7 +200,8 @@
   // Verso da carteirinha: vacinas, vermífugos e antipulgas anotados na Rotina do pet
   const somarDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   function linhasVacina(p) {
-    const meus = rotina.lembretes.filter((l) => TIPO_VAC[l.tipo] && (!l.pet || l.pet === p.id));
+    const doPet = (l) => l.pet ? l.pet === p.id : !((l.preferencias || {}).pets || []).length || l.preferencias.pets.indexOf(p.id) >= 0;
+    const meus = rotina.lembretes.filter((l) => TIPO_VAC[l.tipo] && doPet(l));
     const linhas = [];
     meus.forEach((l) => {
       const feitos = rotina.registros.filter((r) => r.lembrete === l.id).map((r) => String(r.feito_em).slice(0, 10)).sort().reverse();
@@ -396,7 +397,7 @@
     const p = await sb.from("pets").select("id,nome,especie,raca,idade,sexo,foto_url,criado_em").eq("dono", eu.id).order("criado_em");
     pets = p.data || [];
     const [rl, rr] = await Promise.all([
-      sb.from("rotina_lembretes").select("id,pet,tipo,titulo,produto,proxima,repetir_dias,ativo").eq("dono", eu.id).in("tipo", Object.keys(TIPO_VAC)),
+      sb.from("rotina_lembretes").select("*").eq("dono", eu.id).in("tipo", Object.keys(TIPO_VAC)),
       sb.from("rotina_registros").select("lembrete,feito_em").eq("dono", eu.id).order("feito_em", { ascending: false }).limit(300)
     ]);
     rotina = { lembretes: (!rl.error && rl.data) || [], registros: (!rr.error && rr.data) || [] };

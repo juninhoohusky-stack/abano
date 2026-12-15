@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261214c" defer></script>
+<script src="conta.js?v=20261215a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
   .conta-grade{display:grid;grid-template-columns:1fr minmax(0,480px);gap:var(--e-16);align-items:start}
@@ -105,7 +105,10 @@
   .pilulas span{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:var(--raio-pill);background:var(--areia);font-size:var(--t-sm);font-weight:700}
   .pilulas input:checked + span{background:var(--marca);color:#fff}
   .pilulas input:focus-visible + span{box-shadow:0 0 0 3px var(--marca-clara)}
-  .fc p.rot{margin-bottom:6px}
+  .fc p.rot{display:block;font-weight:800;font-size:var(--t-sm);margin:var(--e-4) 0 var(--e-2);color:var(--tinta)}
+  .lb-pets-ajuda{margin:-4px 0 var(--e-2)}
+  .pilulas button{min-height:38px;padding:0 14px;border:0;border-radius:var(--raio-pill);background:var(--areia);color:var(--tinta);font:inherit;font-size:var(--t-sm);font-weight:700;cursor:pointer}
+  .pilulas button[aria-pressed="true"]{background:var(--marca);color:#fff}
   .rotina-ofertas{grid-column:1 / -1;margin-top:var(--e-2)}
   .rotina-ofertas h4{margin:0 0 6px;font-size:var(--t-sm)}
   .rotina-ofertas ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -513,7 +516,7 @@
         <h2 id="titulo-lembrete">Novo lembrete</h2>
         <button type="button" class="fechar" id="fechar-lembrete" aria-label="Fechar">&times;</button>
       </div>
-      <div class="duas">
+      <div>
         <div>
           <label class="rot" for="lb-tipo">O que lembrar</label>
           <select id="lb-tipo" name="tipo">
@@ -526,10 +529,13 @@
             <option value="outro">Outro</option>
           </select>
         </div>
-        <div>
-          <label class="rot" for="lb-pet">Para qual pet</label>
-          <select id="lb-pet" name="pet"></select>
-        </div>
+        <p class="rot" id="lb-pets-rot">Para quais pets</p>
+        <div class="pilulas" id="lb-pets" role="group" aria-labelledby="lb-pets-rot"></div>
+        <p class="ajuda lb-pets-ajuda" id="lb-pets-ajuda">Marque um ou mais. Sem marcar nenhum, vale para todos.</p>
+      </div>
+      <div id="lb-itens" hidden>
+        <p class="rot" id="lb-itens-rot">O que costuma acabar</p>
+        <div class="pilulas" id="lb-itens-lista" role="group" aria-labelledby="lb-itens-rot"></div>
       </div>
       <div id="lb-marcas-bloco">
         <label class="rot" for="lb-marca" id="lb-marca-rot">Qual ração vocês usam</label>

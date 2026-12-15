@@ -886,7 +886,7 @@
       antipulgas: { nome: "Antipulgas e carrapatos", cat: "saude", busca: "antipulgas", rotulo: "Qual antipulgas vocês usam", ex: "Bravecto", repetir: 30, antes: 3, icone: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>' },
       remedio: { nome: "Remédio", cat: "saude", rotulo: "Qual remédio", ex: "nome do remédio", repetir: 1, antes: 0, icone: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m9.6 8.6 4.8 6.8"/>' },
       banho: { nome: "Banho e tosa", repetir: 15, antes: 1, icone: '<path d="M4 12h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M6 12V5.5A2.5 2.5 0 0 1 10.5 4M6 20l-1 1.5M18 20l1 1.5"/>' },
-      outro: { nome: "Lembrete", repetir: null, antes: 0, icone: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>' }
+      outro: { nome: "Lembrete", rotulo: "Qual marca vocês usam", ex: "a marca", repetir: null, antes: 0, icone: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>' }
     };
     var MARCAS = {
       racao: ["Fórmula Natural", "Quatree", "PremieR", "Royal Canin", "Golden", "Pro Plan", "Biofresh", "Guabi Natural", "Farmina N&D", "Hill's", "BioNatural", "Three Dogs", "Three Cats", "Vitta Natural", "Optimum", "Special Dog", "Magnus", "Equilíbrio", "Origens", "Gran Plus", "Pedigree", "Dog Chow", "Cat Chow", "Whiskas", "Friskies", "Max", "Naturalis", "Primocão", "Fresh Meat"],
@@ -894,12 +894,21 @@
       vermifugo: ["Drontal", "Milbemax", "Endogard", "Vermivet", "Canex", "Basken", "Vetmax", "Panacur", "Profender", "Petzi"],
       remedio: []
     };
+    // Sugestões para "Outro": o que costuma acabar em casa, com a busca certa nos Achadinhos
+    var ITENS = {
+      areia: { nome: "Areia higiênica", esp: "gato", cat: "higiene", busca: "areia", quer: /silica|granul|aglomer|biodegrad|areia (para|higien|sanit|de gato)/, nao: /caixa|peneira|\bpa\b|aquario|quartzo|cascalho|coletor/, repetir: 30, antes: 7, marcas: ["Pipicat", "Kets", "Chalesco", "Viva Verde", "Biokats", "Cat's Best", "Granplus", "Max Cat"] },
+      sache: { nome: "Sachê", esp: "gato", cat: "racao", busca: "sachê", repetir: 30, antes: 7, marcas: ["Whiskas", "Felix", "Golden", "PremieR", "Gran Plus", "Optimum", "Friskies"] },
+      tapete: { nome: "Tapete higiênico", esp: "cao", cat: "higiene", busca: "tapete", quer: /higien|sanit|xixi|absorv/, nao: /limpa|estofad|carpete/, repetir: 30, antes: 7, marcas: ["Super Secão", "Chalesco", "Petix", "Expet", "Pet Society", "Turbo Dog"] },
+      saquinho: { nome: "Saquinho para cocô", esp: "cao", cat: "passeio", busca: "saquinho", quer: /saquinh|cata/, repetir: 60, antes: 7, marcas: [] },
+      petisco: { nome: "Petiscos", cat: "petiscos", busca: "", repetir: 30, antes: 5, marcas: ["Dreamies", "Keldog", "Dentastix", "Doguitos", "Biscrok", "Churu"] },
+      shampoo: { nome: "Shampoo", cat: "higiene", busca: "shampoo", repetir: 60, antes: 5, marcas: ["Sanol", "Pet Society", "Ibasa", "Collie", "Vetnil", "Pet Clean"] }
+    };
     var LINHA = { super_premium: "Super premium", premium: "Premium", natural: "Natural", standard: "Standard" };
     var FASE = { filhote: "Filhote", adulto: "Adulto", senior: "Sênior" };
     var PORTE = { pequeno: "Raças pequenas", medio: "Raças médias", grande: "Raças grandes" };
-    var COM_MARCA = { racao: 1, antipulgas: 1, vermifugo: 1, remedio: 1 };
+    var COM_MARCA = { racao: 1, antipulgas: 1, vermifugo: 1, remedio: 1, outro: 1 };
     var ANTES_RACAO = 10;
-    var lembretes = null, registros = {}, editandoLb = null, marcasLb = [], ofertasCache = {};
+    var lembretes = null, registros = {}, editandoLb = null, marcasLb = [], ofertasCache = {}, itemLb = null;
     var dlgLb = $("dialogo-lembrete"), flb = $("form-lembrete"), avisoLb = $("aviso-lembrete");
     function doisDig(n) { return (n < 10 ? "0" : "") + n; }
     function isoDe(d) { return d.getFullYear() + "-" + doisDig(d.getMonth() + 1) + "-" + doisDig(d.getDate()); }
@@ -908,6 +917,14 @@
     function diasAte(iso) { return Math.round((new Date(iso + "T12:00:00") - new Date(hojeIso() + "T12:00:00")) / 864e5); }
     function dataCurta(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + (p[0] !== String(new Date().getFullYear()) ? "/" + p[0] : ""); }
     function nomePet(id) { var p = pets.filter(function (x) { return x.id === id; })[0]; return p ? p.nome : null; }
+    function juntarNomes(n) { return n.length > 1 ? n.slice(0, -1).join(", ") + " e " + n[n.length - 1] : n[0] || ""; }
+    // Pets do lembrete: um (coluna pet), alguns (preferencias.pets) ou todos (nenhum)
+    function petsDoLembrete(l) {
+      var ids = l.pet ? [l.pet] : ((l.preferencias || {}).pets || []);
+      var lista = pets.filter(function (p) { return ids.indexOf(p.id) >= 0; });
+      return lista.length ? lista : null;
+    }
+    function nomesPets(l) { var lista = petsDoLembrete(l); return lista ? juntarNomes(lista.map(function (p) { return p.nome; })) : null; }
     function semAcento(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
     function prefs(l) { return l.preferencias || {}; }
     function marcasDe(l) {
@@ -951,12 +968,21 @@
 
     // Ofertas dos Achadinhos que combinam com o que a pessoa usa
     function especieDe(l) {
-      var lista = l.pet ? pets.filter(function (p) { return p.id === l.pet; }) : pets;
+      var lista = petsDoLembrete(l) || pets;
       var esp = {}; lista.forEach(function (p) { esp[p.especie] = 1; });
       var k = Object.keys(esp);
       return k.length === 1 ? (k[0] === "cachorro" ? "cao" : k[0] === "gato" ? "gato" : null) : null;
     }
-    function padraoMarca(m) { return "*" + semAcento(m).replace(/[^a-z0-9]+/g, "*") + "*"; }
+    // Letras com acento viram "_" (qualquer letra), para achar "Fórmula" e "FORMULA", "Sachê" e "Sache"
+    function padraoMarca(m) {
+      return "*" + String(m || "").toLowerCase().replace(/[^\x00-\x7f]/g, "_").replace(/[^a-z0-9_]+/g, "*").replace(/^\*+|\*+$/g, "") + "*";
+    }
+    // Onde procurar nos Achadinhos para cada lembrete
+    function buscaDe(l) {
+      var info = ROTINA[l.tipo], p = prefs(l);
+      if (l.tipo === "outro") { var it = ITENS[p.item]; return it ? { cat: it.cat, busca: it.busca, esp: it.esp } : null; }
+      return info && info.cat ? { cat: info.cat, busca: info.busca } : null;
+    }
     function kgDe(t) { var m = /(\d+(?:[.,]\d+)?)\s*kg/i.exec(t); return m ? parseFloat(m[1].replace(",", ".")) : null; }
     var RX = {
       filhote: /filhot|puppy|junior|kitten/, adulto: /adult/, senior: /senior|7\s*\+|idos|mature/,
@@ -975,17 +1001,24 @@
       return s;
     }
     function buscarOfertas(l) {
-      var info = ROTINA[l.tipo], p = prefs(l), marcas = p.qualquer ? [] : marcasDe(l);
-      if (!info || !info.cat || (l.tipo === "remedio" && !marcas.length)) return Promise.resolve([]);
-      var chave = l.id + JSON.stringify([marcas, p.fase, p.porte, l.quantidade]);
+      var b = buscaDe(l), p = prefs(l), marcas = p.qualquer ? [] : marcasDe(l);
+      if (!b || (l.tipo === "remedio" && !marcas.length)) return Promise.resolve([]);
+      var chave = l.id + JSON.stringify([marcas, p.fase, p.porte, p.item, p.pets, l.pet, l.quantidade]);
       if (ofertasCache[chave]) return ofertasCache[chave];
-      var q = sb.from("ofertas").select("id,titulo,link,imagem_url,preco,pet,valido_ate").eq("ativo", true).eq("categoria", info.cat).limit(80);
-      var esp = especieDe(l); if (esp) q = q.eq("pet", esp);
+      var q = sb.from("ofertas").select("id,titulo,link,imagem_url,preco,pet,valido_ate").eq("ativo", true).eq("categoria", b.cat).limit(80);
+      var esp = b.esp || especieDe(l); if (esp) q = q.in("pet", [esp, "todos"]);
+      if (l.tipo === "outro" && b.busca) q = q.ilike("titulo", padraoMarca(b.busca));
       if (marcas.length) q = q.or(marcas.map(function (m) { return "titulo.ilike." + padraoMarca(m); }).join(","));
-      else if (info.busca) q = q.ilike("titulo", padraoMarca(info.busca));
+      else if (l.tipo !== "outro" && b.busca) q = q.ilike("titulo", padraoMarca(b.busca));
       ofertasCache[chave] = q.then(function (r) {
         var agora = Date.now();
-        var lista = (r.data || []).filter(function (o) { return /^https:\/\//.test(o.link || "") && (!o.valido_ate || new Date(o.valido_ate).getTime() > agora); });
+        var it = l.tipo === "outro" ? ITENS[p.item] || {} : {};
+        var lista = (r.data || []).filter(function (o) {
+          var t = semAcento(o.titulo);
+          if (it.nao && it.nao.test(t)) return false;
+          if (it.quer && !it.quer.test(t)) return false;
+          return /^https:\/\//.test(o.link || "") && (!o.valido_ate || new Date(o.valido_ate).getTime() > agora);
+        });
         lista.forEach(function (o) { o._s = pontuar(o, l); var kg = kgDe(o.titulo); o._kg = l.tipo === "racao" && kg ? o.preco / kg : null; });
         lista.sort(function (a, b) { return b._s - a._s || ((a._kg || a.preco || 9e9) - (b._kg || b.preco || 9e9)); });
         // Com mais de uma marca, a melhor oferta de cada marca vem primeiro
@@ -1005,10 +1038,9 @@
     function dinheiro(v) { return "R$ " + Number(v).toFixed(2).replace(".", ","); }
     function mostrarOfertas(l, caixa) {
       buscarOfertas(l).then(function (lista) {
-        var info = ROTINA[l.tipo], p = prefs(l), marcas = marcasDe(l);
+        var b = buscaDe(l) || {}, p = prefs(l), marcas = marcasDe(l);
         if (!lista.length) {
-          if (!info.cat) return;
-          var termo = p.qualquer || !marcas.length ? (info.busca || "ração") : marcas[0];
+          var termo = p.qualquer || !marcas.length ? (b.busca || (ITENS[p.item] || {}).nome || "ração") : marcas[0];
           caixa.innerHTML = '<a class="btn btn-sec" href="loja.html?q=' + encodeURIComponent(termo) + '">Procurar nos Achadinhos</a>';
           return;
         }
@@ -1038,7 +1070,7 @@
         var txt = document.createElement("div");
         var h = document.createElement("h3"); h.textContent = l.titulo;
         var meta = document.createElement("p");
-        meta.textContent = [nomePet(l.pet) || (pets.length > 1 ? "Todos os pets" : null),
+        meta.textContent = [nomesPets(l) || (pets.length > 1 ? "Todos os pets" : null),
           p.qualquer ? "Qualquer marca, a mais em conta" : marcas.join(" + ") || null,
           LINHA[p.linha], FASE[p.fase], PORTE[p.porte], l.quantidade,
           l.tipo === "racao" && l.repetir_dias ? "dura " + l.repetir_dias + " dias" : null].filter(Boolean).join(" · ");
@@ -1059,7 +1091,7 @@
         rm.addEventListener("click", function () { apagarLembrete(l); });
         acoes.appendChild(ed); acoes.appendChild(rm);
         li.appendChild(ico); li.appendChild(txt); li.appendChild(acoes);
-        if (info.cat && l.ativo) {
+        if (buscaDe(l) && l.ativo && !(l.tipo === "remedio" && !marcasDe(l).length)) {
           var of = document.createElement("div"); of.className = "rotina-ofertas";
           li.appendChild(of); mostrarOfertas(l, of);
         }
@@ -1090,6 +1122,7 @@
 
     // Marcas como seleção (chips)
     var campoMarca = $("lb-marca"), caixaChips = $("lb-chips"), caixaSug = $("lb-sugestoes");
+    function listaMarcas() { return flb.tipo.value === "outro" ? ((ITENS[itemLb] || {}).marcas || []) : (MARCAS[flb.tipo.value] || []); }
     function desenharChips() {
       caixaChips.querySelectorAll(".chip-marca").forEach(function (c) { c.remove(); });
       marcasLb.forEach(function (m, i) {
@@ -1103,7 +1136,7 @@
       desenharSugestoes();
     }
     function desenharSugestoes() {
-      var lista = MARCAS[flb.tipo.value] || [], t = semAcento(campoMarca.value.trim());
+      var lista = listaMarcas(), t = semAcento(campoMarca.value.trim());
       var ja = marcasLb.map(semAcento);
       var opc = lista.filter(function (m) { return ja.indexOf(semAcento(m)) < 0 && (!t || semAcento(m).indexOf(t) >= 0); }).slice(0, t ? 8 : 6);
       caixaSug.textContent = "";
@@ -1117,7 +1150,7 @@
     function adicionarMarca(m) {
       m = String(m || "").replace(/\s+/g, " ").trim().slice(0, 40);
       if (!m || marcasLb.length >= 6) return;
-      var oficial = (MARCAS[flb.tipo.value] || []).filter(function (x) { return semAcento(x) === semAcento(m); })[0];
+      var oficial = listaMarcas().filter(function (x) { return semAcento(x) === semAcento(m); })[0];
       m = oficial || m;
       if (marcasLb.map(semAcento).indexOf(semAcento(m)) < 0) marcasLb.push(m);
       campoMarca.value = "";
@@ -1135,7 +1168,7 @@
       desenharSugestoes();
     });
     // Toque de novo numa pílula já marcada desmarca
-    flb.querySelectorAll(".pilulas input").forEach(function (r) {
+    flb.querySelectorAll('.pilulas input[type="radio"]').forEach(function (r) {
       r.addEventListener("click", function () { if (r.dataset.marcada === "1") { r.checked = false; r.dataset.marcada = ""; } else { flb.querySelectorAll('input[name="' + r.name + '"]').forEach(function (o) { o.dataset.marcada = ""; }); r.dataset.marcada = "1"; } });
     });
     function marcarPilula(nome, valor) {
@@ -1143,6 +1176,41 @@
     }
     function pilula(nome) { var o = flb.querySelector('input[name="' + nome + '"]:checked'); return o ? o.value : null; }
 
+    function petsMarcados() { return Array.prototype.map.call($("lb-pets").querySelectorAll('input:checked'), function (i) { return i.value; }); }
+    function desenharPetsLb(marcados) {
+      var caixa = $("lb-pets"); caixa.textContent = "";
+      $("lb-pets-rot").hidden = $("lb-pets-ajuda").hidden = pets.length < 2;
+      if (pets.length < 2) return;
+      pets.forEach(function (p) {
+        var lab = document.createElement("label"), inp = document.createElement("input"), sp = document.createElement("span");
+        inp.type = "checkbox"; inp.name = "pets"; inp.value = p.id; inp.checked = marcados.indexOf(p.id) >= 0;
+        inp.addEventListener("change", function () { desenharItensLb(); });
+        sp.textContent = p.nome; lab.appendChild(inp); lab.appendChild(sp); caixa.appendChild(lab);
+      });
+    }
+    // Sugestões de "Outro" conforme os pets escolhidos (gato: areia; cachorro: tapete…)
+    function desenharItensLb() {
+      var caixa = $("lb-itens-lista"); caixa.textContent = "";
+      $("lb-itens").hidden = flb.tipo.value !== "outro";
+      if (flb.tipo.value !== "outro") return;
+      var ids = petsMarcados(), lista = ids.length ? pets.filter(function (p) { return ids.indexOf(p.id) >= 0; }) : pets, esp = {};
+      lista.forEach(function (p) { esp[p.especie === "cachorro" ? "cao" : p.especie] = 1; });
+      Object.keys(ITENS).forEach(function (k) {
+        var it = ITENS[k];
+        if (it.esp && lista.length && !esp[it.esp] && k !== itemLb) return;
+        var b = document.createElement("button"); b.type = "button"; b.textContent = it.nome;
+        b.setAttribute("aria-pressed", k === itemLb ? "true" : "false");
+        b.addEventListener("click", function () { escolherItem(itemLb === k ? null : k); });
+        caixa.appendChild(b);
+      });
+    }
+    function escolherItem(k) {
+      var antes = ITENS[itemLb], it = ITENS[k];
+      if (!flb.titulo.value.trim() || (antes && flb.titulo.value.trim() === antes.nome)) flb.titulo.value = it ? it.nome : "";
+      if (it && !editandoLb) { flb.repetir.value = String(it.repetir); flb.antes.value = String(it.antes); }
+      itemLb = k; marcasLb = []; flb.qualquer.checked = false;
+      desenharItensLb(); desenharChips(); mostrarCamposLb();
+    }
     function mostrarCamposLb() {
       var tipo = flb.tipo.value, info = ROTINA[tipo];
       $("lb-racao").hidden = tipo !== "racao"; $("lb-saude").hidden = tipo === "racao";
@@ -1150,8 +1218,11 @@
       if (COM_MARCA[tipo]) {
         $("lb-marca-rot").textContent = info.rotulo;
         campoMarca.placeholder = "Digite a marca, ex.: " + info.ex;
-        flb.qualquer.parentNode.hidden = tipo === "remedio";
-        if (tipo === "remedio") flb.qualquer.checked = false;
+        var semMaisEmConta = tipo === "remedio" || (tipo === "outro" && !ITENS[itemLb]);
+        flb.qualquer.parentNode.hidden = semMaisEmConta;
+        if (semMaisEmConta) flb.qualquer.checked = false;
+        if (tipo === "outro") campoMarca.placeholder = "Digite a marca" + (((ITENS[itemLb] || {}).marcas || [])[0] ? ", ex.: " + ITENS[itemLb].marcas[0] : "");
+        if (tipo === "outro") $("lb-marca-rot").innerHTML = 'Qual marca vocês usam <span class="opcional">(opcional)</span>';
         campoMarca.disabled = flb.qualquer.checked;
       }
       desenharSugestoes();
@@ -1167,9 +1238,9 @@
     function abrirLembrete(l, tipo) {
       editandoLb = l || null;
       flb.reset(); aviso(avisoLb, "");
-      flb.pet.innerHTML = '<option value="">' + (pets.length > 1 ? "Todos os pets" : pets.length ? "Meu pet" : "Sem pet cadastrado") + "</option>" +
-        pets.map(function (p) { return '<option value="' + p.id + '">' + p.nome.replace(/[<>&"]/g, "") + "</option>"; }).join("");
-      if (pets.length === 1 && !l) flb.pet.value = pets[0].id;
+      var pp = l ? prefs(l) : {};
+      desenharPetsLb(l ? (l.pet ? [l.pet] : (pp.pets || [])) : []);
+      itemLb = l && l.tipo === "outro" && ITENS[pp.item] ? pp.item : null;
       $("titulo-lembrete").textContent = l ? "Editar lembrete" : "Novo lembrete";
       flb.tipo.value = l ? l.tipo : tipo || "racao";
       flb.tipo.disabled = !!l;
@@ -1178,7 +1249,6 @@
       flb.qualquer.checked = !!p.qualquer;
       marcarPilula("linha", p.linha || ""); marcarPilula("fase", p.fase || ""); marcarPilula("porte", p.porte || "");
       if (l) {
-        flb.pet.value = l.pet || "";
         if (l.tipo === "racao") {
           flb.kg.value = l.quantidade || "";
           flb.dura.value = l.repetir_dias || ""; flb.compra.value = l.repetir_dias ? somarDias(l.proxima, -l.repetir_dias) : "";
@@ -1195,6 +1265,7 @@
         preencherPadraoLb();
       }
       desenharChips();
+      desenharItensLb();
       mostrarCamposLb();
       dlgLb.showModal();
     }
@@ -1206,7 +1277,7 @@
       flb.antes.value = String(info.antes || 0);
       if (!flb.data.value) flb.data.value = hojeIso();
     }
-    flb.tipo.addEventListener("change", function () { marcasLb = []; flb.qualquer.checked = false; desenharChips(); preencherPadraoLb(); mostrarCamposLb(); });
+    flb.tipo.addEventListener("change", function () { marcasLb = []; itemLb = null; flb.qualquer.checked = false; desenharChips(); preencherPadraoLb(); desenharItensLb(); mostrarCamposLb(); });
     ["dura", "compra"].forEach(function (n) { flb[n].addEventListener("input", calcularRacao); });
     $("btn-add-lembrete").addEventListener("click", function () { abrirLembrete(null); });
     $("btn-lembrete-racao").addEventListener("click", function () { abrirLembrete(null, "racao"); });
@@ -1214,19 +1285,24 @@
     flb.addEventListener("submit", function (e) {
       e.preventDefault();
       if (campoMarca.value.trim()) adicionarMarca(campoMarca.value);
-      var tipo = flb.tipo.value, d = { pet: flb.pet.value || null };
-      var pref = null;
+      var tipo = flb.tipo.value, d = {}, pref = {};
+      // Um pet vai na coluna pet; dois ou mais ficam em preferencias.pets; nenhum ou todos = todos os pets
+      var ids = pets.length === 1 ? [pets[0].id] : petsMarcados();
+      if (ids.length === 1) d.pet = ids[0];
+      else { d.pet = null; if (ids.length > 1 && ids.length < pets.length) pref.pets = ids; }
+      var nomesSel = juntarNomes(pets.filter(function (p) { return ids.indexOf(p.id) >= 0 && ids.length < pets.length; }).map(function (p) { return p.nome; }));
       if (COM_MARCA[tipo]) {
-        pref = { marcas: flb.qualquer.checked ? [] : marcasLb.slice(0, 6), qualquer: flb.qualquer.checked };
+        pref.marcas = flb.qualquer.checked ? [] : marcasLb.slice(0, 6); pref.qualquer = flb.qualquer.checked;
         d.produto = pref.marcas.length ? pref.marcas.join(" + ").slice(0, 120) : null;
       }
+      if (tipo === "outro" && itemLb) pref.item = itemLb;
       if (tipo === "racao") {
         var dura = parseInt(flb.dura.value, 10);
         marcar(flb.dura, !(dura >= 1 && dura <= 365)); marcar(flb.compra, !flb.compra.value);
         if (!(dura >= 1 && dura <= 365)) { aviso(avisoLb, "Diga quantos dias dura um saco de ração (de 1 a 365)."); flb.dura.focus(); return; }
         if (!flb.compra.value) { aviso(avisoLb, "Diga quando você abriu o saco atual."); flb.compra.focus(); return; }
         pref.linha = pilula("linha"); pref.fase = pilula("fase"); pref.porte = pilula("porte");
-        d.titulo = "Ração" + (nomePet(d.pet) ? " de " + nomePet(d.pet) : "");
+        d.titulo = ("Ração" + (nomesSel ? " de " + nomesSel : "")).slice(0, 80);
         d.quantidade = flb.kg.value.trim() || null;
         d.repetir_dias = dura; d.antecedencia_dias = Math.min(ANTES_RACAO, dura);
         d.proxima = somarDias(flb.compra.value, dura);
@@ -1241,7 +1317,7 @@
         d.antecedencia_dias = parseInt(flb.antes.value, 10) || 0;
         d.ativo = true;
       }
-      d.preferencias = pref;
+      d.preferencias = Object.keys(pref).length ? pref : null;
       if (!editandoLb || editandoLb.proxima !== d.proxima || editandoLb.antecedencia_dias !== d.antecedencia_dias) d.avisado_para = null;
       var botao = flb.querySelector("button[type=submit]");
       ocupado(botao, true, "Salvando…");
