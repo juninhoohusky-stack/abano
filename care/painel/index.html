@@ -12,11 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/care/painel/painel.css?v=20261215b">
+<link rel="stylesheet" href="/care/painel/painel.css?v=20261215c">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="/lista.js" defer></script>
-<script src="/care/painel/dados.js?v=20261215b" defer></script>
-<script src="/care/painel/painel.js?v=20261215b" defer></script>
+<script src="/care/painel/dados.js?v=20261215c" defer></script>
+<script src="/care/painel/painel.js?v=20261215c" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -91,12 +91,13 @@
   <nav class="cc-menu" id="menu" aria-label="Menu principal">
     <div class="cc-menu-logo"><img src="/care/img/logo-escuro.svg" alt="Abanô Care" width="150" height="28"></div>
     <a href="#inicio" data-tela="inicio"><svg class="cc-icone" aria-hidden="true"><use href="#i-casa"/></svg>Início</a>
-    <a class="breve" aria-disabled="true"><svg class="cc-icone" aria-hidden="true"><use href="#i-agenda"/></svg>Agenda<span class="tag">Em breve</span></a>
+    <a href="#agenda" data-tela="agenda"><svg class="cc-icone" aria-hidden="true"><use href="#i-agenda"/></svg>Agenda</a>
     <a href="#clientes" data-tela="clientes"><svg class="cc-icone" aria-hidden="true"><use href="#i-pessoas"/></svg>Clientes</a>
     <a href="#pacientes" data-tela="pacientes"><svg class="cc-icone" aria-hidden="true"><use href="#i-pata"/></svg>Pacientes</a>
     <a class="breve" aria-disabled="true"><svg class="cc-icone" aria-hidden="true"><use href="#i-prontuario"/></svg>Atendimentos<span class="tag">Em breve</span></a>
     <a href="#conexao" data-tela="conexao"><svg class="cc-icone" aria-hidden="true"><use href="#i-conexao"/></svg>Conexão Abanô</a>
     <span class="cc-menu-grupo">Gestão</span>
+    <a href="#servicos" data-tela="servicos"><svg class="cc-icone" aria-hidden="true"><use href="#i-relatorio"/></svg>Serviços</a>
     <a href="#equipe" data-tela="equipe"><svg class="cc-icone" aria-hidden="true"><use href="#i-equipe"/></svg>Equipe</a>
     <a href="#unidades" data-tela="unidades"><svg class="cc-icone" aria-hidden="true"><use href="#i-predio"/></svg>Unidades</a>
     <a href="#clinica" data-tela="clinica"><svg class="cc-icone" aria-hidden="true"><use href="#i-hospital"/></svg>Dados da clínica</a>
