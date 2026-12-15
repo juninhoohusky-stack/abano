@@ -20,6 +20,7 @@
     certidao: { nome: "Certidão de nascimento", w: 1240, h: 1754 }
   };
   const ESPECIE = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Pet" };
+  const especieDe = (p) => (p.especie === "outro" && p.especie_nome) || ESPECIE[p.especie] || "Pet";
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   let eu = null, pets = [], pet = null, doc = "rg", fotoCache = {}, rotina = { lembretes: [], registros: [] };
   const TIPO_VAC = { vacina: "Vacina", vermifugo: "Vermífugo", antipulgas: "Antipulgas" };
@@ -132,7 +133,7 @@
       ctx.font = "900 " + t + "px Nunito"; ctx.fillText(val || "—", cx, cy + (grande ? 78 : 48));
     }
     campo("Nome", nomeBonito(x.nome), col1, 270, 950, true);
-    campo("Espécie", ESPECIE[p.especie] || "Pet", col1, 420, larg1);
+    campo("Espécie", especieDe(p), col1, 420, larg1);
     campo("Raça", x.raca || "Sem raça definida", col2, 420, larg2);
     campo("Sexo", sexoTxt(x.sexo), col1, 530, larg1);
     campo("Nascimento", x.nascimento ? dataCurta(x.nascimento) : (p.idade || ""), col2, 530, larg2);
@@ -266,10 +267,10 @@
       simboloSexo(ctx, fem, cx2 + 46, fem ? 529 : 545, 13, COR.magenta);
       ctx.fillStyle = COR.magenta; ctx.fillText(ts, cx2 + 84, 550);
     }
-    const esp = (ESPECIE[p.especie] || "Pet").toLowerCase();
+    const esp = especieDe(p).toLowerCase();
     const resumo = [];
     if (x.nascimento) resumo.push("Nasceu em " + dataLonga(x.nascimento) + ".");
-    resumo.push((fem ? "É uma " : "É um ") + (p.especie === "outro" ? "pet" : esp) + (x.raca ? " da raça " + x.raca : " sem raça definida") + (x.tutor ? "," : "."));
+    resumo.push((fem ? "É uma " : "É um ") + esp + (x.raca ? " da raça " + x.raca : " sem raça definida") + (x.tutor ? "," : "."));
     if (x.tutor) resumo.push((fem ? "filha" : "filho") + " de coração de " + x.tutor + ".");
     if (x.mae || x.pai) resumo.push((fem ? "Filha de " : "Filho de ") + [x.mae, x.pai].filter(Boolean).join(" e ") + ".");
     ctx.fillStyle = COR.vinho; ctx.font = "500 33px Nunito";
@@ -542,7 +543,7 @@
     if (r.error) { app.innerHTML = `<p class="aviso-conta">${esc(C.traduzir(r.error))}</p>`; return; }
     eu = r.data;
     if (!eu.aceitou) { location.replace("conta.html?volta=" + volta); return; }
-    const p = await sb.from("pets").select("id,nome,especie,raca,idade,sexo,foto_url,criado_em").eq("dono", eu.id).order("criado_em");
+    const p = await sb.from("pets").select("*").eq("dono", eu.id).order("criado_em");
     pets = p.data || [];
     const [rl, rr] = await Promise.all([
       sb.from("rotina_lembretes").select("*").eq("dono", eu.id).in("tipo", Object.keys(TIPO_VAC)),

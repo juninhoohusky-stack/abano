@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261215d" defer></script>
+<script src="conta.js?v=20261215e" defer></script>
 <script src="conta-care.js?v=20261215a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
@@ -478,6 +478,10 @@
             <option value="peixe">Peixe</option>
             <option value="outro">Outro</option>
           </select>
+        </div>
+        <div id="bloco-especie-nome" hidden>
+          <label class="rot" for="pet-especie-nome">Qual animal?</label>
+          <input id="pet-especie-nome" name="especie_nome" type="text" maxlength="30" placeholder="Ex.: cabrito, porco, cavalo, galinha" autocomplete="off">
         </div>
         <div>
           <label class="rot" for="pet-raca">Raça ou tipo <span class="opcional">(opcional)</span></label>

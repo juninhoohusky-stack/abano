@@ -15,6 +15,7 @@
   const PASTA = SUPABASE_URL + "/storage/v1/object/public/fotos/";
   const fotoOk = (u) => String(u || "").indexOf(PASTA) === 0;
   const ESPECIES = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
+  const especieDe = (p) => (p.especie === "outro" && p.especie_nome) || ESPECIES[p.especie] || "";
   const SEXOS = { macho: "Macho", femea: "Fêmea" };
   const linkQR = (codigo) => "https://abano.com.br/perfil-qr.html?c=" + codigo;
   const zapNum = (n) => { let d = String(n || "").replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return d; };
@@ -116,7 +117,7 @@
     document.title = `Olá, eu sou ${p.nome}! | Abanô`;
     const ehFemea = p.sexo === "femea";
     const msg = `Olá! Encontrei ${ehFemea ? "a" : "o"} ${p.nome} (li o QR Code da plaquinha no Abanô). `;
-    const info = [ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · ");
+    const info = [especieDe(p), p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · ");
     app.innerHTML = `
       <article class="qr-pub">
         ${p.alerta ? `<a class="qr-perdido" href="perdidos.html?a=${p.alerta}"><b>Estou ${ehFemea ? "desaparecida" : "desaparecido"}!</b><span>Meu tutor está me procurando. Por favor, avise ele agora.</span></a>` : ""}
@@ -163,7 +164,7 @@
     if (!eu.aceitou) { location.href = "conta.html?volta=" + encodeURIComponent(location.pathname + location.search); return; }
     app.innerHTML = '<p class="qr-carregando">Carregando…</p>';
     const [rp, rq] = await Promise.all([
-      sb.from("pets").select("id,nome,especie,raca,sexo,foto_url,dono").eq("id", petId).maybeSingle(),
+      sb.from("pets").select("*").eq("id", petId).maybeSingle(),
       sb.from("pets_qr").select("*").eq("pet", petId).maybeSingle()
     ]);
     const pet = rp.data;
@@ -248,10 +249,10 @@
   async function telaInicio() {
     const eu = await sessaoEu();
     if (!eu) { app.innerHTML = ""; return; }
-    const r = await sb.from("pets").select("id,nome,especie,foto_url").eq("dono", eu.id).order("criado_em");
+    const r = await sb.from("pets").select("*").eq("dono", eu.id).order("criado_em");
     const pets = r.data || [];
     app.innerHTML = `<section class="qr-meus"><h2>Seus pets</h2>${pets.length
-      ? `<ul class="qr-lista">${pets.map((p) => `<li><a href="perfil-qr.html?pet=${p.id}">${foto(p, "qr-mini")}<span><b>${esc(p.nome)}</b><small>${esc(ESPECIES[p.especie] || "")}</small></span><span class="qr-ir">Criar ou ver o QR</span></a></li>`).join("")}</ul>`
+      ? `<ul class="qr-lista">${pets.map((p) => `<li><a href="perfil-qr.html?pet=${p.id}">${foto(p, "qr-mini")}<span><b>${esc(p.nome)}</b><small>${esc(especieDe(p))}</small></span><span class="qr-ir">Criar ou ver o QR</span></a></li>`).join("")}</ul>`
       : '<div class="qr-vazio"><p><b>Você ainda não cadastrou pets.</b> Cadastre o primeiro e volte aqui para criar o QR.</p><a class="btn" href="conta.html#pets">Cadastrar meu pet</a></div>'}</section>`;
   }
 

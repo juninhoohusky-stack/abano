@@ -13,6 +13,7 @@
   const PASTA = SUPABASE_URL + "/storage/v1/object/public/fotos/";
   const fotoOk = (u) => String(u || "").indexOf(PASTA) === 0;
   const ESPECIE = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Pet" };
+  const especieDe = (p) => (p.especie === "outro" && p.especie_nome) || ESPECIE[p.especie] || "";
   const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
   // Ícones (traço) para cada tipo de acontecimento
@@ -120,7 +121,7 @@
   // ---------- Tela ----------
   function tela() {
     const foto = fotoOk(pet.foto_url) ? `<img src="${esc(pet.foto_url)}" alt="">` : `<span>${esc(String(pet.nome).charAt(0).toUpperCase())}</span>`;
-    const meta = [ESPECIE[pet.especie], pet.raca, pet.sexo === "macho" ? "Macho" : pet.sexo === "femea" ? "Fêmea" : ""].filter(Boolean).join(" · ");
+    const meta = [especieDe(pet), pet.raca, pet.sexo === "macho" ? "Macho" : pet.sexo === "femea" ? "Fêmea" : ""].filter(Boolean).join(" · ");
     app.innerHTML = `
       <section class="cad-topo">
         <div class="cad-foto">${foto}</div>
@@ -496,7 +497,7 @@
   // ---------- Escolher pet ----------
   function telaEscolha() {
     app.innerHTML = `<div class="cad-escolha"><h1>Caderneta do pet</h1><p class="cad-dica">A história completa de cada pet: saúde, peso, alimentação e momentos especiais. De qual pet?</p>
-      <div class="cad-docs">${pets.map((p) => `<a class="cad-doc" href="caderneta.html?pet=${encodeURIComponent(p.id)}"><span class="cad-mini-foto">${fotoOk(p.foto_url) ? `<img src="${esc(p.foto_url)}" alt="">` : esc(String(p.nome).charAt(0).toUpperCase())}</span><span><b>${esc(p.nome)}</b><small>${esc([ESPECIE[p.especie], p.raca].filter(Boolean).join(" · "))}</small></span></a>`).join("")}</div></div>`;
+      <div class="cad-docs">${pets.map((p) => `<a class="cad-doc" href="caderneta.html?pet=${encodeURIComponent(p.id)}"><span class="cad-mini-foto">${fotoOk(p.foto_url) ? `<img src="${esc(p.foto_url)}" alt="">` : esc(String(p.nome).charAt(0).toUpperCase())}</span><span><b>${esc(p.nome)}</b><small>${esc([especieDe(p), p.raca].filter(Boolean).join(" · "))}</small></span></a>`).join("")}</div></div>`;
   }
 
   // ---------- Início ----------
@@ -521,7 +522,7 @@
     if (r.error) { app.innerHTML = `<p class="aviso-conta">${esc(C.traduzir(r.error))}</p>`; return; }
     eu = r.data;
     if (!eu.aceitou) { location.replace("conta.html?volta=" + volta); return; }
-    const p = await sb.from("pets").select("id,nome,especie,raca,idade,sexo,foto_url,criado_em").eq("dono", eu.id).order("criado_em");
+    const p = await sb.from("pets").select("*").eq("dono", eu.id).order("criado_em");
     pets = p.data || [];
     if (!pets.length) {
       app.innerHTML = `<div class="cad-escolha"><h1>Caderneta do pet</h1><p class="cad-dica">Você ainda não cadastrou nenhum pet. Cadastre o primeiro em Meus pets e volte aqui para começar a história dele.</p><a class="btn" href="conta.html#pets">Ir para Meus pets</a></div>`;

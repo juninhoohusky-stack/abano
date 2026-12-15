@@ -1893,6 +1893,7 @@
 
 
   const ESPECIES = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
+  const especieDe = (p) => (p.especie === "outro" && p.especie_nome) || ESPECIES[p.especie] || "";
   const SEXOS = { macho: "Macho", femea: "Fêmea" };
 
   // Ícones e arte do perfil
@@ -1986,7 +1987,7 @@
       </nav>
       <section class="perfil-bloco perfil-painel" id="painel-pets" role="tabpanel"${inicial === "pets" ? "" : " hidden"}>
         <h2 class="perfil-bloco-cab">${ehEu ? "Meus pets" : "Pets"}${ehEu ? `<span class="perfil-cab-botoes">${listaPets.length ? '<a class="btn btn-sec btn-peq" href="card-pet.html">Criar card para compartilhar</a><a class="btn btn-sec btn-peq" href="documentos-pet.html">Carteirinha e certidão</a>' : ""}<a class="btn btn-sec btn-peq" href="conta.html#pets">+ Adicionar pet</a></span>` : ""}</h2>
-        ${listaPets.length ? `<ul class="grade-pets">${listaPets.map((p) => `<li class="pet${p.doador_sangue === "doador" ? " pet-doador" : ""}">${avatar(p, "pet-av")}<b>${esc(p.nome)}</b><small>${esc([ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · "))}</small>${seloDoador(p)}${p.personalidade ? `<span class="pet-tag">${esc(p.personalidade)}</span>` : ""}${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}${ehEu && p.id ? `<a class="pet-doc" href="caderneta.html?pet=${encodeURIComponent(p.id)}" aria-label="Caderneta de ${esc(p.nome)}: história, saúde, peso e documentos">Caderneta</a>` : ""}</li>`).join("")}</ul>`
+        ${listaPets.length ? `<ul class="grade-pets">${listaPets.map((p) => `<li class="pet${p.doador_sangue === "doador" ? " pet-doador" : ""}">${avatar(p, "pet-av")}<b>${esc(p.nome)}</b><small>${esc([especieDe(p), p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · "))}</small>${seloDoador(p)}${p.personalidade ? `<span class="pet-tag">${esc(p.personalidade)}</span>` : ""}${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}${ehEu && p.id ? `<a class="pet-doc" href="caderneta.html?pet=${encodeURIComponent(p.id)}" aria-label="Caderneta de ${esc(p.nome)}: história, saúde, peso e documentos">Caderneta</a>` : ""}</li>`).join("")}</ul>`
           : `<p class="sub">${ehEu ? 'Você ainda não cadastrou pets. <a href="conta.html#pets">Adicionar pet</a>' : "Nenhum pet cadastrado ainda."}</p>`}
       </section>
       <section class="perfil-bloco perfil-painel" id="painel-publicacoes" role="tabpanel"${inicial === "publicacoes" ? "" : " hidden"}><h2>Publicações</h2><div id="feed"></div></section>

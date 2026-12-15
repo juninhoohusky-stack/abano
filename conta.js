@@ -741,7 +741,11 @@
       $("pet-doacao-req").textContent = REQUISITOS[esp];
       $("pet-doacao-extra").hidden = !doadorEscolhido();
     }
-    fpet.especie.addEventListener("change", function () { atualizarDoacao(); });
+    function atualizarEspecieNome() {
+      var outro = fpet.especie.value === "outro";
+      $("bloco-especie-nome").hidden = !outro; fpet.especie_nome.required = outro;
+    }
+    fpet.especie.addEventListener("change", function () { atualizarDoacao(); atualizarEspecieNome(); if (fpet.especie.value === "outro") fpet.especie_nome.focus(); });
     fpet.querySelectorAll('input[name="doador"]').forEach(function (r) { r.addEventListener("change", function () { atualizarDoacao(); }); });
     function seloDoador(p) {
       if (!p.doador_sangue) return null;
@@ -772,7 +776,7 @@
         var txt = document.createElement("div");
         var h = document.createElement("h3"); h.textContent = p.nome;
         var meta = document.createElement("p");
-        meta.textContent = [ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · ");
+        meta.textContent = [(p.especie === "outro" && p.especie_nome) || ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · ");
         txt.appendChild(h); txt.appendChild(meta);
         if (p.personalidade) { var pe = document.createElement("p"); pe.className = "pet-perso"; pe.textContent = p.personalidade; txt.appendChild(pe); }
         var selo = seloDoador(p); if (selo) txt.appendChild(selo);
@@ -798,13 +802,14 @@
       aviso(avisoPet, "");
       $("titulo-pet").textContent = p ? "Editar " + p.nome : "Adicionar pet";
       if (p) {
-        fpet.nome.value = p.nome; fpet.especie.value = p.especie; fpet.raca.value = p.raca || "";
+        fpet.nome.value = p.nome; fpet.especie.value = p.especie; fpet.especie_nome.value = p.especie_nome || ""; fpet.raca.value = p.raca || "";
         fpet.idade.value = p.idade || ""; fpet.sexo.value = p.sexo || ""; fpet.personalidade.value = p.personalidade || "";
         fpet.descricao.value = p.descricao || "";
       }
       var marcado = fpet.querySelector('input[name="doador"][value="' + ((p && p.doador_sangue) || "") + '"]');
       if (marcado) marcado.checked = true;
       atualizarDoacao((p && p.tipo_sanguineo) || "");
+      atualizarEspecieNome();
       avatar($("pet-previa"), p && p.foto_url, p ? p.nome : "+");
       dialogo.showModal();
       fpet.nome.focus();
@@ -827,6 +832,7 @@
       var dados = {
         nome: fpet.nome.value.trim(),
         especie: fpet.especie.value,
+        especie_nome: fpet.especie.value === "outro" ? fpet.especie_nome.value.trim() || null : null,
         raca: fpet.raca.value.trim() || null,
         idade: fpet.idade.value.trim() || null,
         sexo: fpet.sexo.value || null,
@@ -842,6 +848,8 @@
       marcar(fpet.nome, !dados.nome); marcar(fpet.especie, !dados.especie);
       if (!dados.nome) { aviso(avisoPet, "Digite o nome do pet."); fpet.nome.focus(); return; }
       if (!dados.especie) { aviso(avisoPet, "Escolha a espécie."); fpet.especie.focus(); return; }
+      marcar(fpet.especie_nome, dados.especie === "outro" && !dados.especie_nome);
+      if (dados.especie === "outro" && (!dados.especie_nome || dados.especie_nome.length < 2)) { aviso(avisoPet, "Escreva qual é o animal (ex.: cabrito, porco, cavalo)."); fpet.especie_nome.focus(); return; }
       var botao = fpet.querySelector("button[type=submit]");
       ocupado(botao, true, "Salvando…");
       var antiga = editando && editando.foto_url;
@@ -853,6 +861,13 @@
         }
         // Se o banco ainda não tem os campos de doação, salva o resto do pet mesmo assim
         return salvar(dados).then(function (r) {
+          if (r.error && /especie_nome/.test(r.error.message || "")) {   // falta rodar o pets_especie_escrita.sql
+            delete dados.especie_nome;
+            return salvar(dados).then(function (r2) {
+              if (r2.error && /doador_sangue|tipo_sanguineo/.test(r2.error.message || "")) { delete dados.doador_sangue; delete dados.tipo_sanguineo; return salvar(dados); }
+              return r2;
+            });
+          }
           if (r.error && /doador_sangue|tipo_sanguineo/.test(r.error.message || "")) {
             delete dados.doador_sangue; delete dados.tipo_sanguineo;
             return salvar(dados);

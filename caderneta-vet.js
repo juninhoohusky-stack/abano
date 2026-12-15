@@ -13,6 +13,7 @@
   const PASTA = SUPABASE_URL + "/storage/v1/object/public/fotos/";
   const fotoOk = (u) => String(u || "").indexOf(PASTA) === 0;
   const ESPECIE = { cachorro: "Cachorro", gato: "Gato", ave: "Ave", pequeno_mamifero: "Pequeno mamífero", reptil: "Réptil", peixe: "Peixe", outro: "Outro" };
+  const especieDe = (p) => (p.especie === "outro" && p.especie_nome) || ESPECIE[p.especie] || "";
   const TIPO = { vacina: "Vacina", vermifugo: "Vermífugo", antipulgas: "Antipulgas", consulta: "Consulta", exame: "Exame", doenca: "Doença ou sintoma",
     remedio: "Remédio", alergia: "Alergia", peso: "Peso", alimentacao: "Alimentação", nascimento: "Nascimento", adocao: "Adoção" };
   const dataCurta = (iso) => { const [a, m, d] = String(iso).slice(0, 10).split("-"); return d + "/" + m + "/" + a; };
@@ -62,7 +63,7 @@
     const nasc = f.nascimento || (de(["nascimento"])[0] || {}).data;
     const fem = p.sexo === "femea";
     const ident = [
-      ["Espécie", ESPECIE[p.especie] || ""], ["Raça", p.raca || "Sem raça definida"], ["Sexo", p.sexo === "macho" ? "Macho" : fem ? "Fêmea" : ""],
+      ["Espécie", especieDe(p)], ["Raça", p.raca || "Sem raça definida"], ["Sexo", p.sexo === "macho" ? "Macho" : fem ? "Fêmea" : ""],
       ["Nascimento", nasc ? dataCurta(nasc) + " (" + idade(nasc) + ")" : p.idade || ""], ["Peso atual", ultPeso ? kg(ultPeso.peso_kg) + " em " + dataCurta(ultPeso.data) : ""]
     ].filter((x) => x[1]);
     const det = (e) => esc(e.titulo) + (e.detalhes ? `<span class="vet-det">${esc(e.detalhes)}</span>` : "") + (e.pelaRotina ? ' <span class="vet-selo">Rotina</span>' : "");
@@ -134,7 +135,7 @@
     if (conta.error || !conta.data) { vazio("Não deu para abrir agora", "Tente de novo em instantes."); return; }
     const eu = conta.data;
     const [rp, re, rf, rl, rr] = await Promise.all([
-      sb.from("pets").select("id,nome,especie,raca,idade,sexo,foto_url").eq("id", petId).eq("dono", eu.id).maybeSingle(),
+      sb.from("pets").select("*").eq("id", petId).eq("dono", eu.id).maybeSingle(),
       sb.from("pet_eventos").select("tipo,data,titulo,detalhes,peso_kg").eq("pet", petId).neq("tipo", "momento").order("data", { ascending: false }).limit(1000),
       sb.from("pet_ficha").select("*").eq("pet", petId).maybeSingle(),
       sb.from("rotina_lembretes").select("*").eq("dono", eu.id).in("tipo", ["vacina", "vermifugo", "antipulgas", "remedio"]),
