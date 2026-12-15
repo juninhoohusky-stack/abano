@@ -33,7 +33,11 @@
     if (d.length === 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
     return d;
   }
-  function data(iso) { return iso ? new Date(iso).toLocaleDateString("pt-BR") : ""; }
+  function data(iso) {
+    if (!iso) return "";
+    var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); // data sem hora (ex.: vacina): sem fuso, para não voltar um dia
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : new Date(iso).toLocaleDateString("pt-BR");
+  }
   function traduzir(e) {
     var c = (e && e.code) || "", m = String((e && e.message) || "").toLowerCase();
     if (c === "P0001" && e.message) return e.message;
@@ -391,7 +395,20 @@
       '<div class="cc-campos-2"><div class="cc-campo"><label for="d-cidade">Cidade <span class="opcional">(opcional)</span></label><input id="d-cidade" maxlength="80" value="' + esc(e.cidade || "") + '"></div>' +
       '<div class="cc-campo"><label for="d-estado">Estado <span class="opcional">(opcional)</span></label><select id="d-estado">' + opcoesUF(e.estado || "") + "</select></div></div>" +
       '<div class="mensagem" id="d-msg" role="status"></div>' +
-      '<div><button class="cc-botao cc-botao-principal" type="submit">Salvar</button></div></form></div>' + plano;
+      '<div><button class="cc-botao cc-botao-principal" type="submit">Salvar</button></div></form></div>' + plano +
+      '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Exportar os dados da clínica</h2></div>' +
+      '<p class="exportar-texto">Os dados são da clínica. Baixe quando quiser: para guardar uma cópia, usar em outro programa ou levar para outro sistema.</p>' +
+      '<div class="exportar-botoes">' +
+      '<button class="cc-botao cc-botao-secundario" type="button" data-exportar="clientes">Clientes e pacientes <span>planilha</span></button>' +
+      '<button class="cc-botao cc-botao-secundario" type="button" data-exportar="agenda">Agenda <span>planilha</span></button>' +
+      '<button class="cc-botao cc-botao-secundario" type="button" data-exportar="vacinas">Vacinas e exames <span>planilha</span></button>' +
+      '<button class="cc-botao cc-botao-secundario" type="button" data-exportar="prontuarios">Prontuários <span>PDF</span></button></div>' +
+      '<div class="mensagem" id="x-msg" role="status"></div>' +
+      '<p class="exportar-texto">As planilhas abrem no Excel e no Google Planilhas. Os prontuários abrem numa página pronta para imprimir: escolha <b>Salvar como PDF</b> na janela de impressão.</p></div>';
+
+    t.querySelectorAll("[data-exportar]").forEach(function (b) {
+      b.addEventListener("click", function () { exportar(b.dataset.exportar, b); });
+    });
 
     $("form-dados").addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -412,6 +429,129 @@
         })
         .catch(function (x) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(x))); });
     });
+  }
+
+  // ---------- Exportação dos dados da clínica ----------
+  function diaTexto(v) { if (!v) return ""; var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] + "/" + m[1] : data(v); }
+  function nomeArquivo(tipo, ext) {
+    var base = String(estado.empresa.nome).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "clinica";
+    return base + "-" + tipo + "-" + new Date().toISOString().slice(0, 10) + "." + ext;
+  }
+  function baixar(nome, conteudo, tipo) {
+    var blob = new Blob([conteudo], { type: tipo }), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  // CSV com ponto e vírgula e BOM: abre certo no Excel em português
+  function planilha(nome, cabecalho, linhas) {
+    var cel = function (v) {
+      v = v == null ? "" : String(v);
+      if (/^[=+\-@]/.test(v)) v = "'" + v; // evita que o Excel trate texto como fórmula
+      return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    var corpo = [cabecalho].concat(linhas).map(function (l) { return l.map(cel).join(";"); }).join("\r\n");
+    baixar(nome, "\ufeff" + corpo, "text/csv;charset=utf-8");
+  }
+  function exportar(tipo, botao) {
+    var msg = $("x-msg"), janela = null;
+    if (tipo === "prontuarios") {
+      janela = window.open("", "_blank");
+      if (!janela) { aviso(msg, "erro", "O navegador bloqueou a nova página. Permita pop-ups para abano.com.br e tente de novo."); return; }
+      janela.document.write("<p style=\"font:16px sans-serif;padding:24px\">Preparando os prontuários…</p>");
+    }
+    ocupado(botao, true, "Preparando…");
+    D.exportar(estado.empresa.id).then(function (x) {
+      var clientes = {}, pacientes = {}, pessoas = {};
+      x.clientes.forEach(function (c) { clientes[c.id] = c; });
+      x.pacientes.forEach(function (p) { pacientes[p.id] = p; });
+      estado.equipe.forEach(function (q) { pessoas[q.usuario] = q; });
+      var nomeProf = function (id) { return id && pessoas[id] ? pessoas[id].nome : ""; };
+      var tutorDe = function (pid) { var p = pacientes[pid]; return p && clientes[p.cliente] ? clientes[p.cliente].nome : ""; };
+      var pacNome = function (pid) { return pacientes[pid] ? pacientes[pid].nome : ""; };
+      var simNao = function (v) { return v === true ? "Sim" : v === false ? "Não" : ""; };
+      var total = 0;
+      if (tipo === "clientes") {
+        var linhas = [];
+        x.clientes.forEach(function (c) {
+          var pets = x.pacientes.filter(function (p) { return p.cliente === c.id; });
+          var dc = [c.nome, telefone(String(c.whatsapp || "").replace(/^55/, "")), c.email, c.cpf, c.endereco, c.cidade, c.estado, c.observacoes, c.tutor ? "Sim" : "Não", data(c.criado_em)];
+          if (!pets.length) linhas.push(dc.concat(["", "", "", "", "", "", "", "", "", "", ""]));
+          pets.forEach(function (p) {
+            linhas.push(dc.concat([p.nome, ESPECIES[p.especie] || p.especie, p.raca, SEXOS[p.sexo] || "", diaTexto(p.nascimento) || p.idade_tutor || "", simNao(p.castrado), p.microchip, p.pelagem, p.tipo_sanguineo, diaTexto(p.obito_em), p.observacoes]));
+          });
+        });
+        total = linhas.length;
+        planilha(nomeArquivo("clientes-e-pacientes", "csv"), ["Tutor", "WhatsApp", "E-mail", "CPF", "Endereço", "Cidade", "Estado", "Observações do tutor", "Veio do Abanô", "Cliente desde",
+          "Animal", "Espécie", "Raça", "Sexo", "Nascimento ou idade", "Castrado", "Microchip", "Pelagem", "Tipo sanguíneo", "Óbito", "Observações do animal"], linhas);
+      } else if (tipo === "agenda") {
+        total = x.agendamentos.length;
+        planilha(nomeArquivo("agenda", "csv"), ["Data", "Início", "Fim", "Animal", "Tutor", "Serviço", "Profissional", "Status", "Observações"],
+          x.agendamentos.map(function (a) {
+            return [data(a.inicio), hora(a.inicio), hora(a.fim), pacNome(a.paciente), tutorDe(a.paciente), a.servicos ? a.servicos.nome : "", nomeProf(a.profissional), STATUS[a.status] || a.status, a.observacoes];
+          }));
+      } else if (tipo === "vacinas") {
+        var lv = [];
+        x.atendimentos.forEach(function (a) {
+          (a.vacinas_aplicadas || []).forEach(function (v) {
+            lv.push(["Vacina", diaTexto(v.aplicada_em), pacNome(v.paciente), tutorDe(v.paciente), v.vacina, [v.fabricante, v.lote ? "lote " + v.lote : ""].filter(Boolean).join(" · "), diaTexto(v.proxima_dose), "", nomeProf(a.profissional)]);
+          });
+        });
+        x.exames.forEach(function (e) {
+          lv.push(["Exame", data(e.solicitado_em), pacNome(e.paciente), tutorDe(e.paciente), e.nome, [CATEG_EXAME[e.categoria] || e.categoria, e.laboratorio].filter(Boolean).join(" · "),
+            (STATUS_EXAME[e.status] || [e.status])[0] + (e.resultado_em ? " em " + data(e.resultado_em) : ""), e.resultado, nomeProf(e.solicitado_por)]);
+        });
+        total = lv.length;
+        planilha(nomeArquivo("vacinas-e-exames", "csv"), ["Tipo", "Data", "Animal", "Tutor", "Vacina ou exame", "Detalhes", "Próxima dose ou situação", "Resultado", "Profissional"], lv);
+      } else {
+        total = x.atendimentos.length;
+        janela.document.open(); janela.document.write(prontuariosHtml(x, clientes, pessoas)); janela.document.close();
+        setTimeout(function () { try { janela.focus(); janela.print(); } catch (e) {} }, 400);
+      }
+      ocupado(botao, false);
+      aviso(msg, "sucesso", total ? "<b>Pronto.</b> " + total + (tipo === "prontuarios" ? " atendimento(s) na página aberta." : " linha(s) na planilha baixada.") : "Ainda não há dados para exportar aqui.");
+    }).catch(function (e) {
+      if (janela) janela.close();
+      ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e)));
+    });
+  }
+  function prontuariosHtml(x, clientes, pessoas) {
+    var e = estado.empresa;
+    var porPaciente = {};
+    x.atendimentos.forEach(function (a) { (porPaciente[a.paciente] = porPaciente[a.paciente] || []).push(a); });
+    var exPorPaciente = {};
+    x.exames.forEach(function (ex) { (exPorPaciente[ex.paciente] = exPorPaciente[ex.paciente] || []).push(ex); });
+    var prof = function (id) { var q = pessoas[id]; return q ? esc(q.nome) + (q.crmv ? " · CRMV " + esc(q.crmv) : "") : ""; };
+    var bloco = function (rot, v) { return v ? "<h4>" + rot + "</h4><p>" + esc(v) + "</p>" : ""; };
+    var corpo = x.pacientes.filter(function (p) { return porPaciente[p.id] || exPorPaciente[p.id]; }).map(function (p) {
+      var c = clientes[p.cliente] || {};
+      var ats = (porPaciente[p.id] || []).map(function (a) {
+        var ef = a.exame_fisico || {};
+        var fis = EXAME_FISICO.concat([["obs", "Outras observações"]]).filter(function (f) { return ef[f[0]]; }).map(function (f) { return f[1] + ": " + esc(ef[f[0]]); }).join(" · ");
+        var situacao = a.cancelado_em ? "Cancelado em " + esc(dataHora(a.cancelado_em)) : a.assinado_em ? "Assinado por " + prof(a.profissional) + " em " + esc(dataHora(a.assinado_em)) : "Rascunho, não assinado";
+        return '<article><h3>' + esc(a.tipo === "adendo" ? "Adendo" : TIPOS_ATEND[a.tipo] || a.tipo) + " · " + esc(dataHora(a.realizado_em)) + "</h3><p class=\"sit\">" + situacao + "</p>" +
+          ((a.peso_kg || a.temperatura_c) ? "<p>" + [a.peso_kg ? "Peso: " + esc(String(a.peso_kg).replace(".", ",")) + " kg" : "", a.temperatura_c ? "Temperatura: " + esc(String(a.temperatura_c).replace(".", ",")) + " °C" : ""].filter(Boolean).join(" · ") + "</p>" : "") +
+          bloco("Anamnese", a.anamnese) + (fis ? "<h4>Exame físico</h4><p>" + fis + "</p>" : "") + bloco("Diagnóstico", a.diagnostico) + bloco("Conduta e orientações", a.conduta) +
+          ((a.prescricoes || []).length ? "<h4>Receita</h4><ol>" + a.prescricoes.map(function (r) {
+            return "<li>" + esc(r.medicamento) + (r.uso_controlado ? " (uso controlado)" : "") + ": " + esc([r.dose, r.via, r.frequencia, r.duracao].filter(Boolean).join(", ")) + "</li>";
+          }).join("") + "</ol>" : "") +
+          ((a.vacinas_aplicadas || []).length ? "<h4>Vacinas</h4><ul>" + a.vacinas_aplicadas.map(function (v) {
+            return "<li>" + esc(v.vacina) + " em " + esc(diaTexto(v.aplicada_em)) + (v.lote ? ", lote " + esc(v.lote) : "") + (v.proxima_dose ? ". Próxima dose: " + esc(diaTexto(v.proxima_dose)) : "") + "</li>";
+          }).join("") + "</ul>" : "") + "</article>";
+      }).join("");
+      var exs = (exPorPaciente[p.id] || []).map(function (ex) {
+        return "<li><b>" + esc(ex.nome) + "</b>, pedido em " + esc(data(ex.solicitado_em)) + ": " + esc((STATUS_EXAME[ex.status] || [ex.status])[0]) + (ex.resultado ? "<br>" + esc(ex.resultado) : "") + "</li>";
+      }).join("");
+      return '<section class="pac"><h2>' + esc(p.nome) + "</h2><p class=\"dados\">" + esc([ESPECIES[p.especie] || p.especie, p.raca, SEXOS[p.sexo], p.nascimento ? "nascimento " + diaTexto(p.nascimento) : p.idade_tutor].filter(Boolean).join(" · ")) +
+        "<br>Tutor: " + esc(c.nome || "") + (c.whatsapp ? " · " + esc(telefone(String(c.whatsapp).replace(/^55/, ""))) : "") + "</p>" + ats + (exs ? "<h3>Exames</h3><ul>" + exs + "</ul>" : "") + "</section>";
+    }).join("");
+    return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prontuários · ' + esc(e.nome) + "</title><style>" +
+      "body{font:11pt/1.5 Inter,Arial,sans-serif;color:#111;max-width:780px;margin:24px auto;padding:0 20px}" +
+      "header{border-bottom:2px solid #203b59;padding-bottom:8pt;margin-bottom:12pt}h1{font:700 18pt/1.2 Manrope,Arial,sans-serif;color:#203b59;margin:0}header p{margin:4pt 0 0;color:#444;font-size:10pt}" +
+      ".pac{border-top:1px solid #ccc;padding-top:10pt;margin-top:16pt;break-before:page}.pac:first-of-type{break-before:auto}h2{font:700 15pt Manrope,Arial,sans-serif;color:#203b59;margin:0}" +
+      ".dados{color:#333;font-size:10pt;margin:2pt 0 8pt}article{border-left:3px solid #74b9aa;padding:2pt 0 2pt 10pt;margin:10pt 0;break-inside:avoid}h3{font-size:12pt;margin:0}" +
+      ".sit{font-size:9.5pt;color:#555;margin:0 0 4pt}h4{font-size:10pt;margin:6pt 0 0;text-transform:uppercase;letter-spacing:.04em;color:#203b59}p{margin:2pt 0}ol,ul{margin:2pt 0;padding-left:18pt}" +
+      "@media print{body{margin:0;max-width:none}@page{margin:16mm}}</style></head><body><header><h1>Prontuários · " + esc(e.nome) + "</h1><p>Exportado do Abanô Care em " + esc(dataHora(new Date().toISOString())) +
+      ". Inclui atendimentos assinados, rascunhos e cancelados.</p></header>" + (corpo || "<p>Ainda não há atendimentos.</p>") + "</body></html>";
   }
 
   // ---------- Etapa 2: clientes, pacientes e Conexão Abanô ----------

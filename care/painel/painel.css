@@ -297,3 +297,8 @@ main { padding: var(--espaco-8); display: grid; gap: var(--espaco-6); align-cont
 .cc-tabela input.crmv:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--foco); }
 .cc-tabela .sem { color: var(--texto-apoio); }
 .ajuda-crmv { margin: 0 0 var(--espaco-3); font-size: 14px; color: var(--texto-apoio); }
+
+/* Exportar dados */
+.exportar-texto { font-size: 14px; color: var(--texto-apoio); margin: 0; }
+.exportar-botoes { display: flex; flex-wrap: wrap; gap: var(--espaco-2); margin: var(--espaco-4) 0; }
+.exportar-botoes .cc-botao span { font-weight: 500; font-size: 13px; color: var(--texto-apoio); }
