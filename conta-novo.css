@@ -178,3 +178,38 @@
   .ro-selo{left:70px}
 }
 @media (max-width:340px){.conta-sec .duas{grid-template-columns:1fr}}
+
+/* Janela de adicionar/editar pet */
+.pet-form2 .titulo-linha{align-items:flex-start;margin-bottom:var(--e-3)}
+.pet-form2 .titulo-linha h2{font-size:1.6rem;font-weight:900;line-height:1.15}
+.pf-sub{margin:4px 0 0;color:var(--suave);font-size:var(--t-ui)}
+.pet-form2 .dica-adocao{display:flex;align-items:center;gap:var(--e-3);margin:0 0 var(--e-4);padding:var(--e-3) var(--e-4);border-radius:calc(var(--raio) - 4px);background:var(--marca-clara);color:var(--marca-esc);text-decoration:none;font-size:var(--t-ui);line-height:1.45}
+.pet-form2 .dica-adocao b{color:var(--marca)}
+.pf-topo{display:flex;align-items:center;gap:var(--e-4);margin-bottom:var(--e-4)}
+.pf-foto{position:relative;flex:none}
+.pf-foto .avatar{display:grid;place-items:center;width:104px;height:104px;border-radius:22px;overflow:hidden;font-size:2rem;box-shadow:0 8px 20px -12px rgba(43,22,34,.55)}
+.pf-foto .avatar img{width:100%;height:100%;object-fit:cover}
+.pf-quem{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.pf-nome{display:flex;align-items:center;gap:8px;margin:0;font-size:1.5rem;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.pf-sexo{font-weight:800}
+.pf-sexo.macho{color:#2F8FD8}
+.pf-sexo.femea{color:#E0479E}
+.pf-selo{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#EAF5DC;color:#2E5A12;font-size:13px;font-weight:800}
+.pf-selo svg{width:16px;height:16px;fill:#5C9A2E}
+.pf-trocar{color:var(--marca);font-size:var(--t-ui);font-weight:800;text-decoration:underline;cursor:pointer}
+.pf-card{padding:var(--e-4);border-radius:calc(var(--raio) - 4px);background:var(--superficie);box-shadow:0 0 0 1px var(--linha),0 6px 18px -14px rgba(43,22,34,.45)}
+.pf-card .card-tit svg{fill:currentColor;stroke:none}
+.pf-card textarea{min-height:84px}
+.pet-form2 .doacao{margin:var(--e-4) 0 0}
+.pet-form2 .btn-salvar{width:100%;margin-top:var(--e-4)}
+@media (max-width:600px){
+  .pet-form2 .titulo-linha h2{font-size:1.35rem}
+  .pf-foto .avatar{width:84px;height:84px;border-radius:18px}
+  .pf-nome{font-size:1.25rem}
+  .pf-card{padding:var(--e-3)}
+  .pet-form2 .duas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media (max-width:340px){.pet-form2 .duas{grid-template-columns:minmax(0,1fr)}}
+.pet-form2 .dica-adocao svg,.pf-foto .foto-cam svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pet-form2 .dica-adocao .dica-seta{stroke-width:2.4}
+.pf-foto .foto-cam{position:absolute;right:-8px;bottom:-6px}

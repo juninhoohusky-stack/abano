@@ -844,9 +844,22 @@
       atualizarDoacao((p && p.tipo_sanguineo) || "");
       atualizarEspecieNome();
       avatar($("pet-previa"), p && p.foto_url, p ? p.nome : "+");
+      $("sub-pet").textContent = p ? "Atualize as informações do pet." : "Cadastre um pet que vive com você.";
+      fpet.querySelector("button[type=submit]").textContent = p ? "Salvar alterações" : "Salvar pet";
+      previaPet();
       dialogo.showModal();
       fpet.nome.focus();
     }
+    // Nome e sexo aparecem ao lado da foto enquanto a pessoa preenche
+    function previaPet() {
+      $("pf-nome").textContent = fpet.nome.value.trim() || "Seu pet";
+      var sx = fpet.sexo.value, el = $("pf-sexo");
+      el.textContent = sx === "macho" ? "♂" : sx === "femea" ? "♀" : "";
+      el.className = "pf-sexo" + (sx ? " " + sx : "");
+      el.setAttribute("aria-label", sx === "macho" ? "Macho" : sx === "femea" ? "Fêmea" : "");
+    }
+    fpet.nome.addEventListener("input", previaPet);
+    fpet.sexo.addEventListener("change", previaPet);
     $("btn-add-pet").addEventListener("click", function () { abrirPet(null); });
     $("fechar-pet").addEventListener("click", function () { dialogo.close(); });
     $("foto-pet").addEventListener("change", function () {

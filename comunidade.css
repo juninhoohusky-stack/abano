@@ -1732,3 +1732,6 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
   .c-respostas > .comentario.resposta::before{left:-16px;width:11px}
 }
 .c-cab{line-height:1.25}
+
+/* Mensagens: no computador a Comunidade já mostra o ícone próprio no topo */
+@media (min-width:901px){.pag-comunidade .topo-msg{display:none}}

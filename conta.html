@@ -25,15 +25,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261215b">
+<link rel="stylesheet" href="site.css?v=20261216a">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
-<script src="site.js?v=20261215a" defer></script>
+<script src="site.js?v=20261216a" defer></script>
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261216d" defer></script>
+<script src="conta.js?v=20261216e" defer></script>
 <script src="conta-care.js?v=20261215a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
@@ -221,7 +221,7 @@
   @media (max-width:600px){.doacao{padding:var(--e-4)}.doacao-opcoes{grid-template-columns:1fr}}
 
 </style>
-<link rel="stylesheet" href="conta-novo.css?v=20261216a">
+<link rel="stylesheet" href="conta-novo.css?v=20261216b">
 </head>
 <body>
 
@@ -340,7 +340,7 @@
               <div class="foto-grande"><span class="avatar" id="perfil-foto" aria-hidden="true"></span><label class="foto-cam" for="foto-perfil" aria-label="Trocar foto do perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></label></div>
               <div class="foto-txt">
                 <h3>Foto do perfil</h3>
-                <p>Use uma foto sua, do seu pet ou uma que te represente na Comunidade.</p>
+                <p>Coloque uma foto <b>sua</b>, do tutor, para a Comunidade conhecer quem está por trás dos pets. A foto dos seus pets você cadastra em <a href="conta.html#pets">Meus pets</a>.</p>
                 <div class="foto-linha">
                   <label class="btn btn-sec arquivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span>Trocar foto</span><input type="file" id="foto-perfil" accept="image/jpeg,image/png,image/webp,image/heic"></label>
                   <button type="button" class="link-botao" id="tirar-foto-perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/></svg><span>Remover foto</span></button>
@@ -493,23 +493,25 @@
   </section>
 
   <dialog class="dialogo" id="dialogo-pet" aria-labelledby="titulo-pet">
-    <form class="fc" id="form-pet" novalidate>
+    <form class="fc pet-form2" id="form-pet" novalidate>
       <div class="titulo-linha">
-        <h2 id="titulo-pet">Adicionar pet</h2>
+        <div><h2 id="titulo-pet">Adicionar pet</h2><p class="pf-sub" id="sub-pet">Cadastre um pet que vive com você.</p></div>
         <button type="button" class="fechar" id="fechar-pet" aria-label="Fechar">&times;</button>
       </div>
-      <p class="dica-adocao">Aqui ficam os pets que <b>vivem com você</b>. Quer encontrar um novo lar para um animal? Não cadastre aqui: <a href="ong.html">anuncie na Adoção</a>.</p>
-      <div class="foto-linha">
-        <span class="avatar" id="pet-previa" aria-hidden="true"></span>
-        <label class="btn btn-sec arquivo">Escolher foto<input type="file" id="foto-pet" accept="image/jpeg,image/png,image/webp,image/heic"></label>
+      <a class="dica-adocao" href="ong.html"><svg class="dica-casa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h5.5"/><path d="M17 4.5V8"/><path d="M16.5 20.5s-3.5-2.1-3.5-4.5a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1c0 2.4-3.5 4.5-3.5 4.5z"/></svg><span>Aqui ficam os pets que <b>vivem com você</b>. Quer encontrar um novo lar para um animal? Não cadastre aqui: <u>anuncie na Adoção.</u></span><svg class="dica-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+      <div class="pf-topo">
+        <div class="pf-foto"><span class="avatar" id="pet-previa" aria-hidden="true"></span><label class="foto-cam" for="foto-pet" aria-label="Escolher foto do pet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></label><input type="file" id="foto-pet" class="sr" accept="image/jpeg,image/png,image/webp,image/heic"></div>
+        <div class="pf-quem"><p class="pf-nome"><span id="pf-nome">Seu pet</span> <span class="pf-sexo" id="pf-sexo"></span></p><span class="pf-selo"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6" cy="10" rx="2.1" ry="2.6"/><ellipse cx="10" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="14" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="18" cy="10" rx="2.1" ry="2.6"/><path d="M12 11.5c-3 0-6 4.2-6 6.6 0 1.6 1.3 2.4 2.8 2.4 1.3 0 2.1-.7 3.2-.7s1.9.7 3.2.7c1.5 0 2.8-.8 2.8-2.4 0-2.4-3-6.6-6-6.6z"/></svg>Pet que vive com você</span><label class="pf-trocar" for="foto-pet">Escolher foto</label></div>
       </div>
+      <div class="pf-card">
+      <h3 class="card-tit"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6" cy="10" rx="2.1" ry="2.6"/><ellipse cx="10" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="14" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="18" cy="10" rx="2.1" ry="2.6"/><path d="M12 11.5c-3 0-6 4.2-6 6.6 0 1.6 1.3 2.4 2.8 2.4 1.3 0 2.1-.7 3.2-.7s1.9.7 3.2.7c1.5 0 2.8-.8 2.8-2.4 0-2.4-3-6.6-6-6.6z"/></svg>Informações do pet</h3>
       <div class="duas">
         <div>
-          <label class="rot" for="pet-nome">Nome</label>
+          <label class="rot" for="pet-nome">Nome <span class="obrig" aria-hidden="true">*</span></label>
           <input id="pet-nome" name="nome" type="text" maxlength="40" required>
         </div>
         <div>
-          <label class="rot" for="pet-especie">Espécie</label>
+          <label class="rot" for="pet-especie">Espécie <span class="obrig" aria-hidden="true">*</span></label>
           <select id="pet-especie" name="especie" required>
             <option value="">Escolha</option>
             <option value="cachorro">Cachorro</option>
@@ -532,7 +534,7 @@
         <div>
           <label class="rot" for="pet-nascimento">Data de nascimento <span class="opcional">(opcional)</span></label>
           <input id="pet-nascimento" name="nascimento" type="date" min="1990-01-01" aria-describedby="pet-nasc-ajuda">
-          <span class="ajuda" id="pet-nasc-ajuda">Não sabe o dia exato? Coloque uma data aproximada.</span>
+          <span class="ajuda" id="pet-nasc-ajuda">Não sabe o dia? Pode ser aproximada.</span>
         </div>
         <div>
           <label class="rot" for="pet-sexo">Sexo <span class="opcional">(opcional)</span></label>
@@ -546,6 +548,9 @@
           <label class="rot" for="pet-perso">Personalidade <span class="opcional">(opcional)</span></label>
           <input id="pet-perso" name="personalidade" type="text" maxlength="120" placeholder="Ex.: brincalhão, falante">
         </div>
+      </div>
+      <label class="rot" for="pet-desc">Sobre o pet <span class="opcional">(opcional)</span></label>
+      <textarea id="pet-desc" name="descricao" maxlength="500" placeholder="Conte um pouco: manias, do que gosta, a história dele…"></textarea>
       </div>
       <fieldset class="doacao" id="pet-doacao" hidden>
         <legend><span class="doacao-gota"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8s6.6 7 6.6 11.7a6.6 6.6 0 0 1-13.2 0C5.4 9.8 12 2.8 12 2.8z" fill="currentColor"/><path d="M12 10.6v6.2M8.9 13.7h6.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>Doação de sangue</legend>
@@ -562,10 +567,8 @@
           <p class="doacao-pub">O pet aparece na página <a href="doador-de-sangue.html" target="_blank" rel="noopener">Doador de sangue</a> com a cidade do seu perfil e o link para o seu perfil na Comunidade.</p>
         </div>
       </fieldset>
-      <label class="rot" for="pet-desc">Sobre o pet <span class="opcional">(opcional)</span></label>
-      <textarea id="pet-desc" name="descricao" maxlength="500"></textarea>
       <p class="aviso-conta" id="aviso-pet" role="alert" hidden></p>
-      <button type="submit" class="btn">Salvar pet</button>
+      <button type="submit" class="btn btn-salvar">Salvar pet</button>
     </form>
   </dialog>
 

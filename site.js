@@ -577,6 +577,14 @@ window.abanoIcone = function (n) {
   if (/[?&]v=notificacoes/.test(location.search)) a.setAttribute("aria-current", "page");
   var antes = topo.querySelector(".topo-busca") || topo.querySelector(".topo-entrar") || topo.querySelector(".topo-cta");
   topo.insertBefore(a, antes ? antes.nextSibling : null);
+  // Mensagens ao lado do sininho (no computador, a Comunidade já tem o próprio ícone no topo)
+  var m = document.createElement("a");
+  m.className = "topo-sino topo-msg";
+  m.href = "comunidade/?v=mensagens";
+  m.setAttribute("aria-label", "Mensagens");
+  m.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M8.2 11.8h.01M12 11.8h.01M15.8 11.8h.01" stroke-width="2.6"/></svg><b data-msg-site hidden></b>';
+  if (/[?&]v=mensagens/.test(location.search)) m.setAttribute("aria-current", "page");
+  topo.insertBefore(m, a.nextSibling);
   // Conta os avisos novos (chave pública do site, a mesma do lista.js)
   function contar() {
     var s = null;
@@ -595,6 +603,11 @@ window.abanoIcone = function (n) {
       window.abanoIcone(n + (typeof msgs === "number" ? msgs : 0));
       document.querySelectorAll("[data-sino-num]").forEach(function (el) { el.textContent = n > 99 ? "99+" : String(n || ""); el.hidden = !n; });
       a.setAttribute("aria-label", n ? "Notificações: " + n + (n === 1 ? " nova" : " novas") : "Notificações");
+      if (typeof msgs === "number") {
+        var bm = m.querySelector("[data-msg-site]");
+        bm.textContent = msgs > 99 ? "99+" : String(msgs || ""); bm.hidden = !msgs;
+        m.setAttribute("aria-label", msgs ? "Mensagens: " + msgs + (msgs === 1 ? " nova" : " novas") : "Mensagens");
+      }
     }).catch(function () {});
   }
   contar();
