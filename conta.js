@@ -791,6 +791,15 @@
       coracao: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
       estrela: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>'
     };
+    // "3 anos", "1 ano e 4 meses", "5 meses"
+    function idadeDe(iso) {
+      var n = new Date(iso + "T12:00:00"), h = new Date();
+      var meses = (h.getFullYear() - n.getFullYear()) * 12 + (h.getMonth() - n.getMonth()) - (h.getDate() < n.getDate() ? 1 : 0);
+      if (meses < 1) return "Recém-nascido";
+      var a = Math.floor(meses / 12), m = meses % 12;
+      if (!a) return m + (m === 1 ? " mês" : " meses");
+      return a + (a === 1 ? " ano" : " anos") + (a < 3 && m ? " e " + m + (m === 1 ? " mês" : " meses") : "");
+    }
     function sexoDe(p) { return p.sexo === "macho" ? '<span class="sx macho" title="Macho" aria-label="Macho">♂</span>' : p.sexo === "femea" ? '<span class="sx femea" title="Fêmea" aria-label="Fêmea">♀</span>' : ""; }
     function escH(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function desenharPets() {
@@ -804,7 +813,7 @@
         var nv = dataNiver(niverPets[p.id]);
         li.innerHTML = '<div class="pc-foto"><span class="pet-foto"></span><button type="button" class="pc-lapis" aria-label="Editar ' + escH(p.nome) + '">' + svg(ICO.lapis) + "</button></div>" +
           '<div class="pc-info"><h3><span>' + escH(p.nome) + "</span>" + sexoDe(p) + "</h3>" +
-          (raca ? '<p class="pc-raca">' + escH(raca) + (p.idade ? " · " + escH(p.idade) : "") + "</p>" : "") +
+          (raca ? '<p class="pc-raca">' + escH(raca) + (niverPets[p.id] ? " · " + escH(idadeDe(niverPets[p.id])) : p.idade ? " · " + escH(p.idade) : "") + "</p>" : "") +
           (nv ? '<p class="pc-niver">' + svg(ICO.bolo) + "<span>" + escH(nv) + "</span></p>" : "") +
           (p.personalidade ? '<p class="pc-perso">' + escH(p.personalidade) + "</p>" : "") + '<span class="pc-selo"></span></div>' +
           '<div class="pc-acoes"><a class="btn" href="caderneta.html?pet=' + encodeURIComponent(p.id) + '" aria-label="Abrir a caderneta de ' + escH(p.nome) + ': história, saúde, peso e documentos">' + svg(ICO.cad) + "<span>Caderneta</span></a>" +
@@ -823,10 +832,12 @@
       fpet.reset();
       aviso(avisoPet, "");
       $("titulo-pet").textContent = p ? "Editar " + p.nome : "Adicionar pet";
+      var hojeN = new Date(); fpet.nascimento.max = hojeN.getFullYear() + "-" + String(hojeN.getMonth() + 1).padStart(2, "0") + "-" + String(hojeN.getDate()).padStart(2, "0");
       if (p) {
         fpet.nome.value = p.nome; fpet.especie.value = p.especie; fpet.especie_nome.value = p.especie_nome || ""; fpet.raca.value = p.raca || "";
-        fpet.idade.value = p.idade || ""; fpet.sexo.value = p.sexo || ""; fpet.personalidade.value = p.personalidade || "";
+        fpet.sexo.value = p.sexo || ""; fpet.personalidade.value = p.personalidade || "";
         fpet.descricao.value = p.descricao || "";
+        fpet.nascimento.value = niverPets[p.id] || "";
       }
       var marcado = fpet.querySelector('input[name="doador"][value="' + ((p && p.doador_sangue) || "") + '"]');
       if (marcado) marcado.checked = true;
@@ -856,7 +867,7 @@
         especie: fpet.especie.value,
         especie_nome: fpet.especie.value === "outro" ? fpet.especie_nome.value.trim() || null : null,
         raca: fpet.raca.value.trim() || null,
-        idade: fpet.idade.value.trim() || null,
+
         sexo: fpet.sexo.value || null,
         personalidade: fpet.personalidade.value.trim() || null,
         descricao: fpet.descricao.value.trim() || null
@@ -872,6 +883,13 @@
       if (!dados.especie) { aviso(avisoPet, "Escolha a espécie."); fpet.especie.focus(); return; }
       marcar(fpet.especie_nome, dados.especie === "outro" && !dados.especie_nome);
       if (dados.especie === "outro" && (!dados.especie_nome || dados.especie_nome.length < 2)) { aviso(avisoPet, "Escreva qual é o animal (ex.: cabrito, porco, cavalo)."); fpet.especie_nome.focus(); return; }
+      // Data de nascimento: fica na caderneta do pet (a mesma do aniversário e da certidão);
+      // a idade escrita é calculada a partir dela, para os lugares que mostram "3 anos"
+      var nasc = fpet.nascimento.value || "", nascAntes = editando ? niverPets[editando.id] || "" : "";
+      if (nasc && (nasc > fpet.nascimento.max || nasc < "1990-01-01")) { marcar(fpet.nascimento, true); aviso(avisoPet, "Confira a data de nascimento."); fpet.nascimento.focus(); return; }
+      marcar(fpet.nascimento, false);
+      if (nasc) dados.idade = idadeDe(nasc);
+      else if (nascAntes) dados.idade = null;
       var botao = fpet.querySelector("button[type=submit]");
       ocupado(botao, true, "Salvando…");
       var antiga = editando && editando.foto_url;
@@ -879,7 +897,7 @@
       foto.then(function (url) {
         if (url) dados.foto_url = url;
         function salvar(d) {
-          return editando ? sb.from("pets").update(d).eq("id", editando.id) : sb.from("pets").insert(Object.assign({ dono: conta.id }, d));
+          return editando ? sb.from("pets").update(d).eq("id", editando.id) : sb.from("pets").insert(Object.assign({ dono: conta.id }, d)).select("id").single();
         }
         // Se o banco ainda não tem os campos de doação, salva o resto do pet mesmo assim
         return salvar(dados).then(function (r) {
@@ -898,8 +916,15 @@
         }).then(function (r) {
           if (r.error) { if (url) apagarFoto(url); throw r.error; }
           if (url && antiga) apagarFoto(antiga);
-          dialogo.close();
-          carregarPets();
+          var idPet = editando ? editando.id : r.data && r.data.id;
+          var gravarNasc = idPet && nasc !== nascAntes
+            ? sb.from("pet_ficha").upsert({ pet: idPet, dono: conta.id, nascimento: nasc || null }, { onConflict: "pet" }).then(function (f) {
+                if (f.error) aviso($("aviso-pets"), "O pet foi salvo, mas a data de nascimento não. Tente de novo pela Caderneta.");
+                else if (nasc) { niverPets[idPet] = nasc; try { var x = JSON.parse(localStorage.getItem("abano-doc-" + idPet) || "{}"); x.nascimento = nasc; localStorage.setItem("abano-doc-" + idPet, JSON.stringify(x)); } catch (e) {} }
+                else delete niverPets[idPet];
+              })
+            : Promise.resolve();
+          return gravarNasc.then(function () { dialogo.close(); carregarPets(); });
         });
       }).catch(function (err) { aviso(avisoPet, err.code ? traduzir(err) : err.message); })
         .then(function () { ocupado(botao, false); });
