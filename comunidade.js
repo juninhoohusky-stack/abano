@@ -878,12 +878,12 @@
       if (f.data) { p.votos = f.data.votos; p.total_votos = f.data.total_votos; }
       atualizarCartao(id);
     },
-    async compartilhar(id) {
-      const p = est.posts.get(id);
-      const url = "https://abano.com.br/" + linkPost(id);
-      const titulo = p && p.texto ? p.texto.slice(0, 80) : "Publicação na Comunidade Abanô";
-      if (navigator.share) { try { await navigator.share({ title: titulo, url: url }); } catch (e) {} return; }
-      try { await navigator.clipboard.writeText(url); toast("Link copiado!"); } catch (e) { prompt("Copie o link:", url); }
+    compartilhar(id) {
+      abrirOpcoes([
+        ["Compartilhar no Story", () => story.abrir(id)],
+        ["Enviar o link (WhatsApp e outros)", () => enviarLink(id)],
+        ["Copiar link", () => copiarLink(id)]
+      ]);
     },
     expandir(id, _o, b) {
       const p = est.posts.get(id), t = b.closest(".txt"); if (!p || !t) return;
@@ -1077,17 +1077,208 @@
     toast(fixar ? "Publicação fixada no topo do clube." : "Publicação desafixada.");
     if (q.get("c") === p.clube) telaClube(p.clube);
   }
+  function urlPost(id) { return "https://abano.com.br/" + linkPost(id); }
+  async function enviarLink(id) {
+    const p = est.posts.get(id);
+    const titulo = p && p.texto ? p.texto.slice(0, 80) : "Publicação na Comunidade Abanô";
+    if (navigator.share) { try { await navigator.share({ title: titulo, url: urlPost(id) }); } catch (e) {} return; }
+    copiarLink(id);
+  }
+  async function copiarLink(id) {
+    const url = urlPost(id);
+    try { await navigator.clipboard.writeText(url); toast("Link copiado!"); } catch (e) { prompt("Copie o link:", url); }
+  }
+
+  // ---------- Arte para o Story (1080 x 1920) ----------
+  const story = (() => {
+    const W = 1080, H = 1920, TINTA = "#2B1622", SUAVE = "#6B5462", MAG = "#D10F5E";
+    const F = (peso, tam) => `${peso} ${tam}px Nunito, "Segoe UI", Roboto, Arial, sans-serif`;
+    let dlg, atual = null;
+    function carregar(src) {
+      return new Promise((ok) => {
+        if (!src) return ok(null);
+        const i = new Image();
+        i.crossOrigin = "anonymous";
+        i.onload = () => ok(i); i.onerror = () => ok(null);
+        i.src = src;
+      });
+    }
+    function caminho(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    function cobrir(c, img, x, y, w, h, r) {
+      c.save(); caminho(c, x, y, w, h, r); c.clip();
+      const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+      c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      c.restore();
+    }
+    function linhas(c, texto, larg, max) {
+      const out = [];
+      String(texto || "").replace(/\r/g, "").split("\n").forEach((par) => {
+        let l = "";
+        par.split(/\s+/).filter(Boolean).forEach((pal) => {
+          const t = l ? l + " " + pal : pal;
+          if (c.measureText(t).width <= larg || !l) l = t; else { out.push(l); l = pal; }
+        });
+        if (l) out.push(l);
+      });
+      if (out.length > max) {
+        const cort = out.slice(0, max);
+        let u = cort[max - 1];
+        while (u && c.measureText(u + "…").width > larg) u = u.slice(0, -1);
+        cort[max - 1] = u.replace(/\s+\S*$/, "") + "…";
+        return cort;
+      }
+      return out;
+    }
+    function limpar(t) { return String(t || "").replace(/(^|\s)[*_](\S[^*_\n]*\S|\S)[*_](?=\s|$|[.,!?;:])/g, "$1$2").trim(); }
+    async function gerar(p) {
+      await Promise.all([document.fonts.load(F(900, 40)), document.fonts.load(F(700, 40))]).catch(() => {});
+      const perfil = p.perfil || {};
+      const fotos = (p.fotos || []).filter((f) => String(f).indexOf(PASTA_FOTOS) === 0);
+      const yt = p.video_url ? idYoutube(p.video_url) : null;
+      const [logo, avatar, midia] = await Promise.all([
+        carregar("icone-192.png"),
+        carregar(perfil.foto_url && String(perfil.foto_url).indexOf(PASTA_FOTOS) === 0 ? perfil.foto_url : null),
+        carregar(fotos[0] || (yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null))
+      ]);
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const c = cv.getContext("2d");
+      // Fundo
+      const g = c.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#D10F5E"); g.addColorStop(.55, "#F0457F"); g.addColorStop(1, "#FF8A1E");
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = "rgba(255,255,255,.08)";
+      [[930, 200, 260], [120, 1700, 300], [980, 1500, 140]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+      // Marca
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(130, 150, 54, 0, Math.PI * 2); c.fill();
+      if (logo) { c.save(); caminho(c, 80, 100, 100, 100, 26); c.clip(); c.drawImage(logo, 80, 100, 100, 100); c.restore(); }
+      c.textBaseline = "middle"; c.fillStyle = "#fff";
+      c.font = F(900, 66); c.fillText("abanô", 202, 142);
+      c.font = F(700, 30); c.globalAlpha = .9; c.fillText("Comunidade de tutores", 204, 196); c.globalAlpha = 1;
+      // Cartão: mede antes de desenhar
+      const X = 80, CW = 920, PAD = 44, IW = CW - PAD * 2;
+      const temMidia = !!midia, enquete = p.tipo === "enquete" && Array.isArray(p.opcoes);
+      const tamTxt = temMidia || enquete ? 38 : 52, altLinha = Math.round(tamTxt * 1.32);
+      c.font = F(700, tamTxt);
+      const txt = linhas(c, limpar(p.texto), IW, temMidia ? 4 : enquete ? 3 : 11);
+      const alturaMidia = temMidia ? (yt && !fotos.length ? Math.round(IW * 9 / 16) : IW) : 0;
+      const ops = enquete ? p.opcoes.slice(0, 4) : [];
+      let h = PAD + 104 + 32;
+      if (temMidia) h += alturaMidia + 32;
+      if (txt.length) h += txt.length * altLinha + 12;
+      if (ops.length) h += ops.length * 96 + 8;
+      h += PAD - 12;
+      const topo = 290, fundo = 1560, Y = Math.max(topo, Math.round(topo + (fundo - topo - h) / 2));
+      c.save(); c.shadowColor = "rgba(60,0,30,.35)"; c.shadowBlur = 60; c.shadowOffsetY = 24;
+      c.fillStyle = "#fff"; caminho(c, X, Y, CW, h, 48); c.fill(); c.restore();
+      // Autor
+      let y = Y + PAD;
+      if (avatar) { c.save(); c.beginPath(); c.arc(X + PAD + 52, y + 52, 52, 0, Math.PI * 2); c.clip(); cobrir(c, avatar, X + PAD, y, 104, 104, 0); c.restore(); }
+      else {
+        c.fillStyle = MAG; c.beginPath(); c.arc(X + PAD + 52, y + 52, 52, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#fff"; c.font = F(900, 48); c.textAlign = "center"; c.fillText((perfil.nome || "?").trim().charAt(0).toUpperCase(), X + PAD + 52, y + 54); c.textAlign = "left";
+      }
+      const tx = X + PAD + 128, larg = IW - 128;
+      c.fillStyle = TINTA; c.font = F(900, 40);
+      c.fillText(linhas(c, perfil.nome || "Tutor do Abanô", larg, 1)[0] || "", tx, y + 34);
+      c.fillStyle = SUAVE; c.font = F(700, 30);
+      c.fillText(perfil.usuario ? "@" + perfil.usuario : "Comunidade Abanô", tx, y + 78);
+      y += 104 + 32;
+      if (temMidia) {
+        cobrir(c, midia, X + PAD, y, IW, alturaMidia, 28);
+        if (yt && !fotos.length) {
+          const cx = X + PAD + IW / 2, cy = y + alturaMidia / 2;
+          c.fillStyle = "rgba(0,0,0,.55)"; c.beginPath(); c.arc(cx, cy, 64, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#fff"; c.beginPath(); c.moveTo(cx - 20, cy - 32); c.lineTo(cx + 34, cy); c.lineTo(cx - 20, cy + 32); c.closePath(); c.fill();
+        }
+        if (fotos.length > 1) {
+          c.font = F(800, 28); const t = "+" + (fotos.length - 1) + (fotos.length === 2 ? " foto" : " fotos"), tw = c.measureText(t).width + 36;
+          c.fillStyle = "rgba(0,0,0,.6)"; caminho(c, X + PAD + IW - tw - 20, y + 20, tw, 52, 26); c.fill();
+          c.fillStyle = "#fff"; c.fillText(t, X + PAD + IW - tw - 2, y + 47);
+        }
+        y += alturaMidia + 32;
+      }
+      c.fillStyle = TINTA; c.font = F(700, tamTxt); c.textBaseline = "alphabetic";
+      txt.forEach((l, i) => c.fillText(l, X + PAD, y + tamTxt + i * altLinha));
+      y += txt.length * altLinha + 12;
+      c.textBaseline = "middle";
+      ops.forEach((o) => {
+        c.strokeStyle = "#F3D3DF"; c.lineWidth = 4; caminho(c, X + PAD, y, IW, 80, 40); c.stroke();
+        c.fillStyle = TINTA; c.font = F(800, 32); c.fillText(linhas(c, o, IW - 64, 1)[0] || "", X + PAD + 32, y + 41);
+        y += 96;
+      });
+      // Rodapé (espaço livre acima para o sticker de link)
+      c.textAlign = "center"; c.fillStyle = "#fff";
+      c.font = F(900, 44); c.fillText("Veja no Abanô", W / 2, 1720);
+      c.font = F(700, 32); c.globalAlpha = .92; c.fillText("abano.com.br/comunidade", W / 2, 1780); c.globalAlpha = 1;
+      c.textAlign = "left";
+      return new Promise((ok) => cv.toBlob((b) => ok(b), "image/png"));
+    }
+    function montar() {
+      dlg = document.createElement("dialog");
+      dlg.className = "story-dialogo";
+      dlg.setAttribute("aria-labelledby", "story-titulo");
+      dlg.innerHTML = `<div class="story-topo"><h2 id="story-titulo">Compartilhar no Story</h2><button type="button" class="story-fechar" aria-label="Fechar">&times;</button></div>
+        <div class="story-previa"><img alt="Arte da publicação para o Story"><p class="story-carregando">Preparando a arte…</p></div>
+        <p class="story-dica">No Instagram, toque em <b>Story</b>. Depois use o <b>sticker de link</b> e cole o link da publicação: ele já fica copiado.</p>
+        <div class="story-acoes"><button type="button" class="btn" data-s="partilhar">Compartilhar no Story</button><button type="button" class="btn btn-sec" data-s="baixar">Baixar imagem</button></div>`;
+      document.body.appendChild(dlg);
+      dlg.querySelector(".story-fechar").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      dlg.querySelector('[data-s="partilhar"]').addEventListener("click", partilhar);
+      dlg.querySelector('[data-s="baixar"]').addEventListener("click", baixar);
+    }
+    function copiar() { try { navigator.clipboard.writeText(urlPost(atual.id)).catch(() => {}); } catch (e) {} }
+    async function partilhar() {
+      if (!atual || !atual.arquivo) return;
+      copiar();
+      const dados = { files: [atual.arquivo] };
+      if (navigator.canShare && navigator.canShare(dados)) {
+        try { await navigator.share(dados); toast("Link copiado! No Story, use o sticker de link e cole."); } catch (e) {}
+        return;
+      }
+      baixar(true);
+    }
+    function baixar(semCopiar) {
+      if (!atual || !atual.arquivo) return;
+      if (semCopiar !== true) copiar();
+      const a = document.createElement("a");
+      a.href = atual.url; a.download = atual.arquivo.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast("Imagem baixada e link copiado! Poste no Story e use o sticker de link.");
+    }
+    async function abrir(id) {
+      const p = est.posts.get(id); if (!p) return;
+      if (!dlg) montar();
+      if (atual && atual.url) URL.revokeObjectURL(atual.url);
+      atual = { id };
+      const img = dlg.querySelector(".story-previa img"), car = dlg.querySelector(".story-carregando");
+      img.hidden = true; car.hidden = false; car.textContent = "Preparando a arte…";
+      dlg.querySelectorAll(".story-acoes .btn").forEach((b) => { b.disabled = true; });
+      dlg.showModal();
+      const blob = await gerar(p).catch(() => null);
+      if (!blob || atual.id !== id) { if (!blob) car.textContent = "Não deu para preparar a arte agora. Tente de novo."; return; }
+      atual.arquivo = new File([blob], "abano-story.png", { type: "image/png" });
+      atual.url = URL.createObjectURL(blob);
+      img.src = atual.url; img.hidden = false; car.hidden = true;
+      dlg.querySelectorAll(".story-acoes .btn").forEach((b) => { b.disabled = false; });
+    }
+    return { abrir, gerar };
+  })();
+
   acoes.opcoes = (id) => {
     const p = est.posts.get(id); if (!p) return;
     const u = (p.perfil || {}).usuario;
     const adm = est.admin && p.clube ? [est.fixados.get(p.clube) === p.id ? ["Desafixar do clube", () => fixar(p, false)] : ["Fixar no topo do clube (regras)", () => fixar(p, true)]] : [];
     if (est.eu && p.autor === est.eu.id) {
       const editavel = p.especial !== "adocao_abano";
-      abrirOpcoes(adm.concat(editavel ? [["Editar publicação", () => acoes.editar(id)]] : [], [["Copiar link", () => acoes.compartilhar(id)], ["Apagar publicação", () => acoes.apagar(id), true]]));
+      abrirOpcoes(adm.concat(editavel ? [["Editar publicação", () => acoes.editar(id)]] : [], [["Copiar link", () => copiarLink(id)], ["Apagar publicação", () => acoes.apagar(id), true]]));
       return;
     }
     abrirOpcoes(adm.concat([
-      ["Copiar link", () => acoes.compartilhar(id)],
+      ["Copiar link", () => copiarLink(id)],
       ["Denunciar publicação", () => abrirDenuncia({ tipo: "post", id: id }), true],
       ["Bloquear @" + u, () => bloquear(p.autor, u), true]
     ]));
