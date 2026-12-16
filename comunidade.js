@@ -19,6 +19,9 @@
   const POR_PAGINA = 15;
   const SEL = "*, perfil:perfis!posts_autor_fkey(id,usuario,nome,foto_url), clube_info:clubes!posts_clube_fkey(id,nome)";
   const PASTA_FOTOS = SUPABASE_URL + "/storage/v1/object/public/fotos/";
+  // GIFs nos comentários: busca no GIPHY (chave pública da API, feita para ficar no site). Vazia = sem busca, só GIF do aparelho.
+  const GIPHY_KEY = "";
+  const GIF_OK = /^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9]+\/200\.webp$/;
   const est = { admin: false, fixados: new Map(), sessao: null, eu: null, curtidas: new Set(), salvos: new Set(), votos: new Map(), clubes: new Set(), seguindo: new Set(), bloqueados: new Set(), posts: new Map(), previas: new Map() };
 
   // ---------- Utilidades ----------
@@ -312,6 +315,12 @@
   const EMOJIS = ("🐶 🐱 🐾 🐕 🐈 🐩 🦮 🐕‍🦺 🐈‍⬛ 🐺 🐰 🐹 🐦 🐠 🐢 🦴 🎾 🧸 🏠 🛁 ✂️ 🍖 🥩 🐟 🩺 💉 💊 " +
     "❤️ 🧡 💛 💚 💙 💜 🩷 🤍 💕 😍 🥰 😘 😊 😄 😁 😂 🤣 😅 😉 😎 🤩 🥳 😇 🤗 🤔 🙄 😴 😢 😭 🥺 😮 😱 😡 " +
     "🙏 👏 👍 👎 🙌 💪 👀 ✨ 🔥 🎉 🎂 🎁 🌟 ☀️ 🌈 🌸 🌻 🍀 🎄 📸 📍 🚗 ✅ ❌ ⚠️ ❓ ❗ 💬").split(" ");
+  const ACEITA_FOTO = "image/jpeg,image/png,image/webp,image/heic,image/gif";
+  function botoesAnexo(onde) {
+    return `<label class="btn-foto-c" title="Foto ou GIF do aparelho"><span class="sr">Adicionar foto ou GIF ${onde}</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_TIPO.foto}</svg><input type="file" accept="${ACEITA_FOTO}" hidden></label>` +
+      (GIPHY_KEY ? `<button type="button" class="btn-gif-c" title="Buscar GIF" aria-haspopup="dialog"><span class="sr">Buscar GIF</span><span aria-hidden="true">GIF</span></button>` : "");
+  }
+  const previaAnexo = (alt) => `<div class="previa-foto-c" hidden><span><img alt="${alt}"><button type="button" class="tirar-foto-c" aria-label="Tirar a foto ou o GIF">×</button></span></div>`;
   function botaoEmoji(alvo) {
     return `<button type="button" class="btn-emoji" data-emoji-alvo="${alvo}" aria-label="Inserir emoji" aria-haspopup="dialog" aria-expanded="false" title="Emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><path d="M9.2 9.8h.01M14.8 9.8h.01" stroke-width="2.6"/></svg></button>`;
   }
@@ -554,7 +563,7 @@
     const campo = foraDoClube(p)
       ? `<button type="button" class="coment-rapido coment-login" data-acao="comentar-login" data-id="${esc(p.id)}">${avatar(est.eu)}<span>Participe do clube para ${pergunta ? "responder" : "comentar"}…</span></button>`
       : est.eu && est.eu.aceitou
-      ? `<form class="coment-rapido" data-post="${esc(p.id)}">${avatar(est.eu)}<label class="sr" for="cr-${esc(p.id)}">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="cr-${esc(p.id)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="${pergunta ? "Responda com a sua experiência…" : "Adicione um comentário…"}"></textarea>${botaoEmoji("cr-" + esc(p.id))}<button type="submit" disabled>Publicar</button></form>`
+      ? `<form class="coment-rapido" data-post="${esc(p.id)}">${avatar(est.eu)}<label class="sr" for="cr-${esc(p.id)}">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="cr-${esc(p.id)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="${pergunta ? "Responda com a sua experiência…" : "Adicione um comentário…"}"></textarea>${botoesAnexo("ao comentário")}${botaoEmoji("cr-" + esc(p.id))}<button type="submit" disabled>Publicar</button>${previaAnexo("Foto ou GIF escolhido para o comentário")}</form>`
       : `<button type="button" class="coment-rapido coment-login" data-acao="comentar-login" data-id="${esc(p.id)}">${avatar(null)}<span>${pergunta ? "Entre para responder…" : "Entre para comentar…"}</span></button>`;
     return `<div class="post-coment" data-coment="${esc(p.id)}">${verTodos}<ol class="lista-comentarios lista-feed" data-lista-c="${esc(p.id)}">${itens}</ol>${campo}</div>`;
   }
@@ -1202,28 +1211,106 @@
     e.preventDefault();
     galeria.abrir([a.dataset.fotoC], 0, a.dataset.nome);
   });
-  // Foto na resposta de um comentário: escolher, ver a prévia e tirar
+  // Foto ou GIF no comentário e na resposta: escolher, ver a prévia e tirar
+  const FORM_COMENT = "form.coment-rapido, #form-comentar, .form-resposta";
+  function atualizarEnviar(f) {
+    if (!f.classList.contains("coment-rapido")) return;
+    f.querySelector("button[type=submit]").disabled = !(f.querySelector("textarea").value.trim() || f._foto || f._gif);
+  }
   function tirarFotoResposta(f) {
     const pv = f.querySelector(".previa-foto-c"); if (!pv) return;
     const img = pv.querySelector("img");
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.removeAttribute("src"); pv.hidden = true; f._foto = null;
+    if (img.src && img.src.indexOf("blob:") === 0) URL.revokeObjectURL(img.src);
+    img.removeAttribute("src"); pv.hidden = true; f._foto = null; f._gif = null;
     const inp = f.querySelector(".btn-foto-c input"); if (inp) inp.value = "";
+    atualizarEnviar(f);
+  }
+  function mostrarAnexo(f, src) {
+    const pv = f.querySelector(".previa-foto-c");
+    pv.querySelector("img").src = src; pv.hidden = false;
+    atualizarEnviar(f);
+    f.querySelector("textarea").focus();
   }
   document.addEventListener("change", (e) => {
     const inp = e.target.closest(".btn-foto-c input"); if (!inp) return;
-    const f = inp.closest(".form-resposta"), arq = inp.files && inp.files[0];
+    const f = inp.closest(FORM_COMENT), arq = inp.files && inp.files[0];
     if (!f || !arq) return;
-    if (!/^image\//.test(arq.type) && !/\.heic$/i.test(arq.name)) { toast("Escolha uma foto (JPG, PNG, WEBP ou HEIC)."); inp.value = ""; return; }
+    if (!/^image\//.test(arq.type) && !/\.heic$/i.test(arq.name)) { toast("Escolha uma foto ou um GIF (JPG, PNG, WEBP, HEIC ou GIF)."); inp.value = ""; return; }
+    if (arq.type === "image/gif" && arq.size > 8 * 1024 * 1024) { toast("Esse GIF é muito grande. Escolha um de até 8 MB."); inp.value = ""; return; }
     tirarFotoResposta(f);
     f._foto = arq;
-    const pv = f.querySelector(".previa-foto-c");
-    pv.querySelector("img").src = URL.createObjectURL(arq); pv.hidden = false;
-    f.querySelector("textarea").focus();
+    mostrarAnexo(f, URL.createObjectURL(arq));
   });
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".tirar-foto-c"); if (!b) return;
-    tirarFotoResposta(b.closest(".form-resposta"));
+    tirarFotoResposta(b.closest(FORM_COMENT));
+  });
+  // Envia a foto ou o GIF escolhido. GIF do aparelho sobe como está, para continuar animado.
+  async function subirAnexo(f) {
+    if (f._gif) return { gif: f._gif };
+    const arq = f._foto; if (!arq) return {};
+    toast(arq.type === "image/gif" ? "Enviando o GIF…" : "Enviando a foto…");
+    if (arq.type !== "image/gif") return { foto: await C.enviarFoto(est.eu.id, "comentario", arq) };
+    const caminho = est.eu.id + "/comentario-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ".gif";
+    const r = await sb.storage.from("fotos").upload(caminho, arq, { contentType: "image/gif", cacheControl: "31536000", upsert: false });
+    if (r.error) throw new Error(/mime|type/i.test(r.error.message || "") ? "Enviar GIF do aparelho fica disponível em instantes." : /size|large|grande/i.test(r.error.message || "") ? "Esse GIF é muito grande. Tente um menor." : "Não deu para enviar o GIF. Tente de novo.");
+    return { foto: PASTA_FOTOS + caminho };
+  }
+  const erroAnexo = (r, anexo) => {
+    const msg = r.error.message || "";
+    if (anexo.gif && /gif/.test(msg)) return "Comentar com GIF fica disponível em instantes.";
+    if ((anexo.foto || anexo.gif) && /foto|texto/.test(msg)) return "Comentar com foto fica disponível em instantes.";
+    return null;
+  };
+
+  // ---------- Busca de GIF (GIPHY) ----------
+  const buscaGif = (() => {
+    let dlg = null, alvo = null, tempo = null, pedido = 0;
+    function criar() {
+      dlg = document.createElement("dialog");
+      dlg.className = "gif-dialogo";
+      dlg.setAttribute("aria-label", "Escolher um GIF");
+      dlg.innerHTML = `<div class="gif-topo"><label class="sr" for="gif-busca">Buscar GIF</label><input id="gif-busca" type="search" placeholder="Buscar GIF…" autocomplete="off" enterkeyhint="search"><button type="button" class="gif-fechar" aria-label="Fechar">×</button></div>
+        <div class="gif-grade" role="list" aria-live="polite"></div>
+        <p class="gif-giphy">Powered by GIPHY</p>`;
+      document.body.appendChild(dlg);
+      const inp = dlg.querySelector("input");
+      inp.addEventListener("input", () => { clearTimeout(tempo); tempo = setTimeout(() => carregar(inp.value.trim()), 350); });
+      dlg.querySelector(".gif-fechar").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => {
+        if (e.target === dlg) { dlg.close(); return; }
+        const b = e.target.closest("[data-gif]"); if (!b || !alvo) return;
+        tirarFotoResposta(alvo);
+        alvo._gif = b.dataset.gif;
+        dlg.close();
+        mostrarAnexo(alvo, alvo._gif);
+      });
+    }
+    async function carregar(q) {
+      const grade = dlg.querySelector(".gif-grade"), meu = ++pedido;
+      grade.innerHTML = '<p class="gif-msg">Carregando…</p>';
+      const url = "https://api.giphy.com/v1/gifs/" + (q ? "search" : "trending") + "?api_key=" + encodeURIComponent(GIPHY_KEY) + "&limit=24&rating=g&lang=pt&bundle=messaging_non_clips" + (q ? "&q=" + encodeURIComponent(q) : "");
+      try {
+        const r = await fetch(url); const j = await r.json();
+        if (meu !== pedido) return;
+        const lista = (j.data || []).filter((g) => /^[A-Za-z0-9]+$/.test(g.id));
+        grade.innerHTML = lista.length ? lista.map((g) => `<button type="button" role="listitem" data-gif="https://media.giphy.com/media/${g.id}/200.webp"><img src="https://media.giphy.com/media/${g.id}/200w.webp" alt="${esc(g.title || "GIF")}" loading="lazy"></button>`).join("") : '<p class="gif-msg">Nenhum GIF encontrado. Tente outra palavra.</p>';
+      } catch (err) { if (meu === pedido) grade.innerHTML = '<p class="gif-msg">Não deu para carregar os GIFs. Tente de novo.</p>'; }
+    }
+    function abrir(f) {
+      if (!dlg) criar();
+      alvo = f;
+      const inp = dlg.querySelector("input"); inp.value = "";
+      dlg.showModal(); inp.focus();
+      carregar("");
+    }
+    return { abrir };
+  })();
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".btn-gif-c"); if (!b) return;
+    const f = b.closest(FORM_COMENT); if (!f) return;
+    if (!exigir({ tipo: "comentar" })) return;
+    buscaGif.abrir(f);
   });
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-galeria]");
@@ -1245,11 +1332,11 @@
     if (e.key !== "Enter" || e.shiftKey || e.isComposing || !(ta.classList && ta.classList.contains("campo-linhas"))) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     e.preventDefault();
-    if (ta.value.trim()) ta.form.requestSubmit();
+    if (ta.value.trim() || ta.form._foto || ta.form._gif) ta.form.requestSubmit();
   });
   document.addEventListener("input", (e) => {
     const f = e.target.closest(".coment-rapido");
-    if (f && f.tagName === "FORM") f.querySelector("button[type=submit]").disabled = !e.target.value.trim();
+    if (f && f.tagName === "FORM") atualizarEnviar(f);
   });
   document.addEventListener("click", (e) => {
     const c = e.target.closest("[data-cancelar-edicao]"); if (!c) return;
@@ -1279,13 +1366,16 @@
     if (!f) return;
     e.preventDefault();
     const id = f.dataset.post, campo = f.querySelector("textarea"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
-    if (!texto || !exigir({ tipo: "comentar", id: id }) || !liberadoNoClube(est.posts.get(id))) return;
+    if ((!texto && !f._foto && !f._gif) || !exigir({ tipo: "comentar", id: id }) || !liberadoNoClube(est.posts.get(id))) return;
     if (pareceVenda(texto)) { toast("Venda de animais não é permitida na Comunidade Abanô."); return; }
     botao.disabled = true; campo.disabled = true;
-    const r = await sb.from("comentarios").insert({ post: id, autor: est.eu.id, texto: texto }).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
+    let anexo;
+    try { anexo = await subirAnexo(f); }
+    catch (err) { botao.disabled = false; campo.disabled = false; toast(err.message || "Não deu para enviar a foto. Tente de novo."); return; }
+    const r = await sb.from("comentarios").insert(Object.assign({ post: id, autor: est.eu.id, texto: texto }, anexo)).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
     campo.disabled = false;
-    if (r.error) { botao.disabled = false; toast(erroMsg(r.error)); return; }
-    campo.value = ""; campo.style.height = "";
+    if (r.error) { if (anexo.foto) C.apagarFoto(anexo.foto); botao.disabled = false; toast(erroAnexo(r, anexo) || erroMsg(r.error)); return; }
+    campo.value = ""; campo.style.height = ""; tirarFotoResposta(f);
     if (window.abanoApp) window.abanoApp.convidarAvisos();
     const p = est.posts.get(id);
     if (p) {
@@ -1418,7 +1508,7 @@
         ${foraDoClube(p)
           ? `<button type="button" class="compor-fake" id="comentar-login">${avatar(est.eu)}<span>Participe do clube para ${pergunta ? "responder" : "comentar"}</span></button>`
           : est.eu && est.eu.aceitou
-          ? `<form class="comentar" id="form-comentar" novalidate>${avatar(est.eu)}<label class="sr" for="comentario-texto">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="comentario-texto" maxlength="2000" rows="1" placeholder="${pergunta ? "Escreva uma resposta…" : "Escreva um comentário…"}"></textarea>${barraFmt("comentario-texto")}<button type="submit" class="btn">${pergunta ? "Responder" : "Publicar"}</button><p class="aviso-conta" id="comentar-aviso" role="alert" hidden></p></form>`
+          ? `<form class="comentar" id="form-comentar" novalidate>${avatar(est.eu)}<label class="sr" for="comentario-texto">${pergunta ? "Sua resposta" : "Seu comentário"}</label><textarea id="comentario-texto" maxlength="2000" rows="1" placeholder="${pergunta ? "Escreva uma resposta…" : "Escreva um comentário…"}"></textarea>${barraFmt("comentario-texto")}${previaAnexo("Foto ou GIF escolhido para o comentário")}<div class="comentar-acoes">${botoesAnexo("ao comentário")}<button type="submit" class="btn">${pergunta ? "Responder" : "Publicar"}</button></div><p class="aviso-conta" id="comentar-aviso" role="alert" hidden></p></form>`
           : `<button type="button" class="compor-fake" id="comentar-login">${avatar(null)}<span>${pergunta ? "Entre para responder" : "Entre para comentar"}</span></button>`}
       </section>`;
   }
@@ -1435,13 +1525,16 @@
       e.preventDefault();
       const texto = ta.value.trim();
       av.hidden = true;
-      if (!texto) { ta.focus(); return; }
+      if (!texto && !f._foto && !f._gif) { ta.focus(); return; }
       if (pareceVenda(texto)) { av.textContent = "Venda de animais não é permitida na Comunidade Abanô."; av.hidden = false; return; }
       const b = f.querySelector("button[type=submit]"); b.disabled = true;
-      const r2 = await sb.from("comentarios").insert({ post: p.id, autor: est.eu.id, texto: texto }).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
+      let anexo;
+      try { anexo = await subirAnexo(f); }
+      catch (err) { b.disabled = false; av.textContent = err.message || "Não deu para enviar a foto. Tente de novo."; av.hidden = false; return; }
+      const r2 = await sb.from("comentarios").insert(Object.assign({ post: p.id, autor: est.eu.id, texto: texto }, anexo)).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
       b.disabled = false;
-      if (r2.error) { av.textContent = erroMsg(r2.error); av.hidden = false; return; }
-      ta.value = ""; ta.style.height = "";
+      if (r2.error) { if (anexo.foto) C.apagarFoto(anexo.foto); av.textContent = erroAnexo(r2, anexo) || erroMsg(r2.error); av.hidden = false; return; }
+      ta.value = ""; ta.style.height = ""; tirarFotoResposta(f);
       p.total_comentarios = (p.total_comentarios || 0) + 1;
       const ol = document.getElementById("lista-comentarios");
       if (ol.querySelector(".vazio-c")) ol.innerHTML = "";
@@ -1542,11 +1635,13 @@
     const meu = est.eu && c.autor === est.eu.id;
     const curti = comCurtidos.has(c.id), n = c.total_curtidas || 0;
     const foto = c.foto && String(c.foto).indexOf(PASTA_FOTOS) === 0 ? c.foto : null;
+    const gif = c.gif && GIF_OK.test(c.gif) ? c.gif : null;
     return `<li class="comentario${resposta ? " resposta" : ""}" data-comentario="${esc(c.id)}" data-autor="${esc(c.autor)}" data-usuario="${esc(a.usuario)}"${foto ? ` data-foto="${esc(foto)}"` : ""}>
       <a href="${linkPerfil(a.usuario)}" class="c-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a>
       <div class="c-corpo">
         <div class="c-balao"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><p class="c-txt"${c.texto ? "" : " hidden"}>${textoComMencao(c.texto)}</p>
           ${foto ? `<a class="c-foto" href="${esc(foto)}" data-foto-c="${esc(foto)}" data-nome="${esc(a.nome || "")}" aria-label="Ver a foto do comentário em tela cheia"><img src="${esc(foto)}" alt="Foto enviada por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"></a>` : ""}
+          ${gif ? `<span class="c-gif"><img src="${esc(gif)}" alt="GIF enviado por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"><small>via GIPHY</small></span>` : ""}
           ${n ? `<span class="c-curtidas" aria-label="${plural(n, "curtida", "curtidas")}">${CORACAO}${num(n)}</span>` : ""}</div>
         <p class="c-meta"><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}
           <button type="button" class="c-curtir${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
@@ -1686,7 +1781,7 @@
     if (!lista) return;
     let f = lista.parentElement.querySelector(":scope > .form-resposta");
     if (!f) {
-      lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><textarea id="resp-${esc(pai)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="Escreva uma resposta…"></textarea><label class="btn-foto-c" title="Responder com foto"><span class="sr">Adicionar foto à resposta</span><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_TIPO.foto}</svg><input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden></label>${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button><div class="previa-foto-c" hidden><span><img alt="Foto escolhida para a resposta"><button type="button" class="tirar-foto-c" aria-label="Tirar a foto">×</button></span></div></form>`);
+      lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><textarea id="resp-${esc(pai)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="Escreva uma resposta…"></textarea>${botoesAnexo("à resposta")}${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button>${previaAnexo("Foto ou GIF escolhido para a resposta")}</form>`);
       f = lista.parentElement.querySelector(":scope > .form-resposta");
     }
     const campo = f.querySelector("textarea");
@@ -1698,23 +1793,19 @@
   }
   async function enviarResposta(f, p) {
     const campo = f.querySelector("textarea"), botao = f.querySelector("button[type=submit]"), texto = campo.value.trim();
-    const arquivo = f._foto || null;
-    if (!texto && !arquivo) { campo.focus(); return; }
+    if (!texto && !f._foto && !f._gif) { campo.focus(); return; }
     if (pareceVenda(texto)) { toast("Venda de animais não é permitida na Comunidade Abanô."); return; }
     botao.disabled = true;
-    let foto = null;
-    if (arquivo) {
-      try { toast("Enviando a foto…"); foto = await C.enviarFoto(est.eu.id, "comentario", arquivo); }
-      catch (err) { botao.disabled = false; toast(err.message || "Não deu para enviar a foto. Tente de novo."); return; }
-    }
-    const dados = { post: p.id, autor: est.eu.id, texto: texto, resposta_a: f.dataset.pai };
-    if (foto) dados.foto = foto;
+    let anexo;
+    try { anexo = await subirAnexo(f); }
+    catch (err) { botao.disabled = false; toast(err.message || "Não deu para enviar a foto. Tente de novo."); return; }
+    const dados = Object.assign({ post: p.id, autor: est.eu.id, texto: texto, resposta_a: f.dataset.pai }, anexo);
     const r = await sb.from("comentarios").insert(dados).select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").single();
     botao.disabled = false;
     if (r.error) {
-      if (foto) C.apagarFoto(foto);
+      if (anexo.foto) C.apagarFoto(anexo.foto);
       const msg = r.error.message || "";
-      toast(/resposta_a/.test(msg) ? "Responder comentários fica disponível em instantes." : foto && /foto|texto/.test(msg) ? "Responder com foto fica disponível em instantes." : erroMsg(r.error));
+      toast(/resposta_a/.test(msg) ? "Responder comentários fica disponível em instantes." : erroAnexo(r, anexo) || erroMsg(r.error));
       return;
     }
     campo.value = ""; tirarFotoResposta(f);
