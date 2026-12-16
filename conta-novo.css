@@ -213,3 +213,12 @@
 .pet-form2 .dica-adocao svg,.pf-foto .foto-cam svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pet-form2 .dica-adocao .dica-seta{stroke-width:2.4}
 .pf-foto .foto-cam{position:absolute;right:-8px;bottom:-6px}
+/* Sexo em desenho e data que não passa da tela no iPhone */
+.sx,.pf-sexo{display:inline-grid;place-items:center}
+.sx svg,.pf-sexo svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pf-sexo svg{width:22px;height:22px}
+.fc input[type=date]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+.fc input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.fc input[type=date]::-webkit-datetime-edit{padding:0}
+.pet-form2 .duas > div{min-width:0}
+.pet-form2 #pet-perso{min-height:64px}

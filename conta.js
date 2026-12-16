@@ -800,7 +800,12 @@
       if (!a) return m + (m === 1 ? " mês" : " meses");
       return a + (a === 1 ? " ano" : " anos") + (a < 3 && m ? " e " + m + (m === 1 ? " mês" : " meses") : "");
     }
-    function sexoDe(p) { return p.sexo === "macho" ? '<span class="sx macho" title="Macho" aria-label="Macho">♂</span>' : p.sexo === "femea" ? '<span class="sx femea" title="Fêmea" aria-label="Fêmea">♀</span>' : ""; }
+    // Símbolos de sexo em desenho (o ♀ em texto aparece cortado no iPhone)
+    var SX_SVG = {
+      macho: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
+      femea: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9 18h6"/></svg>'
+    };
+    function sexoDe(p) { return p.sexo === "macho" ? '<span class="sx macho" title="Macho" role="img" aria-label="Macho">' + SX_SVG.macho + "</span>" : p.sexo === "femea" ? '<span class="sx femea" title="Fêmea" role="img" aria-label="Fêmea">' + SX_SVG.femea + "</span>" : ""; }
     function escH(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function desenharPets() {
       var lista = $("lista-pets");
@@ -854,7 +859,7 @@
     function previaPet() {
       $("pf-nome").textContent = fpet.nome.value.trim() || "Seu pet";
       var sx = fpet.sexo.value, el = $("pf-sexo");
-      el.textContent = sx === "macho" ? "♂" : sx === "femea" ? "♀" : "";
+      el.innerHTML = sx ? SX_SVG[sx] : "";
       el.className = "pf-sexo" + (sx ? " " + sx : "");
       el.setAttribute("aria-label", sx === "macho" ? "Macho" : sx === "femea" ? "Fêmea" : "");
     }

@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261216e" defer></script>
+<script src="conta.js?v=20261216f" defer></script>
 <script src="conta-care.js?v=20261215a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
@@ -221,7 +221,7 @@
   @media (max-width:600px){.doacao{padding:var(--e-4)}.doacao-opcoes{grid-template-columns:1fr}}
 
 </style>
-<link rel="stylesheet" href="conta-novo.css?v=20261216b">
+<link rel="stylesheet" href="conta-novo.css?v=20261216c">
 </head>
 <body>
 
@@ -544,12 +544,10 @@
             <option value="femea">Fêmea</option>
           </select>
         </div>
-        <div>
-          <label class="rot" for="pet-perso">Personalidade <span class="opcional">(opcional)</span></label>
-          <input id="pet-perso" name="personalidade" type="text" maxlength="120" placeholder="Ex.: brincalhão, falante">
-        </div>
       </div>
-      <label class="rot" for="pet-desc">Sobre o pet <span class="opcional">(opcional)</span></label>
+      <label class="rot" for="pet-perso">Personalidade <span class="opcional">(opcional)</span></label>
+      <textarea id="pet-perso" name="personalidade" maxlength="120" rows="2" placeholder="Ex.: brincalhão, falante, medroso de trovão"></textarea>
+      <label class="rot" for="pet-desc">Sobre o pet <span class="opcional">(opcional, aparece no perfil do pet)</span></label>
       <textarea id="pet-desc" name="descricao" maxlength="500" placeholder="Conte um pouco: manias, do que gosta, a história dele…"></textarea>
       </div>
       <fieldset class="doacao" id="pet-doacao" hidden>
