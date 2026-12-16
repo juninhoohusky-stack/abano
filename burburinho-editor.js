@@ -805,6 +805,29 @@
     // ---------- Música (prévias de 30 segundos da Apple Music) ----------
     var RE_PREVIA = /^https:\/\/audio-ssl\.itunes\.apple\.com\//, RE_CAPA = /^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//, RE_LINK_M = /^https:\/\/music\.apple\.com\//;
     var resultados = [];
+    // Busca direto na Apple. No iPhone a Apple não responde ao site (manda abrir o app Música),
+    // então, se falhar, a busca passa pela função buscar-musica do Supabase.
+    var usarFuncao = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    function limparMusicas(lista) {
+      return (lista || []).filter(function (x) { return x && RE_PREVIA.test(x.previa || "") && RE_CAPA.test(x.capa || ""); })
+        .map(function (x) { return { titulo: String(x.titulo || "").slice(0, 150), artista: String(x.artista || "").slice(0, 150), capa: x.capa, previa: x.previa, link: RE_LINK_M.test(x.link || "") ? x.link : null }; });
+    }
+    async function pelaFuncao(t) {
+      var base = typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : "https://igpwzidpiypzukmnskdb.supabase.co";
+      var r = await fetch(base + "/functions/v1/buscar-musica?q=" + encodeURIComponent(t));
+      if (!r.ok) throw new Error("busca");
+      return limparMusicas((await r.json()).musicas);
+    }
+    async function direto(t) {
+      var r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
+      var j = await r.json();
+      return (j.results || []).filter(function (x) { return x.trackExplicitness !== "explicit" && RE_PREVIA.test(x.previewUrl || "") && RE_CAPA.test(x.artworkUrl100 || ""); })
+        .slice(0, 12).map(function (x) { return { titulo: String(x.trackName || "").slice(0, 150), artista: String(x.artistName || "").slice(0, 150), capa: x.artworkUrl100.replace("100x100bb", "300x300bb"), previa: x.previewUrl, link: RE_LINK_M.test(x.trackViewUrl || "") ? x.trackViewUrl : null }; });
+    }
+    async function buscarMusicas(t) {
+      if (usarFuncao) { try { return await pelaFuncao(t); } catch (e) { return await direto(t); } }
+      try { return await direto(t); } catch (e) { usarFuncao = true; return await pelaFuncao(t); }
+    }
     function painelMusica(p) {
       p.innerHTML = (musica ? '<div class="bbe-mus-escolhida"><img src="' + esc(musica.capa) + '" alt="" referrerpolicy="no-referrer"><span><b>' + esc(musica.titulo) + "</b><small>" + esc(musica.artista) + '</small></span><button type="button" class="bbe-mus-tirar">Tirar</button></div>' : "") +
         '<input type="search" class="bbe-mus-q" placeholder="Buscar música ou artista" aria-label="Buscar música" autocomplete="off"><ul class="bbe-mus-res">' + (musica ? "" : '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para colocar no seu burburinho.</li>') + '</ul><p class="bbe-fonte">Prévias de 30 segundos da Apple Music.</p>';
@@ -816,12 +839,8 @@
       var ul = p.querySelector(".bbe-mus-res"); if (!ul) return;
       if (t.length < 2) { ul.innerHTML = musica ? "" : '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para colocar no seu burburinho.</li>'; return; }
       ul.innerHTML = '<li class="bbe-info">Buscando…</li>';
-      try {
-        var r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
-        var j = await r.json();
-        resultados = (j.results || []).filter(function (x) { return x.trackExplicitness !== "explicit" && RE_PREVIA.test(x.previewUrl || "") && RE_CAPA.test(x.artworkUrl100 || ""); })
-          .slice(0, 12).map(function (x) { return { titulo: String(x.trackName || "").slice(0, 150), artista: String(x.artistName || "").slice(0, 150), capa: x.artworkUrl100.replace("100x100bb", "300x300bb"), previa: x.previewUrl, link: RE_LINK_M.test(x.trackViewUrl || "") ? x.trackViewUrl : null }; });
-      } catch (err) { ul.innerHTML = '<li class="bbe-info">Não deu para buscar agora. Tente de novo em instantes.</li>'; return; }
+      try { resultados = await buscarMusicas(t); }
+      catch (err) { ul.innerHTML = '<li class="bbe-info">Não deu para buscar agora. Tente de novo em instantes.</li>'; return; }
       var q = p.querySelector(".bbe-mus-q"); if (!q || q.value.trim() !== t) return;
       if (!resultados.length) { ul.innerHTML = '<li class="bbe-info">Nenhuma música encontrada. Tente outro nome.</li>'; return; }
       ul.innerHTML = resultados.map(function (m, i) {
