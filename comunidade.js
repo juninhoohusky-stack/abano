@@ -2736,6 +2736,48 @@
       org && org.tipo !== "pessoa" ? { ico: ICONE.verificado, cls: "ong", t: org.tipo === "ong" ? "ONG verificada" : "Protetor verificado", d: "Verificado pela equipe do Abanô.", href: "adocao.html" } : null
     ].filter(Boolean);
 
+    // Aniversário dos pets: a data de nascimento é privada, então aparece só no meu próprio perfil
+    const niver = {};
+    if (ehEu && listaPets.length) {
+      const fi = await sb.from("pet_ficha").select("pet,nascimento").in("pet", listaPets.map((p) => p.id));
+      (fi.data || []).forEach((x) => { if (x.nascimento) niver[x.pet] = x.nascimento; });
+    }
+    const MESES_NIVER = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const dataNiver = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? Number(m[3]) + " de " + MESES_NIVER[Number(m[2]) - 1] : ""; };
+    const ICO_PETS = {
+      caderneta: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M10.2 14.3c.5-.9 1.8-.9 1.8 0 0-.9 1.3-.9 1.8 0 .4.8-.6 1.8-1.8 2.6-1.2-.8-2.2-1.8-1.8-2.6z"/></svg>',
+      card: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9.2" cy="10" r="1"/><circle cx="12" cy="8.8" r="1"/><circle cx="14.8" cy="10" r="1"/><path d="M12 11.8c-1.7 0-3 1.6-3 2.8 0 .9.8 1.3 1.6 1l1.4-.4 1.4.4c.8.3 1.6-.1 1.6-1 0-1.2-1.3-2.8-3-2.8z"/></svg>',
+      rg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 15.5c.6-1.3 1.6-2 2.7-2s2.1.7 2.7 2M13.5 9.5h5M13.5 12.5h5M13.5 15.5h3"/></svg>',
+      certidao: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.3-1.8 7.2 5.3-2.6 5.3 2.6-1.8-7.2"/></svg>',
+      diario: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5c2.8-1.5 5.7-1.5 8.5 0 2.8-1.5 5.7-1.5 8.5 0v12c-2.8-1.5-5.7-1.5-8.5 0-2.8-1.5-5.7-1.5-8.5 0z"/><path d="M12 6.5v12"/><path d="M6.6 12.6c.4-.7 1.4-.7 1.4 0 0-.7 1-.7 1.4 0 .3.6-.5 1.4-1.4 2-.9-.6-1.7-1.4-1.4-2zM14.6 12.6c.4-.7 1.4-.7 1.4 0 0-.7 1-.7 1.4 0 .3.6-.5 1.4-1.4 2-.9-.6-1.7-1.4-1.4-2z"/></svg>',
+      rotina: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>',
+      bolo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M5 20.5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M5 16c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0M8 12.5v-3M12 12.5v-3M16 12.5v-3"/><path d="M8 7.2c-.6-.5-.6-1.4 0-2.2.6.8.6 1.7 0 2.2zM12 7.2c-.6-.5-.6-1.4 0-2.2.6.8.6 1.7 0 2.2zM16 7.2c-.6-.5-.6-1.4 0-2.2.6.8.6 1.7 0 2.2z"/></svg>'
+    };
+    const linkPet = (tipo, id) => {
+      const q = id ? "pet=" + encodeURIComponent(id) : "";
+      return { caderneta: "caderneta.html" + (q ? "?" + q : ""), card: "card-pet.html" + (q ? "?" + q : ""), rg: "documentos-pet.html?" + (q ? q + "&" : "") + "doc=rg",
+        certidao: "documentos-pet.html?" + (q ? q + "&" : "") + "doc=certidao", diario: "caderneta.html?" + (q ? q + "&" : "") + "aba=historia", rotina: "conta.html#rotina" }[tipo];
+    };
+    const NOME_FERR = { caderneta: "Caderneta do Pet", card: "Card para compartilhar", rg: "RG do Pet", certidao: "Certidão do Pet", diario: "Diário do Pet", rotina: "Rotina do Pet" };
+    const atalhosPets = ehEu ? `<nav class="pets-atalhos" aria-label="Ferramentas dos pets">${["caderneta", "rg", "certidao", "diario", "rotina"].map((t) => {
+      const [a, b] = NOME_FERR[t].split(" do ");
+      return `<a href="${linkPet(t)}">${ICO_PETS[t]}<span>${a}<br>do ${b}</span></a>`;
+    }).join("")}</nav>` : "";
+    const cartaoPet = (p) => {
+      const sexo = p.sexo === "macho" ? '<span class="pet2-sexo macho" title="Macho" aria-label="Macho">♂</span>' : p.sexo === "femea" ? '<span class="pet2-sexo femea" title="Fêmea" aria-label="Fêmea">♀</span>' : "";
+      const raca = p.raca || especieDe(p);
+      const nv = dataNiver(niver[p.id]);
+      return `<li class="pet2${p.doador_sangue === "doador" ? " pet-doador" : ""}">
+        <div class="pet2-topo">${avatar(p, "pet2-av")}
+          <div class="pet2-info"><b class="pet2-nome"><span>${esc(p.nome)}</span>${sexo}</b>${raca ? `<small>${esc(raca)}</small>` : ""}${p.personalidade ? `<span class="pet2-tag">${esc(p.personalidade)}</span>` : ""}</div>
+        </div>
+        ${nv ? `<p class="pet2-niver">${ICO_PETS.bolo}<span>Aniversário: <b>${esc(nv)}</b></span></p>` : ""}
+        ${p.descricao ? `<p class="pet2-desc">${esc(p.descricao)}</p>` : ""}
+        ${seloDoador(p)}
+        ${ehEu && p.id ? `<div class="pet2-ferr">${["caderneta", "card", "rg", "certidao", "diario"].map((t) => `<a href="${linkPet(t, p.id)}" title="${NOME_FERR[t]}" aria-label="${NOME_FERR[t]} de ${esc(p.nome)}">${ICO_PETS[t]}</a>`).join("")}</div>` : ""}
+      </li>`;
+    };
+
     const ABAS_PERFIL = [["pets", "Pets", PATA], ["publicacoes", "Publicações", ICO_FOTOS], ["clubes", "Clubes", ICO_GRUPO], ["conquistas", "Conquistas", ICO_TROFEU], ["sobre", "Sobre", ICO_INFO]];
     const inicial = ABAS_PERFIL.some(([v]) => "#" + v === location.hash) ? location.hash.slice(1) : "pets";
 
@@ -2763,8 +2805,9 @@
         ${ABAS_PERFIL.map(([v, t, ico]) => `<button type="button" role="tab" class="aba-${v}" data-aba="${v}" aria-selected="${v === inicial}" aria-controls="painel-${v}">${ico}<span>${t}</span></button>`).join("")}
       </nav>
       <section class="perfil-bloco perfil-painel" id="painel-pets" role="tabpanel"${inicial === "pets" ? "" : " hidden"}>
-        <h2 class="perfil-bloco-cab">${ehEu ? "Meus pets" : "Pets"}${ehEu ? `<span class="perfil-cab-botoes">${listaPets.length ? '<a class="btn btn-sec btn-peq" href="card-pet.html">Criar card para compartilhar</a><a class="btn btn-sec btn-peq" href="documentos-pet.html">Carteirinha e certidão</a>' : ""}<a class="btn btn-sec btn-peq" href="conta.html#pets">+ Adicionar pet</a></span>` : ""}</h2>
-        ${listaPets.length ? `<ul class="grade-pets">${listaPets.map((p) => `<li class="pet${p.doador_sangue === "doador" ? " pet-doador" : ""}">${avatar(p, "pet-av")}<b>${esc(p.nome)}</b><small>${esc([especieDe(p), p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · "))}</small>${seloDoador(p)}${p.personalidade ? `<span class="pet-tag">${esc(p.personalidade)}</span>` : ""}${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}${ehEu && p.id ? `<a class="pet-doc" href="caderneta.html?pet=${encodeURIComponent(p.id)}" aria-label="Caderneta de ${esc(p.nome)}: história, saúde, peso e documentos">Caderneta</a>` : ""}</li>`).join("")}</ul>`
+        <div class="pets-cab"><h2>${ehEu ? "Meus Pets" : "Pets"}${listaPets.length ? ` <span class="pets-qtd">(${listaPets.length})</span>` : ""}</h2>${ehEu ? '<a class="btn btn-peq pets-add" href="conta.html#pets">+ Adicionar pet</a>' : ""}</div>
+        ${atalhosPets}
+        ${listaPets.length ? `<ul class="pets-v2">${listaPets.map(cartaoPet).join("")}</ul>`
           : `<p class="sub">${ehEu ? 'Você ainda não cadastrou pets. <a href="conta.html#pets">Adicionar pet</a>' : "Nenhum pet cadastrado ainda."}</p>`}
       </section>
       <section class="perfil-bloco perfil-painel" id="painel-publicacoes" role="tabpanel"${inicial === "publicacoes" ? "" : " hidden"}><h2>Publicações</h2><div id="feed"></div></section>
@@ -3236,7 +3279,37 @@
     const b = document.createElement("button");
     b.type = "button"; b.className = "btn-lado";
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Agenda e destaques</span>';
+    b.title = "Arraste para mudar de lugar";
     document.body.appendChild(b);
+    // Dá para arrastar o botão para qualquer canto da tela; o lugar fica guardado neste aparelho
+    const CHAVE_POS = "abano-btn-lado";
+    const colocar = (x, y) => {
+      const m = 8, w = b.offsetWidth, h = b.offsetHeight;
+      x = Math.max(m, Math.min(innerWidth - w - m, x)); y = Math.max(m + 56, Math.min(innerHeight - h - m, y));
+      b.style.left = x + "px"; b.style.top = y + "px"; b.style.right = "auto"; b.style.bottom = "auto";
+      return { x, y };
+    };
+    try { const p = JSON.parse(localStorage.getItem(CHAVE_POS) || "null"); if (p) requestAnimationFrame(() => colocar(p.x * innerWidth, p.y * innerHeight)); } catch (e) {}
+    addEventListener("resize", () => { if (b.style.left) colocar(parseFloat(b.style.left), parseFloat(b.style.top)); });
+    let arr = null, arrastou = false;
+    b.addEventListener("pointerdown", (e) => {
+      const r = b.getBoundingClientRect();
+      arr = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY };
+      arrastou = false;
+    });
+    b.addEventListener("pointermove", (e) => {
+      if (!arr || e.pointerId !== arr.id) return;
+      if (!arrastou && Math.hypot(e.clientX - arr.x0, e.clientY - arr.y0) < 8) return;
+      if (!arrastou) { arrastou = true; b.classList.add("arrastando"); try { b.setPointerCapture(e.pointerId); } catch (er) {} }
+      colocar(e.clientX - arr.dx, e.clientY - arr.dy);
+    });
+    const soltar = () => {
+      if (!arr) return;
+      arr = null; b.classList.remove("arrastando");
+      if (arrastou) try { localStorage.setItem(CHAVE_POS, JSON.stringify({ x: parseFloat(b.style.left) / innerWidth, y: parseFloat(b.style.top) / innerHeight })); } catch (e) {}
+    };
+    b.addEventListener("pointerup", soltar); b.addEventListener("pointercancel", soltar);
+    b.addEventListener("click", (e) => { if (arrastou) { e.preventDefault(); e.stopImmediatePropagation(); arrastou = false; } }, true);
     b.addEventListener("click", () => {
       const filhos = [...lado.children];
       const j = janelaSimples("Agenda e destaques", () => { filhos.forEach((f) => lado.appendChild(f)); });

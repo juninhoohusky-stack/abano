@@ -690,8 +690,9 @@ html.sem-rolar{overflow:hidden}
 }
 .btn-lado{display:none}
 @media (max-width:1180px){
-  .btn-lado{position:fixed;right:var(--e-4);bottom:calc(var(--e-4) + env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:var(--e-2);min-height:48px;padding:0 var(--e-4) 0 var(--e-3);border:0;border-radius:var(--raio-pill);background:var(--marca);color:var(--sobre-marca);font:inherit;font-weight:800;font-size:var(--t-sm);box-shadow:var(--sombra-botao);cursor:pointer}
-  .btn-lado svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn-lado{position:fixed;right:var(--e-4);bottom:calc(var(--e-4) + env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:var(--e-2);min-height:38px;padding:0 14px 0 11px;gap:6px;border:0;border-radius:var(--raio-pill);background:var(--marca);color:var(--sobre-marca);font:inherit;font-weight:800;font-size:12.5px;box-shadow:var(--sombra-botao);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .btn-lado.arrastando{cursor:grabbing;transform:scale(1.06);box-shadow:0 14px 30px -8px rgba(209,15,94,.55)}
+  .btn-lado svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .janela-lado .jc-corpo{display:grid;gap:var(--e-3);background:var(--fundo)}
   .janela-lado .lado-caixa{box-shadow:var(--sombra)}
 }
@@ -1571,3 +1572,66 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 /* Aviso da Abanô para todos (sininho) */
 .aviso-ico.t-aviso_abano{background:var(--laranja)}
 .aviso-ico.t-aviso_abano svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Perfil: selos mais discretos ---------- */
+.perfil-v2 .perfil-selos{gap:6px;margin-top:8px}
+.perfil-v2 .selo-fundador-ouro{padding:2px 10px 2px 3px;font-size:12px;gap:4px}
+.perfil-v2 .selo-fundador-ouro svg{width:20px;height:20px;margin:-2px 0}
+.perfil-v2 .selo-destaque,.perfil-v2 .selo-fundador,.perfil-v2 .selo-ong{padding:3px 10px 3px 6px;font-size:12px;gap:4px}
+.perfil-v2 .selo-destaque svg,.perfil-v2 .selo-fundador svg{width:13px;height:13px}
+.perfil-v2 .selo-ong svg{width:16px;height:16px}
+
+/* ---------- Perfil: Meus Pets ---------- */
+.pets-cab{display:flex;align-items:center;justify-content:space-between;gap:var(--e-2);margin-bottom:var(--e-3)}
+.pets-cab h2{margin:0;font-size:1.3rem;font-weight:900;color:var(--tinta)}
+.pets-qtd{font-weight:900}
+.pets-cab .pets-add{width:auto;margin:0;min-height:38px;padding:0 16px;font-size:var(--t-sm);white-space:nowrap}
+.pets-atalhos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:var(--e-4);padding:6px;border-radius:var(--raio);background:color-mix(in srgb,var(--marca) 6%,var(--superficie));box-shadow:var(--sombra)}
+.pets-atalhos a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border-radius:calc(var(--raio) - 4px);background:var(--superficie);color:var(--tinta);text-decoration:none;text-align:center;font-size:11.5px;font-weight:800;line-height:1.15;box-shadow:0 2px 8px -4px rgba(209,15,94,.25)}
+.pets-atalhos a:hover{box-shadow:inset 0 0 0 2px var(--marca)}
+.pets-atalhos svg{width:28px;height:28px;fill:none;stroke:var(--marca);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pets-v2{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--e-3)}
+.pet2{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra)}
+.pet2-topo{display:flex;gap:12px;align-items:flex-start}
+.pet2 .av.pet2-av{flex:none;width:92px;height:92px;border-radius:16px;font-size:34px}
+.pet2 .av.pet2-av img{border-radius:16px;object-fit:cover}
+.pet2-info{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding-top:2px}
+.pet2-nome{display:flex;align-items:center;gap:5px;max-width:100%;font-size:1.05rem;font-weight:900;color:var(--tinta)}
+.pet2-nome span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pet2-sexo{flex:none;font-size:1.05rem;font-weight:900;line-height:1}
+.pet2-sexo.macho{color:#2F7BEA}
+.pet2-sexo.femea{color:#E8186B}
+.pet2-info small{color:var(--suave);font-size:var(--t-xs)}
+.pet2-tag{margin-top:4px;padding:5px 10px;border-radius:12px;background:var(--lima-clara);color:var(--sobre-lima);font-size:12px;font-weight:800;line-height:1.25}
+.pet2-niver{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--tinta)}
+.pet2-niver svg{flex:none;width:17px;height:17px;fill:none;stroke:var(--marca);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pet2-desc{margin:0;font-size:var(--t-sm);color:var(--suave)}
+.pet2 .selo-doador,.pet2 [class*="doador"]{align-self:flex-start}
+.pet2-ferr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pet2-ferr a{display:grid;place-items:center;height:36px;border-radius:10px;background:color-mix(in srgb,var(--marca) 9%,var(--superficie));color:var(--marca)}
+.pet2-ferr a:hover{background:var(--marca);color:#fff}
+.pet2-ferr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pets-atalhos a:focus-visible,.pet2-ferr a:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+@media (max-width:600px){
+  .pets-v2{grid-template-columns:1fr 1fr;gap:10px}
+  .pet2{padding:10px;gap:8px}
+  .pet2-topo{flex-direction:row;gap:8px}
+  .pet2 .av.pet2-av{width:62px;height:62px;border-radius:12px;font-size:24px}
+  .pet2 .av.pet2-av img{border-radius:12px}
+  .pet2-nome{font-size:.92rem}
+  .pet2-info small{font-size:11px}
+  .pet2-tag{font-size:10.5px;padding:4px 7px}
+  .pet2-niver{font-size:11px}
+  .pet2-ferr{gap:4px}
+  .pet2-ferr a{height:30px;border-radius:8px}
+  .pet2-ferr svg{width:17px;height:17px}
+  .pets-atalhos a{min-height:70px;font-size:10.5px;padding:8px 2px}
+  .pets-atalhos svg{width:24px;height:24px}
+}
+@media (max-width:360px){.pets-v2{grid-template-columns:1fr}}
+.pet2-ferr{margin-top:auto}
+/* Meu perfil: Editar perfil e Sou Pet Influencer lado a lado */
+@media (max-width:600px){
+  .perfil-v2 .perfil-botoes:has(> a.btn-sec){flex-wrap:nowrap}
+  .perfil-v2 .perfil-botoes > a.btn{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;font-size:13px;white-space:nowrap}
+}
