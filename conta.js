@@ -965,7 +965,32 @@
         desenharRotina();
         if (location.hash === "#rotina") $("rotina").scrollIntoView({ block: "start" });
       });
+      carregarEmailRotina();
     }
+    // Lembretes também por e-mail (tabela rotina_email; sem a tabela, a opção fica escondida)
+    var emailRotina = null;
+    function carregarEmailRotina() {
+      if (!conta.email) return;
+      sb.from("rotina_email").select("ativo").eq("perfil", conta.id).maybeSingle().then(function (r) {
+        if (r.error) return;
+        emailRotina = r.data;
+        $("lb-email").checked = !!(r.data && r.data.ativo);
+        $("rotina-email-para").textContent = " (" + conta.email + ")";
+        $("rotina-email").hidden = false;
+      }, function () {});
+    }
+    $("lb-email").addEventListener("change", function () {
+      var caixa = this, quer = caixa.checked;
+      caixa.disabled = true;
+      var q = emailRotina ? sb.from("rotina_email").update({ ativo: quer }).eq("perfil", conta.id)
+                          : sb.from("rotina_email").insert({ perfil: conta.id, ativo: quer });
+      q.then(function (r) {
+        caixa.disabled = false;
+        if (r.error) { caixa.checked = !quer; aviso($("aviso-rotina"), traduzir(r.error)); return; }
+        emailRotina = { ativo: quer };
+        aviso($("aviso-rotina"), quer ? "Pronto! Os próximos lembretes também chegam no seu e-mail." : "Combinado: os lembretes chegam só no site e no celular.", true);
+      });
+    });
     function quandoTexto(l) {
       var d = diasAte(l.proxima), data = dataCurta(l.proxima);
       if (l.tipo === "racao") {

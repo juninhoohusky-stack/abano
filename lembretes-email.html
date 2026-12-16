@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Lembretes por e-mail — Abanô</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#D10F5E">
+<link rel="preload" href="fontes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=20261215a">
+<script src="lista.js?v=20261130" defer></script>
+<style>
+  body{min-height:100vh;display:flex;flex-direction:column}
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:var(--e-16) var(--e-6)}
+  .box{max-width:520px;text-align:center}
+  h1{font-size:var(--t-h2);margin:var(--e-3) 0 var(--e-3)}
+  .box p{color:var(--suave);font-size:var(--t-lg)}
+  .acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--e-3);margin-top:var(--e-6)}
+  [hidden]{display:none !important}
+  .pequeno{margin-top:var(--e-5);font-size:var(--t-ui)}
+  .rodape-base a{color:var(--suave)}
+  .rodape{margin-top:0}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span></a>
+  </div>
+</header>
+<main>
+  <div class="box">
+    <div id="pergunta">
+      <span class="eyebrow">Rotina do pet</span>
+      <h1>Parar os lembretes por e-mail?</h1>
+      <p>Os lembretes continuam aparecendo no site e no celular. Só deixam de chegar no seu e-mail.</p>
+      <div class="acoes">
+        <button type="button" class="btn" id="parar">Parar os e-mails</button>
+        <a class="btn btn-sec" href="conta.html#rotina">Continuar recebendo</a>
+      </div>
+    </div>
+    <div id="feito" hidden>
+      <span class="eyebrow">Rotina do pet</span>
+      <h1>Pronto, sem e-mails.</h1>
+      <p>Você não vai mais receber os lembretes por e-mail. Se mudar de ideia, é só ligar de novo em Minha conta, na Rotina do pet.</p>
+      <div class="acoes"><a class="btn btn-sec" href="conta.html#rotina">Abrir a Rotina do pet</a></div>
+    </div>
+    <div id="erro" hidden>
+      <span class="eyebrow">Rotina do pet</span>
+      <h1>Link inválido ou já usado.</h1>
+      <p>Você também pode desligar os lembretes por e-mail em Minha conta, na Rotina do pet.</p>
+      <div class="acoes"><a class="btn btn-sec" href="conta.html#rotina">Abrir a Rotina do pet</a></div>
+    </div>
+  </div>
+</main>
+<footer class="rodape">
+  <div class="rodape-base"><span>© 2026 Abanô</span><span><a href="privacidade.html">Política de privacidade</a> · <a href="seus-dados.html">Seus dados</a></span></div>
+</footer>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var token = new URLSearchParams(location.search).get("t") || "";
+  function mostrar(id) { ["pergunta", "feito", "erro"].forEach(function (k) { document.getElementById(k).hidden = k !== id; }); }
+  if (!/^[0-9a-f-]{36}$/i.test(token)) { mostrar("erro"); return; }
+  document.getElementById("parar").addEventListener("click", function () {
+    var b = this; b.disabled = true; b.textContent = "Parando…";
+    fetch(SUPABASE_URL + "/rest/v1/rpc/rotina_email_sair", {
+      method: "POST",
+      headers: { "apikey": SUPABASE_CHAVE, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_token: token })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (ok) { mostrar(ok === true ? "feito" : "erro"); })
+      .catch(function () { mostrar("erro"); });
+  });
+});
+</script>
+</body>
+</html>
