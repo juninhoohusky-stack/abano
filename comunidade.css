@@ -1299,7 +1299,7 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .tirar-foto-c{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--tinta);color:var(--superficie);font-size:18px;line-height:1;cursor:pointer}
 .comentar .previa-foto-c{grid-column:2 / -1;padding-left:0}
 .comentar-acoes{grid-column:2 / -1;display:flex;align-items:center;gap:var(--e-1)}
-.comentar-acoes .btn{margin-left:auto}
+.comentarios .comentar .comentar-acoes .btn{margin-left:auto}
 .comentar .comentar-acoes .btn{grid-column:auto}
 .c-gif{display:block;margin-top:6px}
 .c-gif img{display:block;max-width:min(240px,100%);max-height:240px;border-radius:12px}

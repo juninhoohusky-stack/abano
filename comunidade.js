@@ -1645,7 +1645,7 @@
           ${n ? `<span class="c-curtidas" aria-label="${plural(n, "curtida", "curtidas")}">${CORACAO}${num(n)}</span>` : ""}</div>
         <p class="c-meta"><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}
           <button type="button" class="c-curtir${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
-          <button type="button" class="c-responder" data-c="${esc(c.id)}" data-pai="${esc(c.resposta_a || c.id)}">Responder</button>
+          ${resposta ? "" : `<button type="button" class="c-responder" data-c="${esc(c.id)}" data-pai="${esc(c.id)}">Responder</button>`}
           ${meu ? `<button type="button" class="c-editar" data-c="${esc(c.id)}">Editar</button>` : ""}${posso ? `<button type="button" class="c-apagar" data-c="${esc(c.id)}">Excluir</button>` : ""}${meu ? "" : `<button type="button" class="c-denunciar" data-c="${esc(c.id)}">Denunciar</button>`}</p>
         ${extra || ""}
       </div>
