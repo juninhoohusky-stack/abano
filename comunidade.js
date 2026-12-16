@@ -3195,11 +3195,37 @@
     const h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     return d.toDateString() === hoje.toDateString() ? h : d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }) + " " + h;
   };
+  // Horário curto da caixa de entrada: 12:55, Ontem, 10 nov.
+  const quandoChat = (iso) => {
+    const d = new Date(iso), hoje = new Date(), ontem = new Date(Date.now() - 864e5);
+    if (d.toDateString() === hoje.toDateString()) return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === ontem.toDateString()) return "Ontem";
+    return d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
+  };
+  const ICO_CHAT = {
+    lapis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    lupa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+    balao: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10c-13 0-23 8.6-23 19.4 0 6 3.1 11.4 8 15l-2.4 8.6 9.6-5.2c2.5.7 5.1 1 7.8 1 13 0 23-8.6 23-19.4S45 10 32 10z" fill="#fff" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><g fill="currentColor"><ellipse cx="24.5" cy="25.5" rx="2.6" ry="3.2"/><ellipse cx="30" cy="21" rx="2.6" ry="3.2"/><ellipse cx="36" cy="21" rx="2.6" ry="3.2"/><ellipse cx="41.5" cy="25.5" rx="2.6" ry="3.2"/><path d="M33 27c-3.6 0-7 4.6-7 7.3 0 1.8 1.5 2.7 3.2 2.7 1.5 0 2.4-.8 3.8-.8s2.3.8 3.8.8c1.7 0 3.2-.9 3.2-2.7 0-2.7-3.4-7.3-7-7.3z"/></g></svg>',
+    dica: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 9h18a7 7 0 0 1 7 7v7a7 7 0 0 1-7 7h-1v5l-6-5h-4"/><path d="M11 18h14a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7h-9l-6 5v-5.4A7 7 0 0 1 4 31v-6a7 7 0 0 1 7-7z" fill="#fff"/><path d="M12 28h.01M18 28h.01M24 28h.01" stroke-width="3.4"/></svg>',
+    seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+    pata: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="10" rx="2.1" ry="2.6"/><ellipse cx="10" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="14" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="18" cy="10" rx="2.1" ry="2.6"/><path d="M12 11.5c-3 0-6 4.2-6 6.6 0 1.6 1.3 2.4 2.8 2.4 1.3 0 2.1-.7 3.2-.7s1.9.7 3.2.7c1.5 0 2.8-.8 2.8-2.4 0-2.4-3-6.6-6-6.6z"/></svg>',
+    visto1: '<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8.5 3.5 3.5L16 4"/></svg>',
+    visto2: '<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 8.5 3.5 3.5L13 4"/><path d="m10.5 11.5.5.5L18.5 4"/></svg>'
+  };
   async function telaMensagens() {
     definirMeta("Mensagens | Comunidade Abanô", null, "comunidade/?v=mensagens");
     if (!exigir({ tipo: "mensagens" })) { centro.innerHTML = vazio("Suas mensagens", "Entre na sua conta para conversar com os tutores que você segue."); return; }
     if (q.get("conversa")) return telaConversa(q.get("conversa"));
-    centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo"><h1>Mensagens</h1><p>Converse com os tutores que você segue. Para começar, abra o perfil de alguém e toque em Mensagem.</p></header><ul class="conversas" id="conversas"><li class="carregando">Carregando…</li></ul>`;
+    centro.innerHTML = `${voltar("comunidade/")}<section class="chats">
+      <header class="chats-topo"><div><h1>Mensagens</h1><p>Converse com outros tutores, tire dúvidas e troque experiências.</p></div><span class="chats-arte">${ICO_CHAT.balao}</span></header>
+      <button type="button" class="btn chats-nova" id="chats-nova">${ICO_CHAT.lapis}<span>Nova conversa</span></button>
+      <label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar conversas</span><input type="search" id="chats-busca" placeholder="Buscar conversas" autocomplete="off" enterkeyhint="search"></label>
+      <div class="chats-filtros" id="chats-filtros" role="group" aria-label="Filtrar conversas"></div>
+      <ul class="conversas" id="conversas"><li class="carregando">Carregando…</li></ul>
+      <a class="chats-dica" href="comunidade/?v=tutores">${ICO_CHAT.dica}<span><b>Dica da Abanô</b>Você também pode mandar mensagem pelo perfil de um tutor. Toque aqui para encontrar tutores.</span>${ICO_CHAT.seta}</a>
+    </section>`;
+    document.getElementById("chats-nova").addEventListener("click", novaConversa);
     const r = await sb.rpc("minhas_conversas");
     const ul = document.getElementById("conversas");
     if (r.error) { ul.outerHTML = vazio("Mensagens quase prontas", /minhas_conversas/.test(r.error.message || "") ? "Falta ativar as mensagens no banco de dados do Abanô." : erroMsg(r.error)); return; }
@@ -3210,11 +3236,62 @@
       const pr = await sb.from("parcerias").select("conversa").in("conversa", lista.map((c) => c.id));
       if (!pr.error) (pr.data || []).forEach((x) => parc.add(x.conversa));
     }
-    ul.innerHTML = lista.length ? lista.map((c) => `<li><a class="conversa-item${c.nao_lidas ? " nova" : ""}" href="comunidade/?v=mensagens&conversa=${encodeURIComponent(c.id)}">
+    let filtro = "todas", termo = "";
+    const naoLidas = lista.filter((c) => c.nao_lidas).length;
+    const filtros = [["todas", "Todas", 0], ["nao-lidas", "Não lidas", naoLidas]].concat(parc.size ? [["parcerias", "Parcerias", 0]] : []);
+    const fbox = document.getElementById("chats-filtros");
+    const desenharFiltros = () => {
+      fbox.innerHTML = filtros.map(([k, t, n]) => `<button type="button" class="chats-filtro" data-filtro="${k}" aria-pressed="${filtro === k}">${t}${n ? `<b>${n}</b>` : ""}</button>`).join("");
+    };
+    const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const desenhar = () => {
+      const t = semAcento(termo.trim());
+      const vis = lista.filter((c) => (filtro !== "nao-lidas" || c.nao_lidas) && (filtro !== "parcerias" || parc.has(c.id)) && (!t || semAcento(c.outro_nome).includes(t) || semAcento(c.outro_usuario).includes(t)));
+      if (!lista.length) { ul.innerHTML = `<li class="avisos-vazio">${vazio("Nenhuma conversa ainda", "Toque em Nova conversa ou abra o perfil de um tutor e toque em Mensagem.", '<a class="btn" href="comunidade/?v=tutores">Encontrar tutores</a>')}</li>`; return; }
+      if (!vis.length) { ul.innerHTML = `<li class="chats-nada">${t ? "Nenhuma conversa com esse nome." : "Nenhuma conversa não lida. Tudo em dia!"}</li>`; return; }
+      ul.innerHTML = vis.map((c) => `<li><a class="conversa-item${c.nao_lidas ? " nova" : ""}" href="comunidade/?v=mensagens&conversa=${encodeURIComponent(c.id)}">
         ${avatar({ nome: c.outro_nome, foto_url: c.outro_foto })}
-        <span class="conversa-txt"><b>${esc(c.outro_nome)}${parc.has(c.id) ? '<span class="etiqueta-parceria">Parceria</span>' : ""}${c.silenciada ? `<span class="mudo" title="Conversa silenciada">${ICONE.mudo}</span>` : ""}</b><small>${c.ultima_texto ? (c.ultima_minha ? "Você: " : "") + esc(c.ultima_texto) : "Conversa iniciada"}</small></span>
-        <span class="conversa-meta"><small>${tempo(c.ultima_em)}</small>${c.nao_lidas ? `<b class="menu-num">${c.nao_lidas}</b>` : ""}</span></a></li>`).join("")
-      : `<li class="avisos-vazio">${vazio("Nenhuma conversa ainda", "Siga um tutor e toque em Mensagem no perfil dele para começar.", '<a class="btn" href="comunidade/?v=tutores">Encontrar tutores</a>')}</li>`;
+        <span class="conversa-txt"><b>${esc(c.outro_nome)}${parc.has(c.id) ? '<span class="etiqueta-parceria">Parceria</span>' : ""}${c.silenciada ? `<span class="mudo" title="Conversa silenciada">${ICONE.mudo}</span>` : ""}</b><small>${c.ultima_texto ? (c.ultima_minha ? "Você: " : "") + esc(previaMsg(c.ultima_texto)) : "Conversa iniciada"}</small></span>
+        <span class="conversa-meta"><small>${quandoChat(c.ultima_em)}</small>${c.nao_lidas ? `<b class="menu-num" aria-label="${c.nao_lidas} ${c.nao_lidas === 1 ? "mensagem nova" : "mensagens novas"}">${c.nao_lidas}</b>` : ""}</span></a></li>`).join("");
+    };
+    desenharFiltros(); desenhar();
+    fbox.addEventListener("click", (e) => { const b = e.target.closest("[data-filtro]"); if (!b) return; filtro = b.dataset.filtro; desenharFiltros(); desenhar(); });
+    document.getElementById("chats-busca").addEventListener("input", (e) => { termo = e.target.value; desenhar(); });
+  }
+  // Prévia da última mensagem: pet compartilhado vira texto curto
+  const RE_PET_MSG = /https:\/\/abano\.com\.br\/comunidade\/\?u=([A-Za-z0-9_.]+)#pet-([0-9a-f-]{36})/;
+  const previaMsg = (t) => RE_PET_MSG.test(t) ? "🐾 Compartilhou um pet" : t;
+  // Nova conversa: escolhe entre quem você segue e quem segue você
+  async function novaConversa() {
+    const j = janelaSimples("Nova conversa");
+    const [seg, segMe] = await Promise.all([
+      sb.from("seguidores").select("perfil:perfis!seguidores_seguido_fkey(id,usuario,nome,foto_url)").eq("seguidor", est.eu.id).limit(300),
+      sb.from("seguidores").select("perfil:perfis!seguidores_seguidor_fkey(id,usuario,nome,foto_url)").eq("seguido", est.eu.id).limit(300)
+    ]);
+    if (!j.aberta()) return;
+    const mapa = new Map();
+    [...(seg.data || []), ...(segMe.data || [])].forEach((x) => { if (x.perfil && x.perfil.id !== est.eu.id && !est.bloqueados.has(x.perfil.id)) mapa.set(x.perfil.id, x.perfil); });
+    const lista = [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    j.corpo.innerHTML = lista.length ? `<label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar tutor</span><input type="search" id="nova-busca" placeholder="Buscar por nome ou @usuário" autocomplete="off"></label>
+      <ul class="lista-pessoas" id="nova-lista"></ul><p class="convite-nota">Aparecem aqui quem você segue e quem segue você. Para falar com outra pessoa, siga o perfil dela primeiro.</p>`
+      : `<p class="convite-nota">Você ainda não segue nenhum tutor. Siga alguém na Comunidade para começar uma conversa.</p><a class="btn" href="comunidade/?v=tutores">Encontrar tutores</a>`;
+    if (!lista.length) return;
+    const ul = j.corpo.querySelector("#nova-lista");
+    const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const desenhar = (t) => {
+      const v = lista.filter((u) => !t || norm(u.nome).includes(norm(t)) || norm(u.usuario).includes(norm(t)));
+      ul.innerHTML = v.length ? v.map((u) => `<li><span class="pessoa">${avatar(u)}<span><b>${esc(u.nome)}</b><small>@${esc(u.usuario)}</small></span></span><button type="button" class="btn btn-peq" data-conversar="${esc(u.id)}">Conversar</button></li>`).join("") : '<li class="chats-nada">Ninguém com esse nome.</li>';
+    };
+    desenhar("");
+    j.corpo.querySelector("#nova-busca").addEventListener("input", (e) => desenhar(e.target.value));
+    ul.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-conversar]"); if (!b) return;
+      b.disabled = true;
+      const r = await sb.rpc("abrir_conversa", { p_com: b.dataset.conversar });
+      b.disabled = false;
+      if (r.error) { toast(/Siga este perfil/i.test(r.error.message || "") ? "Para conversar, siga esse perfil primeiro." : erroMsg(r.error)); return; }
+      location.href = "comunidade/?v=mensagens&conversa=" + encodeURIComponent(r.data);
+    });
   }
   async function telaConversa(id) {
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
@@ -3229,16 +3306,23 @@
       <header class="chat-topo"><a class="chat-voltar" href="comunidade/?v=mensagens" aria-label="Voltar para as mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
         <a class="chat-quem" href="${linkPerfil(o.usuario)}">${avatar(o)}<span><b>${esc(o.nome)}</b><small>@${esc(o.usuario)}<span id="chat-mudo"></span></small></span></a>
         <button type="button" class="post-mais chat-mais" id="chat-mais" aria-label="Opções da conversa: silenciar, marcar como não lida, bloquear ou denunciar">${ICONE.mais}</button></header>
+      <div class="chat-perfil">${avatar(o)}<span><b>${esc(o.nome)}</b><small id="chat-pets"></small></span><a class="btn btn-sec btn-peq" href="${linkPerfil(o.usuario)}">Ver perfil</a></div>
       <div id="chat-parceria"></div>
       <div class="chat-corpo" id="chat-corpo"><button type="button" class="link-botao chat-antigas" id="chat-antigas" hidden>Carregar mensagens anteriores</button><ol class="chat-lista" id="chat-lista" aria-live="polite"></ol></div>
       ${bloqueado ? '<p class="convite-clube">Você bloqueou este perfil. Desbloqueie para voltar a conversar.</p>' : `<form class="chat-form" id="chat-form">
         <label class="sr" for="chat-texto">Mensagem para ${esc(o.nome)}</label>
-        ${botaoEmoji("chat-texto")}<textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva uma mensagem…" enterkeyhint="send"></textarea>
+        <button type="button" class="chat-anexar" id="chat-anexar" aria-label="Compartilhar um pet" title="Compartilhar um pet">${ICO_CHAT.mais}</button><div class="chat-campo">${botaoEmoji("chat-texto")}<textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva uma mensagem…" enterkeyhint="send"></textarea></div>
         <button type="submit" class="btn" disabled aria-label="Enviar">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button>
       </form>`}
       <p class="chat-nota">Nunca envie senhas ou pague nada a quem você não conhece. Viu algo estranho? Bloqueie ou denuncie pelo perfil.</p>
     </section>`;
     const ol = document.getElementById("chat-lista"), corpo = document.getElementById("chat-corpo");
+    // Pets de quem está do outro lado, embaixo do nome
+    sb.from("pets").select("nome").eq("dono", o.id).order("criado_em").limit(20).then((pr) => {
+      const ns = (!pr.error && pr.data || []).map((x) => x.nome);
+      const el = document.getElementById("chat-pets");
+      if (el && ns.length) el.innerHTML = `${ICO_CHAT.pata}<span>${esc(ns.length <= 2 ? ns.join(" e ") : ns.slice(0, 2).join(", ") + " e mais " + (ns.length - 2))}</span>`;
+    }, () => {});
     // Conversa aberta por uma solicitação de parceria (empresa ↔ Pet Influencer)
     sb.from("parcerias").select("id,codigo,status").eq("conversa", id).order("criado_em", { ascending: false }).limit(1).then((pr) => {
       const x = !pr.error && pr.data && pr.data[0]; if (!x) return;
@@ -3277,7 +3361,49 @@
       ]);
     });
     let primeiro = null, ultimo = 0, timer = null;
-    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}" data-id="${m.id}"><p>${fmt(m.texto)}</p><time datetime="${esc(m.criado_em)}">${horaMsg(m.criado_em)}</time></li>`;
+    const visto = (m) => m.autor !== est.eu.id ? "" : m.lida ? `<span class="msg-visto lida" title="Lida" aria-label="Lida">${ICO_CHAT.visto2}</span>` : `<span class="msg-visto" title="Enviada" aria-label="Enviada">${ICO_CHAT.visto1}</span>`;
+    const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const corpoMsg = (t) => {
+      const mp = RE_PET_MSG.exec(t);
+      if (!mp) return `<p>${fmt(t)}</p>`;
+      const resto = t.replace(mp[0], "").trim();
+      return `${resto ? `<p>${fmt(resto)}</p>` : ""}<a class="msg-pet" href="${linkPerfil(mp[1])}" data-pet="${esc(mp[2])}"><span class="msg-pet-foto"></span><span class="msg-pet-txt"><b>Pet</b><small>Ver no perfil</small></span></a>`;
+    };
+    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span></li>`;
+    // Separadores de data (Hoje, Ontem, 12 de nov. de 2026)
+    function nomeDia(ds) {
+      const d = new Date(ds), hoje = new Date(), ontem = new Date(Date.now() - 864e5);
+      if (d.toDateString() === hoje.toDateString()) return "Hoje";
+      if (d.toDateString() === ontem.toDateString()) return "Ontem";
+      return d.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+    }
+    function separar() {
+      ol.querySelectorAll(".chat-dia").forEach((x) => x.remove());
+      let antes = "";
+      ol.querySelectorAll(".msg").forEach((li) => {
+        if (li.dataset.dia !== antes) li.insertAdjacentHTML("beforebegin", `<li class="chat-dia" aria-hidden="true"><span>${nomeDia(li.dataset.dia)}</span></li>`);
+        antes = li.dataset.dia;
+      });
+    }
+    // Cartão dos pets compartilhados
+    const petsVistos = new Map();
+    async function cartoesPet() {
+      const els = [...ol.querySelectorAll(".msg-pet:not([data-ok])")]; if (!els.length) return;
+      const falta = [...new Set(els.map((a) => a.dataset.pet).filter((x) => !petsVistos.has(x)))];
+      if (falta.length) {
+        const r = await sb.from("pets").select("id,nome,raca,foto_url").in("id", falta);
+        (r.data || []).forEach((x) => petsVistos.set(x.id, x));
+        falta.forEach((x) => { if (!petsVistos.has(x)) petsVistos.set(x, null); });
+      }
+      els.forEach((a) => {
+        const pt = petsVistos.get(a.dataset.pet); a.dataset.ok = "1";
+        if (!pt) { a.querySelector("b").textContent = "Pet indisponível"; return; }
+        a.querySelector(".msg-pet-foto").innerHTML = pt.foto_url ? `<img src="${esc(pt.foto_url)}" alt="" loading="lazy">` : ICO_CHAT.pata;
+        a.querySelector("b").textContent = pt.nome;
+        a.querySelector("small").textContent = (pt.raca ? pt.raca + " · " : "") + "Ver no perfil";
+      });
+    }
+    function depois() { separar(); cartoesPet(); }
     function noFim() { corpo.scrollTop = corpo.scrollHeight; }
     async function carregar(antes) {
       let qy = sb.from("mensagens").select("*").eq("conversa", id).order("id", { ascending: false }).limit(50);
@@ -3289,16 +3415,30 @@
       const altura = corpo.scrollHeight;
       ol.insertAdjacentHTML(antes ? "afterbegin" : "beforeend", msgs.map(item).join(""));
       primeiro = msgs[0].id;
+      depois();
       if (!antes) { ultimo = msgs[msgs.length - 1].id; noFim(); } else corpo.scrollTop = corpo.scrollHeight - altura;
       document.getElementById("chat-antigas").hidden = (r.data || []).length < 50;
     }
+    // Minhas mensagens que a pessoa já leu ganham os dois vistos
+    async function atualizarVistos() {
+      const pend = [...ol.querySelectorAll(".msg[data-pendente]")].map((li) => Number(li.dataset.id));
+      if (!pend.length) return;
+      const r = await sb.from("mensagens").select("id").in("id", pend.slice(-60)).eq("lida", true);
+      (r.data || []).forEach((x) => {
+        const li = ol.querySelector(`[data-id="${x.id}"]`); if (!li) return;
+        li.removeAttribute("data-pendente");
+        const v = li.querySelector(".msg-visto"); if (v) v.outerHTML = `<span class="msg-visto lida" title="Lida" aria-label="Lida">${ICO_CHAT.visto2}</span>`;
+      });
+    }
     async function novas() {
       if (document.hidden) return;
+      atualizarVistos();
       const r = await sb.from("mensagens").select("*").eq("conversa", id).gt("id", ultimo).order("id").limit(50);
       if (r.error || !r.data || !r.data.length) return;
       const v = ol.querySelector(".chat-vazio"); if (v) v.remove();
       const perto = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight < 120;
       r.data.filter((m) => !ol.querySelector(`[data-id="${m.id}"]`)).forEach((m) => ol.insertAdjacentHTML("beforeend", item(m)));
+      depois();
       ultimo = r.data[r.data.length - 1].id;
       if (perto) noFim();
       if (r.data.some((m) => m.autor !== est.eu.id)) { await sb.rpc("ler_conversa", { p_conversa: id }); contarAvisos(); }
@@ -3314,17 +3454,37 @@
     const ajustar = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; bt.disabled = !ta.value.trim(); };
     ta.addEventListener("input", ajustar);
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); f.requestSubmit(); } });
+    async function enviar(texto) {
+      const r = await sb.rpc("enviar_mensagem", { p_conversa: id, p_texto: texto });
+      if (r.error) { toast(erroMsg(r.error)); return false; }
+      const v = ol.querySelector(".chat-vazio"); if (v) v.remove();
+      const m = Array.isArray(r.data) ? r.data[0] : r.data;
+      if (m && !ol.querySelector(`[data-id="${m.id}"]`)) { ol.insertAdjacentHTML("beforeend", item(m)); ultimo = Math.max(ultimo, m.id); depois(); }
+      noFim();
+      return true;
+    }
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const texto = ta.value.trim(); if (!texto) return;
       bt.disabled = true;
-      const r = await sb.rpc("enviar_mensagem", { p_conversa: id, p_texto: texto });
-      if (r.error) { bt.disabled = false; toast(erroMsg(r.error)); return; }
-      ta.value = ""; ajustar();
-      const v = ol.querySelector(".chat-vazio"); if (v) v.remove();
-      const m = Array.isArray(r.data) ? r.data[0] : r.data;
-      if (m && !ol.querySelector(`[data-id="${m.id}"]`)) { ol.insertAdjacentHTML("beforeend", item(m)); ultimo = Math.max(ultimo, m.id); }
-      noFim(); ta.focus();
+      if (!(await enviar(texto))) { bt.disabled = false; return; }
+      ta.value = ""; ajustar(); ta.focus();
+    });
+    // "+": compartilhar um dos seus pets na conversa
+    document.getElementById("chat-anexar").addEventListener("click", async () => {
+      const j = janelaSimples("Compartilhar um pet");
+      const r = await sb.from("pets").select("id,nome,raca,foto_url").eq("dono", est.eu.id).order("criado_em");
+      if (!j.aberta()) return;
+      const ps = r.data || [];
+      j.corpo.innerHTML = ps.length ? `<p class="convite-nota">Escolha um pet para mostrar para ${esc(o.nome.split(" ")[0])}. A pessoa vê a foto e abre o seu perfil.</p><ul class="lista-pessoas">${ps.map((pt) => `<li><span class="pessoa">${avatar({ nome: pt.nome, foto_url: pt.foto_url })}<span><b>${esc(pt.nome)}</b><small>${esc(pt.raca || "")}</small></span></span><button type="button" class="btn btn-peq" data-partilhar-pet="${esc(pt.id)}">Enviar</button></li>`).join("")}</ul>`
+        : `<p class="convite-nota">Você ainda não cadastrou nenhum pet.</p><a class="btn" href="conta.html#pets">Cadastrar pet</a>`;
+      j.corpo.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-partilhar-pet]"); if (!b) return;
+        const pt = ps.find((x) => x.id === b.dataset.partilharPet); if (!pt) return;
+        b.disabled = true;
+        const ok = await enviar(`🐾 Conheça ${pt.nome}! https://abano.com.br/comunidade/?u=${est.eu.usuario}#pet-${pt.id}`);
+        if (ok) j.fechar(); else b.disabled = false;
+      });
     });
     if (window.matchMedia("(hover: hover)").matches) ta.focus();
   }
