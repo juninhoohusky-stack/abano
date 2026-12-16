@@ -3213,18 +3213,41 @@
     visto1: '<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8.5 3.5 3.5L16 4"/></svg>',
     visto2: '<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 8.5 3.5 3.5L13 4"/><path d="m10.5 11.5.5.5L18.5 4"/></svg>'
   };
+  const itemConversa = (c, parc, atual) => `<li><a class="conversa-item${c.nao_lidas ? " nova" : ""}${c.id === atual ? " atual" : ""}" href="comunidade/?v=mensagens&conversa=${encodeURIComponent(c.id)}"${c.id === atual ? ' aria-current="page"' : ""}>
+        ${avatar({ nome: c.outro_nome, foto_url: c.outro_foto })}
+        <span class="conversa-txt"><b>${esc(c.outro_nome)}${parc && parc.has(c.id) ? '<span class="etiqueta-parceria">Parceria</span>' : ""}${c.silenciada ? `<span class="mudo" title="Conversa silenciada">${ICONE.mudo}</span>` : ""}</b><small>${c.ultima_texto ? (c.ultima_minha ? "Você: " : "") + esc(previaMsg(c.ultima_texto)) : "Conversa iniciada"}</small></span>
+        <span class="conversa-meta"><small>${quandoChat(c.ultima_em)}</small>${c.nao_lidas && c.id !== atual ? `<b class="menu-num" aria-label="${c.nao_lidas} ${c.nao_lidas === 1 ? "mensagem nova" : "mensagens novas"}">${c.nao_lidas}</b>` : ""}</span></a></li>`;
+  // No computador, a lista de conversas fica ao lado da conversa aberta
+  async function listaLateral(atual) {
+    const el = document.getElementById("chat-lado"); if (!el) return;
+    el.innerHTML = `<div class="chat-lado-topo"><h2>Mensagens</h2><button type="button" class="chat-lado-nova" id="chat-lado-nova" aria-label="Nova conversa" title="Nova conversa">${ICO_CHAT.lapis}</button></div>
+      <label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar conversas</span><input type="search" id="chat-lado-busca" placeholder="Buscar conversas" autocomplete="off"></label>
+      <ul class="conversas" id="chat-lado-lista"><li class="carregando">Carregando…</li></ul>`;
+    document.getElementById("chat-lado-nova").addEventListener("click", novaConversa);
+    const r = await sb.rpc("minhas_conversas");
+    const ul = document.getElementById("chat-lado-lista"); if (!ul) return;
+    if (r.error) { ul.innerHTML = ""; return; }
+    const lista = (r.data || []).filter((c) => !est.bloqueados.has(c.outro));
+    const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const desenhar = (t) => {
+      const v = lista.filter((c) => !t || norm(c.outro_nome).includes(norm(t)) || norm(c.outro_usuario).includes(norm(t)));
+      ul.innerHTML = v.length ? v.map((c) => itemConversa(c, null, atual)).join("") : '<li class="chats-nada">Nenhuma conversa.</li>';
+    };
+    desenhar("");
+    document.getElementById("chat-lado-busca").addEventListener("input", (e) => desenhar(e.target.value));
+  }
   async function telaMensagens() {
     definirMeta("Mensagens | Comunidade Abanô", null, "comunidade/?v=mensagens");
     if (!exigir({ tipo: "mensagens" })) { centro.innerHTML = vazio("Suas mensagens", "Entre na sua conta para conversar com os tutores que você segue."); return; }
     if (q.get("conversa")) return telaConversa(q.get("conversa"));
-    centro.innerHTML = `<section class="chats">
+    centro.innerHTML = `<div class="chat-duplo"><section class="chats">
       <header class="chats-topo"><div><h1>Mensagens</h1><p>Converse com outros tutores, tire dúvidas e troque experiências.</p></div><span class="chats-arte">${ICO_CHAT.balao}</span></header>
       <button type="button" class="btn chats-nova" id="chats-nova">${ICO_CHAT.lapis}<span>Nova conversa</span></button>
       <label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar conversas</span><input type="search" id="chats-busca" placeholder="Buscar conversas" autocomplete="off" enterkeyhint="search"></label>
       <div class="chats-filtros" id="chats-filtros" role="group" aria-label="Filtrar conversas"></div>
       <ul class="conversas" id="conversas"><li class="carregando">Carregando…</li></ul>
       <a class="chats-dica" href="comunidade/?v=tutores">${ICO_CHAT.dica}<span><b>Dica da Abanô</b>Você também pode mandar mensagem pelo perfil de um tutor. Toque aqui para encontrar tutores.</span>${ICO_CHAT.seta}</a>
-    </section>`;
+    </section><div class="chat-escolha" aria-hidden="true"><span class="chats-arte">${ICO_CHAT.balao}</span><b>Suas conversas</b><p>Escolha uma conversa ao lado ou comece uma nova.</p></div></div>`;
     document.getElementById("chats-nova").addEventListener("click", novaConversa);
     const r = await sb.rpc("minhas_conversas");
     const ul = document.getElementById("conversas");
@@ -3249,14 +3272,24 @@
       const vis = lista.filter((c) => (filtro !== "nao-lidas" || c.nao_lidas) && (filtro !== "parcerias" || parc.has(c.id)) && (!t || semAcento(c.outro_nome).includes(t) || semAcento(c.outro_usuario).includes(t)));
       if (!lista.length) { ul.innerHTML = `<li class="avisos-vazio">${vazio("Nenhuma conversa ainda", "Toque em Nova conversa ou abra o perfil de um tutor e toque em Mensagem.", '<a class="btn" href="comunidade/?v=tutores">Encontrar tutores</a>')}</li>`; return; }
       if (!vis.length) { ul.innerHTML = `<li class="chats-nada">${t ? "Nenhuma conversa com esse nome." : "Nenhuma conversa não lida. Tudo em dia!"}</li>`; return; }
-      ul.innerHTML = vis.map((c) => `<li><a class="conversa-item${c.nao_lidas ? " nova" : ""}" href="comunidade/?v=mensagens&conversa=${encodeURIComponent(c.id)}">
-        ${avatar({ nome: c.outro_nome, foto_url: c.outro_foto })}
-        <span class="conversa-txt"><b>${esc(c.outro_nome)}${parc.has(c.id) ? '<span class="etiqueta-parceria">Parceria</span>' : ""}${c.silenciada ? `<span class="mudo" title="Conversa silenciada">${ICONE.mudo}</span>` : ""}</b><small>${c.ultima_texto ? (c.ultima_minha ? "Você: " : "") + esc(previaMsg(c.ultima_texto)) : "Conversa iniciada"}</small></span>
-        <span class="conversa-meta"><small>${quandoChat(c.ultima_em)}</small>${c.nao_lidas ? `<b class="menu-num" aria-label="${c.nao_lidas} ${c.nao_lidas === 1 ? "mensagem nova" : "mensagens novas"}">${c.nao_lidas}</b>` : ""}</span></a></li>`).join("");
+      ul.innerHTML = vis.map((c) => itemConversa(c, parc)).join("");
     };
     desenharFiltros(); desenhar();
     fbox.addEventListener("click", (e) => { const b = e.target.closest("[data-filtro]"); if (!b) return; filtro = b.dataset.filtro; desenharFiltros(); desenhar(); });
     document.getElementById("chats-busca").addEventListener("input", (e) => { termo = e.target.value; desenhar(); });
+  }
+  function verFoto(url) {
+    const d = document.createElement("dialog");
+    d.className = "visor-foto";
+    d.setAttribute("aria-label", "Foto");
+    d.innerHTML = `<button type="button" class="visor-fechar" aria-label="Fechar foto">&times;</button><img src="${esc(url)}" alt="Foto enviada na conversa">`;
+    document.body.appendChild(d);
+    const fechar = () => { d.close(); d.remove(); document.documentElement.classList.remove("sem-rolar"); };
+    d.querySelector(".visor-fechar").addEventListener("click", fechar);
+    d.addEventListener("click", (e) => { if (e.target === d) fechar(); });
+    d.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
+    d.showModal();
+    document.documentElement.classList.add("sem-rolar");
   }
   // Prévia da última mensagem: pet compartilhado vira texto curto
   const RE_PET_MSG = /https:\/\/abano\.com\.br\/comunidade\/\?u=([A-Za-z0-9_.]+)#pet-([0-9a-f-]{36})/;
@@ -3302,7 +3335,7 @@
     if (!o) { centro.innerHTML = vazio("Perfil indisponível", "Esse tutor excluiu a conta ou o perfil não está disponível.", '<a class="btn" href="comunidade/?v=mensagens">Ver mensagens</a>'); return; }
     definirMeta("Conversa com " + o.nome + " | Comunidade Abanô", null, "comunidade/?v=mensagens");
     const bloqueado = est.bloqueados.has(o.id);
-    centro.innerHTML = `<section class="chat">
+    centro.innerHTML = `<div class="chat-duplo"><aside class="chat-lado" id="chat-lado" aria-label="Suas conversas"></aside><section class="chat">
       <header class="chat-topo"><a class="chat-voltar" href="comunidade/?v=mensagens" aria-label="Voltar para as mensagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
         <a class="chat-quem" href="${linkPerfil(o.usuario)}">${avatar(o)}<span><b>${esc(o.nome)}</b><small>@${esc(o.usuario)}<span id="chat-mudo"></span></small></span></a>
         <button type="button" class="post-mais chat-mais" id="chat-mais" aria-label="Opções da conversa: silenciar, marcar como não lida, bloquear ou denunciar">${ICONE.mais}</button></header>
@@ -3315,7 +3348,7 @@
         <button type="submit" class="btn" disabled aria-label="Enviar">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button>
       </form>`}
 
-    </section>`;
+    </section></div>`;
     const ol = document.getElementById("chat-lista"), corpo = document.getElementById("chat-corpo");
     const medirTela = () => {
       const topo = document.querySelector("header.topo"), abas = document.querySelector(".abas");
@@ -3325,6 +3358,7 @@
       document.documentElement.style.setProperty("--chat-baixo", b + "px");
     };
     window.scrollTo(0, 0); medirTela();
+    if (window.matchMedia("(min-width: 901px)").matches) listaLateral(id);
     window.addEventListener("resize", medirTela);
     if (window.visualViewport) window.visualViewport.addEventListener("resize", medirTela);
     // Pets de quem está do outro lado, embaixo do nome
@@ -3409,6 +3443,11 @@
       if (on) { b.classList.remove("pulso"); void b.offsetWidth; b.classList.add("pulso"); }
       const r = await sb.rpc("curtir_mensagem", { p_mensagem: Number(b.dataset.curtir), p_curtir: on });
       if (r.error) { b.setAttribute("aria-pressed", !on); b.classList.toggle("ativa", !on); toast(/curtir_mensagem/.test(r.error.message || "") ? "Curtir mensagens fica disponível em instantes." : erroMsg(r.error)); }
+    });
+    // Foto da conversa abre por cima da página, com botão de fechar
+    ol.addEventListener("click", (e) => {
+      const a = e.target.closest(".msg-foto"); if (!a) return;
+      e.preventDefault(); verFoto(a.getAttribute("href"));
     });
     // Toque duplo na mensagem da outra pessoa também curte
     ol.addEventListener("dblclick", (e) => {
@@ -3757,6 +3796,10 @@
     const raiz = document.documentElement;
     raiz.classList.toggle("tela-chat", !q.get("p") && !q.get("c") && !q.get("u") && q.get("v") === "mensagens");
     raiz.classList.toggle("tela-conversa", raiz.classList.contains("tela-chat") && !!q.get("conversa"));
+    if (raiz.classList.contains("tela-chat")) {
+      const topo = document.querySelector("header.topo");
+      raiz.style.setProperty("--chat-topo", (topo ? Math.max(0, topo.getBoundingClientRect().bottom) : 0) + "px");
+    }
     if (q.get("p")) return telaPost(q.get("p"));
     if (q.get("c")) return telaClube(q.get("c"));
     if (q.get("u")) return telaPerfil(q.get("u"));
