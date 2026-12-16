@@ -268,6 +268,28 @@
   }
   new MutationObserver((ms) => { if (ms.some((m) => m.addedNodes.length)) procurarPrevias(document); })
     .observe(document.documentElement, { childList: true, subtree: true });
+  // Música da publicação: só o nome, pequeno, embaixo do nome de quem postou. Tocar liga e desliga a prévia.
+  const RE_PREVIA_POST = /^https:\/\/audio-ssl\.itunes\.apple\.com\//;
+  const ICO_NOTA_POST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5V16"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+  function musicaPost(p) {
+    if (!p.musica_previa || !RE_PREVIA_POST.test(p.musica_previa)) return "";
+    const nome = (p.musica_titulo || "Música") + (p.musica_artista ? " · " + p.musica_artista : "");
+    return `<button type="button" class="post-musica" data-musica="${esc(p.musica_previa)}" aria-pressed="false" aria-label="Tocar a música ${esc(nome)}">${ICO_NOTA_POST}<span>${esc(nome)}</span><i class="pm-ondas" aria-hidden="true"><b></b><b></b><b></b></i></button>`;
+  }
+  const somPost = new Audio();
+  let botaoTocando = null;
+  function pararMusicaPost() { somPost.pause(); if (botaoTocando) { botaoTocando.setAttribute("aria-pressed", "false"); botaoTocando.classList.remove("tocando"); botaoTocando = null; } }
+  somPost.addEventListener("ended", pararMusicaPost);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".post-musica");
+    if (!b) return;
+    e.preventDefault();
+    const era = b === botaoTocando;
+    pararMusicaPost();
+    if (era) return;
+    somPost.src = b.dataset.musica;
+    somPost.play().then(() => { botaoTocando = b; b.setAttribute("aria-pressed", "true"); b.classList.add("tocando"); }).catch(() => {});
+  });
   function blocoFotos(p) {
     const fotos = (p.fotos || []).filter((f) => String(f).indexOf(PASTA_FOTOS) === 0);
     if (!fotos.length) return "";
@@ -587,7 +609,7 @@
     const pergunta = p.tipo === "pergunta", abano = p.especial === "adocao_abano", adotou = p.especial === "adocao_tutor";
     const autorHTML = abano
       ? `<a href="adocao.html" class="post-autor"><span class="av av-abano" aria-hidden="true"><img src="logo-pata.svg" alt="" width="30" height="30"></span><span><b>Abanô</b><small>Adoção concluída · <time datetime="${esc(p.criado_em)}">${tempo(p.criado_em)}</time></small></span></a>`
-      : `<div class="post-autor"><a href="${linkPerfil(a.usuario)}" class="pa-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a><span><a href="${linkPerfil(a.usuario)}" class="pa-nome" draggable="false"><b>${esc(a.nome || "Tutor")}</b></a><small><span class="pa-user">@${esc(a.usuario)}</span> · <time datetime="${esc(p.criado_em)}">${tempo(p.criado_em)}</time>${p.editado_em ? " · editado" : ""}</small></span></div>`;
+      : `<div class="post-autor"><a href="${linkPerfil(a.usuario)}" class="pa-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a><span><a href="${linkPerfil(a.usuario)}" class="pa-nome" draggable="false"><b>${esc(a.nome || "Tutor")}</b></a><small><span class="pa-user">@${esc(a.usuario)}</span> · <time datetime="${esc(p.criado_em)}">${tempo(p.criado_em)}</time>${p.editado_em ? " · editado" : ""}</small>${musicaPost(p)}</span></div>`;
     return `<article class="post${pergunta ? " pergunta" : ""}${abano || adotou ? " post-adocao" : ""}" id="post-${esc(p.id)}" data-post="${esc(p.id)}" data-autor="${esc(p.autor)}">
       <header class="post-topo">
         ${autorHTML}
@@ -749,6 +771,8 @@
       <div class="compor-extra" data-para="foto" hidden>
         <label class="btn btn-sec arquivo">Escolher fotos (até 4)<input type="file" id="compor-fotos" accept="image/jpeg,image/png,image/webp" multiple></label>
         <div class="previas" id="compor-previas"></div>
+        <p class="compor-dica-foto" id="compor-dica-foto" hidden>Toque em <b>Editar</b> para cortar, girar, ajustar a luz ou colocar filtro.</p>
+        <div class="compor-musica-linha"><button type="button" class="btn btn-sec btn-peq compor-musica" id="compor-musica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5V16"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Adicionar música</span></button></div>
       </div>
       <div class="compor-extra" data-para="video" hidden>
         <label class="rot" for="compor-video">Link do vídeo</label>
@@ -786,7 +810,7 @@
     if (!f) return;
     const aviso = document.getElementById("compor-aviso");
     const texto = f.texto, fotosInput = document.getElementById("compor-fotos");
-    let fotos = [];
+    let fotos = [], musica = null;   // fotos: { orig (arquivo escolhido), arq (como vai ser publicada), estado (edição) }
     const PLACE = { texto: "Compartilhe algo com a comunidade…", foto: "Escreva uma legenda (opcional)", video: "Conte sobre o vídeo (opcional)", pergunta: "Qual é a sua dúvida? Dê detalhes: idade, raça, há quanto tempo…", enquete: "Qual é a pergunta da enquete?" };
     const tipo = () => f.querySelector('input[name="tipo"]:checked').value;
     function trocarTipo() {
@@ -800,20 +824,46 @@
     });
     texto.addEventListener("input", () => { texto.style.height = "auto"; texto.style.height = Math.min(texto.scrollHeight, 360) + "px"; });
     fotosInput.addEventListener("change", () => {
-      fotos = fotos.concat([...fotosInput.files]).slice(0, 4);
+      const novas = [...fotosInput.files].slice(0, Math.max(0, 4 - fotos.length));
+      fotos = fotos.concat(novas.map((arq) => ({ orig: arq, arq, estado: null })));
       fotosInput.value = "";
       desenharPrevias();
+      if (novas.length === 1) editarFotoN(fotos.length - 1);   // uma foto só: já abre o editor, como no Instagram
+    });
+    async function editarFotoN(i) {
+      const ed = window.abanoBurburinho;
+      if (!ed || !ed.editarFoto || !fotos[i]) return;
+      const r = await ed.editarFoto(fotos[i].orig, fotos[i].estado);
+      if (r && fotos[i]) { fotos[i].arq = r.arquivo; fotos[i].estado = r.estado; desenharPrevias(); }
+    }
+    const botaoMusica = document.getElementById("compor-musica");
+    function mostrarMusica() {
+      botaoMusica.classList.toggle("com-musica", !!musica);
+      botaoMusica.querySelector("span").textContent = musica ? musica.titulo + (musica.artista ? " · " + musica.artista : "") : "Adicionar música";
+      botaoMusica.setAttribute("aria-label", musica ? "Música: " + musica.titulo + ". Tocar para trocar ou tirar" : "Adicionar música");
+    }
+    botaoMusica.addEventListener("click", async () => {
+      const ed = window.abanoBurburinho;
+      if (!ed || !ed.escolherMusica) return;
+      const m = await ed.escolherMusica(musica);
+      if (m !== undefined) { musica = m; mostrarMusica(); }
     });
     function desenharPrevias() {
       const box = document.getElementById("compor-previas");
       box.innerHTML = "";
-      fotos.forEach((arq, i) => {
+      box.querySelectorAll("img").forEach((im) => URL.revokeObjectURL(im.src));
+      box.innerHTML = "";
+      fotos.forEach((it, i) => {
         const d = document.createElement("div"); d.className = "previa";
-        const img = new Image(); img.alt = ""; img.src = URL.createObjectURL(arq);
+        const img = new Image(); img.alt = ""; img.src = URL.createObjectURL(it.arq);
         const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Tirar foto " + (i + 1));
         x.addEventListener("click", () => { fotos.splice(i, 1); desenharPrevias(); });
-        d.appendChild(img); d.appendChild(x); box.appendChild(d);
+        const ed = document.createElement("button"); ed.type = "button"; ed.className = "previa-editar"; ed.setAttribute("aria-label", "Editar foto " + (i + 1));
+        ed.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Editar';
+        ed.addEventListener("click", () => editarFotoN(i));
+        d.appendChild(img); d.appendChild(x); d.appendChild(ed); box.appendChild(d);
       });
+      const dica = document.getElementById("compor-dica-foto"); if (dica) dica.hidden = !fotos.length;
     }
     document.getElementById("compor-mais-opcao").addEventListener("click", function () {
       const box = document.getElementById("compor-opcoes");
@@ -850,8 +900,9 @@
       const enviadas = [];
       try {
         if (t === "foto") {
-          for (const arq of fotos) enviadas.push(await C.enviarFoto(est.eu.id, "post", arq));
+          for (const it of fotos) enviadas.push(await C.enviarFoto(est.eu.id, "post", it.arq));
           dados.fotos = enviadas;
+          if (musica) Object.assign(dados, { musica_titulo: musica.titulo, musica_artista: musica.artista, musica_capa: musica.capa, musica_previa: musica.previa, musica_link: musica.link });
         }
         let r = await sb.from("posts").insert(dados).select(SEL).single();
         if (r.error && /jwt|PGRST30[13]/i.test((r.error.code || "") + " " + (r.error.message || ""))) {
@@ -859,7 +910,7 @@
           r = await sb.from("posts").insert(dados).select(SEL).single();
         }
         if (r.error) { console.error("Abanô: erro ao publicar", r.error); throw r.error; }
-        f.reset(); fotos = []; desenharPrevias(); trocarTipo(); texto.style.height = "";
+        f.reset(); fotos = []; musica = null; mostrarMusica(); desenharPrevias(); trocarTipo(); texto.style.height = "";
         toast("Publicado!");
         if (window.abanoApp) window.abanoApp.convidarAvisos();
         if (aoPublicar) aoPublicar(r.data);

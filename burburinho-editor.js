@@ -163,6 +163,67 @@
     return out;
   }
 
+  // ---------- Música (prévias de 30 segundos da Apple Music) ----------
+  // Usada no burburinho e nas publicações do feed.
+  var RE_PREVIA = /^https:\/\/audio-ssl\.itunes\.apple\.com\//, RE_CAPA = /^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//, RE_LINK_M = /^https:\/\/music\.apple\.com\//;
+  // Busca direto na Apple. No iPhone a Apple não responde ao site (manda abrir o app Música),
+  // então, se falhar, a busca passa pela função buscar-musica do Supabase.
+  var usarFuncao = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function limparMusicas(lista) {
+    return (lista || []).filter(function (x) { return x && RE_PREVIA.test(x.previa || "") && RE_CAPA.test(x.capa || ""); })
+      .map(function (x) { return { titulo: String(x.titulo || "").slice(0, 150), artista: String(x.artista || "").slice(0, 150), capa: x.capa, previa: x.previa, link: RE_LINK_M.test(x.link || "") ? x.link : null }; });
+  }
+  async function pelaFuncao(t) {
+    var base = typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : "https://igpwzidpiypzukmnskdb.supabase.co";
+    var r = await fetch(base + "/functions/v1/buscar-musica?q=" + encodeURIComponent(t));
+    if (!r.ok) throw new Error("busca");
+    return limparMusicas((await r.json()).musicas);
+  }
+  async function direto(t) {
+    var r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
+    var j = await r.json();
+    return (j.results || []).filter(function (x) { return x.trackExplicitness !== "explicit" && RE_PREVIA.test(x.previewUrl || "") && RE_CAPA.test(x.artworkUrl100 || ""); })
+      .slice(0, 12).map(function (x) { return { titulo: String(x.trackName || "").slice(0, 150), artista: String(x.artistName || "").slice(0, 150), capa: x.artworkUrl100.replace("100x100bb", "300x300bb"), previa: x.previewUrl, link: RE_LINK_M.test(x.trackViewUrl || "") ? x.trackViewUrl : null }; });
+  }
+  async function buscarMusicas(t) {
+    if (usarFuncao) { try { return await pelaFuncao(t); } catch (e) { return await direto(t); } }
+    try { return await direto(t); } catch (e) { usarFuncao = true; return await pelaFuncao(t); }
+  }
+  // Monta a busca de música dentro de "p". o = { atual, ouvir (Audio), dica, aoUsar(m), aoTirar() }
+  function montarBuscaMusica(p, o) {
+    var dica = '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para ' + esc(o.dica) + ".</li>";
+    var resultados = [];
+    p.innerHTML = (o.atual ? '<div class="bbe-mus-escolhida"><img src="' + esc(o.atual.capa) + '" alt="" referrerpolicy="no-referrer"><span><b>' + esc(o.atual.titulo) + "</b><small>" + esc(o.atual.artista) + '</small></span><button type="button" class="bbe-mus-tirar">Tirar</button></div>' : "") +
+      '<input type="search" class="bbe-mus-q" placeholder="Buscar música ou artista" aria-label="Buscar música" autocomplete="off"><ul class="bbe-mus-res">' + (o.atual ? "" : dica) + '</ul><p class="bbe-fonte">Prévias de 30 segundos da Apple Music.</p>';
+    var q = p.querySelector(".bbe-mus-q"), ul = p.querySelector(".bbe-mus-res"), espera;
+    q.addEventListener("input", function () { clearTimeout(espera); var t = q.value.trim(); espera = setTimeout(function () { buscar(t); }, 400); });
+    var tirar = p.querySelector(".bbe-mus-tirar"); if (tirar) tirar.addEventListener("click", function () { o.ouvir.pause(); o.aoTirar(); });
+    async function buscar(t) {
+      if (t.length < 2) { ul.innerHTML = o.atual ? "" : dica; return; }
+      ul.innerHTML = '<li class="bbe-info">Buscando…</li>';
+      try { resultados = await buscarMusicas(t); }
+      catch (err) { ul.innerHTML = '<li class="bbe-info">Não deu para buscar agora. Tente de novo em instantes.</li>'; return; }
+      if (q.value.trim() !== t) return;
+      if (!resultados.length) { ul.innerHTML = '<li class="bbe-info">Nenhuma música encontrada. Tente outro nome.</li>'; return; }
+      ul.innerHTML = resultados.map(function (m, i) {
+        return '<li><button type="button" class="bbe-ouvir" data-k="' + i + '" aria-label="Ouvir a prévia de ' + esc(m.titulo) + '"><img src="' + esc(m.capa) + '" alt="" referrerpolicy="no-referrer"><span class="bbe-play"></span></button><span class="bbe-mus"><b>' + esc(m.titulo) + "</b><small>" + esc(m.artista) + '</small></span><button type="button" class="bbe-usar" data-k="' + i + '">Usar</button></li>';
+      }).join("");
+      ul.querySelectorAll(".bbe-ouvir").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var m = resultados[b.dataset.k], tocando = b.classList.contains("tocando");
+          ul.querySelectorAll(".tocando").forEach(function (x) { x.classList.remove("tocando"); });
+          if (tocando) { o.ouvir.pause(); return; }
+          o.ouvir.src = m.previa; o.ouvir.play().catch(function () {}); b.classList.add("tocando");
+          o.ouvir.onended = function () { b.classList.remove("tocando"); };
+        });
+      });
+      ul.querySelectorAll(".bbe-usar").forEach(function (b) {
+        b.addEventListener("click", function () { o.ouvir.pause(); o.aoUsar(resultados[b.dataset.k]); });
+      });
+    }
+    return q;
+  }
+
   // =========================================================
   var E = null;   // o editor aberto
 
@@ -803,60 +864,11 @@
     });
 
     // ---------- Música (prévias de 30 segundos da Apple Music) ----------
-    var RE_PREVIA = /^https:\/\/audio-ssl\.itunes\.apple\.com\//, RE_CAPA = /^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//, RE_LINK_M = /^https:\/\/music\.apple\.com\//;
-    var resultados = [];
-    // Busca direto na Apple. No iPhone a Apple não responde ao site (manda abrir o app Música),
-    // então, se falhar, a busca passa pela função buscar-musica do Supabase.
-    var usarFuncao = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    function limparMusicas(lista) {
-      return (lista || []).filter(function (x) { return x && RE_PREVIA.test(x.previa || "") && RE_CAPA.test(x.capa || ""); })
-        .map(function (x) { return { titulo: String(x.titulo || "").slice(0, 150), artista: String(x.artista || "").slice(0, 150), capa: x.capa, previa: x.previa, link: RE_LINK_M.test(x.link || "") ? x.link : null }; });
-    }
-    async function pelaFuncao(t) {
-      var base = typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : "https://igpwzidpiypzukmnskdb.supabase.co";
-      var r = await fetch(base + "/functions/v1/buscar-musica?q=" + encodeURIComponent(t));
-      if (!r.ok) throw new Error("busca");
-      return limparMusicas((await r.json()).musicas);
-    }
-    async function direto(t) {
-      var r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
-      var j = await r.json();
-      return (j.results || []).filter(function (x) { return x.trackExplicitness !== "explicit" && RE_PREVIA.test(x.previewUrl || "") && RE_CAPA.test(x.artworkUrl100 || ""); })
-        .slice(0, 12).map(function (x) { return { titulo: String(x.trackName || "").slice(0, 150), artista: String(x.artistName || "").slice(0, 150), capa: x.artworkUrl100.replace("100x100bb", "300x300bb"), previa: x.previewUrl, link: RE_LINK_M.test(x.trackViewUrl || "") ? x.trackViewUrl : null }; });
-    }
-    async function buscarMusicas(t) {
-      if (usarFuncao) { try { return await pelaFuncao(t); } catch (e) { return await direto(t); } }
-      try { return await direto(t); } catch (e) { usarFuncao = true; return await pelaFuncao(t); }
-    }
     function painelMusica(p) {
-      p.innerHTML = (musica ? '<div class="bbe-mus-escolhida"><img src="' + esc(musica.capa) + '" alt="" referrerpolicy="no-referrer"><span><b>' + esc(musica.titulo) + "</b><small>" + esc(musica.artista) + '</small></span><button type="button" class="bbe-mus-tirar">Tirar</button></div>' : "") +
-        '<input type="search" class="bbe-mus-q" placeholder="Buscar música ou artista" aria-label="Buscar música" autocomplete="off"><ul class="bbe-mus-res">' + (musica ? "" : '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para colocar no seu burburinho.</li>') + '</ul><p class="bbe-fonte">Prévias de 30 segundos da Apple Music.</p>';
-      var q = p.querySelector(".bbe-mus-q"), espera;
-      q.addEventListener("input", function () { clearTimeout(espera); var t = q.value.trim(); espera = setTimeout(function () { buscar(t, p); }, 400); });
-      var tirar = p.querySelector(".bbe-mus-tirar"); if (tirar) tirar.addEventListener("click", function () { musica = null; ouvir.pause(); chipMusica(); painelMusica(p); });
-    }
-    async function buscar(t, p) {
-      var ul = p.querySelector(".bbe-mus-res"); if (!ul) return;
-      if (t.length < 2) { ul.innerHTML = musica ? "" : '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para colocar no seu burburinho.</li>'; return; }
-      ul.innerHTML = '<li class="bbe-info">Buscando…</li>';
-      try { resultados = await buscarMusicas(t); }
-      catch (err) { ul.innerHTML = '<li class="bbe-info">Não deu para buscar agora. Tente de novo em instantes.</li>'; return; }
-      var q = p.querySelector(".bbe-mus-q"); if (!q || q.value.trim() !== t) return;
-      if (!resultados.length) { ul.innerHTML = '<li class="bbe-info">Nenhuma música encontrada. Tente outro nome.</li>'; return; }
-      ul.innerHTML = resultados.map(function (m, i) {
-        return '<li><button type="button" class="bbe-ouvir" data-k="' + i + '" aria-label="Ouvir a prévia de ' + esc(m.titulo) + '"><img src="' + esc(m.capa) + '" alt="" referrerpolicy="no-referrer"><span class="bbe-play"></span></button><span class="bbe-mus"><b>' + esc(m.titulo) + "</b><small>" + esc(m.artista) + '</small></span><button type="button" class="bbe-usar" data-k="' + i + '">Usar</button></li>';
-      }).join("");
-      ul.querySelectorAll(".bbe-ouvir").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var m = resultados[b.dataset.k], tocando = b.classList.contains("tocando");
-          ul.querySelectorAll(".tocando").forEach(function (x) { x.classList.remove("tocando"); });
-          if (tocando) { ouvir.pause(); return; }
-          ouvir.src = m.previa; ouvir.play().catch(function () {}); b.classList.add("tocando");
-          ouvir.onended = function () { b.classList.remove("tocando"); };
-        });
-      });
-      ul.querySelectorAll(".bbe-usar").forEach(function (b) {
-        b.addEventListener("click", function () { musica = resultados[b.dataset.k]; ouvir.pause(); chipMusica(); abrirPainel(null); });
+      montarBuscaMusica(p, {
+        atual: musica, ouvir: ouvir, dica: "colocar no seu burburinho",
+        aoUsar: function (m) { musica = m; chipMusica(); abrirPainel(null); },
+        aoTirar: function () { musica = null; chipMusica(); painelMusica(p); }
       });
     }
     function chipMusica() {
@@ -914,5 +926,201 @@
     return { fechar: fechar };
   }
 
-  window.abanoBurburinho = { abrir: abrir };
+  // =========================================================
+  // Editor de foto das publicações do feed: cortar arrastando (com formato),
+  // girar, ajustes (brilho, contraste, saturação, temperatura) e filtros.
+  // Uso: abanoBurburinho.editarFoto(arquivo, estadoAnterior) -> Promise<{ arquivo: File, estado } | null>
+  // =========================================================
+  var FORMATOS = [
+    { id: "original", nome: "Original", r: null },
+    { id: "quadrada", nome: "Quadrada", r: 1 },
+    { id: "retrato", nome: "Em pé 4:5", r: 0.8 },
+    { id: "paisagem", nome: "Deitada 16:9", r: 16 / 9 }
+  ];
+  var FOTO_ABERTA = false;
+
+  function editarFoto(arquivo, anterior) {
+    if (FOTO_ABERTA) return Promise.resolve(null);
+    FOTO_ABERTA = true;
+    return new Promise(function (resolver) {
+      lerFoto(arquivo).then(function (f) { montarEditorFoto(f, anterior, arquivo, resolver); },
+        function (err) { FOTO_ABERTA = false; alert(err.message); resolver(null); });
+    });
+  }
+
+  function montarEditorFoto(foto, anterior, arquivo, resolver) {
+    var st = anterior ? JSON.parse(JSON.stringify(anterior)) : { formato: "original", giro: 0, x: 0, y: 0, s: 1, filtro: "original", ajuste: { b: 0, c: 0, s: 0, w: 0 } };
+    var hist = [JSON.stringify(st)], pos = 0, painel = "cortar";
+    var d = document.createElement("dialog");
+    d.className = "bbe bbe-foto";
+    d.setAttribute("aria-labelledby", "bbef-titulo");
+    d.innerHTML =
+      '<div class="bbe-topo"><button type="button" class="bbe-fechar" aria-label="Cancelar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="bbef-titulo">Editar foto</h2><span></span></div>' +
+      '<div class="bbe-area"><div class="bbe-palco bbef-palco"><canvas class="bbe-tela" aria-label="Sua foto. Arraste para ajustar o corte e use dois dedos para aproximar ou afastar."></canvas><div class="bbef-grade" aria-hidden="true"></div>' +
+        '<div class="bbe-flut"><div class="bbe-desfaz"><button type="button" class="bbe-undo" aria-label="Desfazer"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="bbe-redo" aria-label="Refazer"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></div>' +
+        '<button type="button" class="bbe-camadas-btn bbef-girar" aria-label="Girar a foto"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></svg></button></div></div></div>' +
+      '<div class="bbe-baixo"><div class="bbe-ferr" role="toolbar" aria-label="Ferramentas">' +
+        '<button type="button" class="bbe-f" data-f="cortar" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Cortar</span></button>' +
+        '<button type="button" class="bbe-f" data-f="ajustar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M4 12h3M11 12h9"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/><circle cx="9" cy="12" r="2"/></svg><span>Ajustar</span></button>' +
+        '<button type="button" class="bbe-f" data-f="filtros" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5"/><circle cx="15" cy="10" r="5"/><circle cx="12" cy="15" r="5"/></svg><span>Filtros</span></button>' +
+      '</div><div class="bbe-painel"></div>' +
+      '<div class="bbe-acoes"><button type="button" class="bbe-publicar bbef-usar"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg>Usar esta foto</button></div></div>';
+    document.body.appendChild(d);
+    function $(s) { return d.querySelector(s); }
+    var tela = $(".bbe-tela"), ctx = tela.getContext("2d"), palco = $(".bbe-palco"), area = $(".bbe-area");
+    var dpr = Math.min(2, window.devicePixelRatio || 1), FW = 1000, k = 0.3, prev = null, prevChave = "";
+
+    function proporcao() {
+      var f = FORMATOS.find(function (x) { return x.id === st.formato; }) || FORMATOS[0];
+      if (f.r) return f.r;
+      var w = st.giro % 180 ? foto.h : foto.w, h = st.giro % 180 ? foto.w : foto.h;
+      return clamp(w / h, 0.8, 16 / 9);   // como no Instagram: nem mais alta que 4:5, nem mais larga que 16:9
+    }
+    function FH() { return FW / proporcao(); }
+    function medidas() {
+      var pw = st.giro % 180 ? foto.h : foto.w, ph = st.giro % 180 ? foto.w : foto.h;
+      var cobre = Math.max(FW / pw, FH() / ph), e = cobre * st.s;
+      return { pw: pw, ph: ph, e: e, mx: Math.max(0, (pw * e - FW) / 2), my: Math.max(0, (ph * e - FH()) / 2) };
+    }
+    function prender() { var m = medidas(); st.s = clamp(st.s, 1, 6); st.x = clamp(st.x, -m.mx, m.mx); st.y = clamp(st.y, -m.my, m.my); }
+    function medir() {
+      var r = area.getBoundingClientRect(), maxW = r.width - 24, maxH = r.height - 12, rr = proporcao(), w = maxW, h = w / rr;
+      if (h > maxH) { h = maxH; w = h * rr; }
+      palco.style.width = Math.floor(w) + "px"; palco.style.height = Math.floor(h) + "px";
+      tela.style.width = Math.floor(w) + "px"; tela.style.height = Math.floor(h) + "px";
+      tela.width = Math.round(w * dpr); tela.height = Math.round(h * dpr); k = w / FW;
+      desenhar();
+    }
+    var ro = new ResizeObserver(medir); ro.observe(area);
+    function compor(c, fonte) {
+      var m = medidas();
+      c.fillStyle = "#fff"; c.fillRect(0, 0, FW, FH());   // fundo branco para fotos com partes transparentes
+      c.save(); c.translate(FW / 2 + st.x, FH() / 2 + st.y); c.rotate(st.giro * Math.PI / 180); c.scale(m.e, m.e);
+      c.drawImage(fonte, -foto.w / 2, -foto.h / 2, foto.w, foto.h); c.restore();
+    }
+    var pedido = 0;
+    function desenhar() {
+      if (pedido) return;
+      pedido = requestAnimationFrame(function () {
+        pedido = 0;
+        var ch = st.filtro + "|" + st.ajuste.b + "|" + st.ajuste.c + "|" + st.ajuste.s + "|" + st.ajuste.w;
+        if (ch !== prevChave) { prev = tratar(foto.orig, paramsDe(st), 1200); prevChave = ch; }
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, tela.width, tela.height);
+        var e = k * dpr; ctx.setTransform(e, 0, 0, e, 0, 0); compor(ctx, prev);
+      });
+    }
+    function salvar() { hist = hist.slice(0, pos + 1); hist.push(JSON.stringify(st)); if (hist.length > 50) hist.shift(); pos = hist.length - 1; botoes(); }
+    function irPara(p) { if (p < 0 || p >= hist.length) return; pos = p; st = JSON.parse(hist[pos]); botoes(); medir(); montarPainel(); }
+    function botoes() { $(".bbe-undo").disabled = pos <= 0; $(".bbe-redo").disabled = pos >= hist.length - 1; }
+    $(".bbe-undo").addEventListener("click", function () { irPara(pos - 1); });
+    $(".bbe-redo").addEventListener("click", function () { irPara(pos + 1); });
+    $(".bbef-girar").addEventListener("click", function () { st.giro = (st.giro + 90) % 360; st.x = 0; st.y = 0; st.s = 1; salvar(); medir(); });
+
+    // Gestos: um dedo arrasta o corte, dois dedos aproximam ou afastam
+    var dedos = new Map(), ini = null, mexeu = false;
+    function pt(e) { var r = tela.getBoundingClientRect(); return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+    function base() { ini = { p: Array.from(dedos.values()).map(function (q) { return { x: q.x, y: q.y }; }), x: st.x, y: st.y, s: st.s }; }
+    tela.addEventListener("pointerdown", function (e) { try { tela.setPointerCapture(e.pointerId); } catch (er) { /* segue */ } dedos.set(e.pointerId, pt(e)); base(); palco.classList.add("mexendo"); });
+    tela.addEventListener("pointermove", function (e) {
+      if (!dedos.has(e.pointerId) || !ini) return;
+      dedos.set(e.pointerId, pt(e));
+      var a = Array.from(dedos.values()), p0 = ini.p;
+      if (a.length !== p0.length) { base(); return; }
+      if (a.length === 1) { st.x = ini.x + a[0].x - p0[0].x; st.y = ini.y + a[0].y - p0[0].y; }
+      else {
+        var d0 = Math.hypot(p0[1].x - p0[0].x, p0[1].y - p0[0].y) || 1, d1 = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
+        st.s = ini.s * d1 / d0;
+        st.x = ini.x + (a[0].x + a[1].x - p0[0].x - p0[1].x) / 2; st.y = ini.y + (a[0].y + a[1].y - p0[0].y - p0[1].y) / 2;
+      }
+      mexeu = true; prender(); desenhar();
+    });
+    function solta(e) { if (!dedos.delete(e.pointerId)) return; if (dedos.size) { base(); return; } ini = null; palco.classList.remove("mexendo"); if (mexeu) { mexeu = false; salvar(); } }
+    tela.addEventListener("pointerup", solta); tela.addEventListener("pointercancel", solta);
+    tela.addEventListener("wheel", function (e) { e.preventDefault(); st.s *= e.deltaY > 0 ? 0.94 : 1.06; prender(); desenhar(); clearTimeout(tela._t); tela._t = setTimeout(salvar, 400); }, { passive: false });
+
+    // Painéis
+    d.querySelectorAll(".bbe-f").forEach(function (b) { b.addEventListener("click", function () { painel = b.dataset.f; montarPainel(); }); });
+    function montarPainel() {
+      d.querySelectorAll(".bbe-f").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.f === painel)); });
+      var p = $(".bbe-painel");
+      if (painel === "cortar") {
+        p.innerHTML = '<div class="bbe-linha bbef-formatos">' + FORMATOS.map(function (f) {
+          var r = f.r || clamp(foto.w / foto.h, 0.8, 16 / 9), w = r >= 1 ? 30 : 30 * r, h = r >= 1 ? 30 / r : 30;
+          return '<button type="button" data-formato="' + f.id + '" aria-pressed="' + (st.formato === f.id) + '"><i style="width:' + w + "px;height:" + h + 'px"></i><span>' + f.nome + "</span></button>";
+        }).join("") + '</div><p class="bbe-dica">Arraste a foto para escolher o que aparece. Use dois dedos para aproximar ou afastar.</p>';
+        p.querySelectorAll("[data-formato]").forEach(function (b) { b.addEventListener("click", function () { st.formato = b.dataset.formato; st.x = 0; st.y = 0; st.s = 1; salvar(); medir(); montarPainel(); }); });
+      } else if (painel === "ajustar") {
+        p.innerHTML = '<div class="bbe-ajustes">' + AJUSTES.map(function (a) {
+          return '<label><span>' + a[1] + '</span><input type="range" min="-100" max="100" step="1" value="' + st.ajuste[a[0]] + '" data-aj="' + a[0] + '"><output>' + st.ajuste[a[0]] + "</output></label>";
+        }).join("") + '</div><button type="button" class="bbe-zerar">Voltar ao original</button>';
+        p.querySelectorAll("[data-aj]").forEach(function (r) {
+          r.addEventListener("input", function () { st.ajuste[r.dataset.aj] = Number(r.value); r.nextElementSibling.textContent = r.value; desenhar(); });
+          r.addEventListener("change", salvar);
+        });
+        p.querySelector(".bbe-zerar").addEventListener("click", function () { st.ajuste = { b: 0, c: 0, s: 0, w: 0 }; salvar(); desenhar(); montarPainel(); });
+      } else {
+        var mini = tratar(foto.orig, { b: 0, c: 0, s: 0, w: 0 }, 140);
+        p.innerHTML = '<div class="bbe-filtros">' + FILTROS.map(function (fl) {
+          return '<button type="button" data-filtro="' + fl.id + '" aria-pressed="' + (st.filtro === fl.id) + '"><canvas width="1" height="1"></canvas><span>' + fl.nome + "</span></button>";
+        }).join("") + "</div>";
+        p.querySelectorAll("[data-filtro]").forEach(function (b) {
+          var fl = FILTROS.find(function (x) { return x.id === b.dataset.filtro; });
+          var c = tratar(mini, Object.assign({ b: 0, c: 0, s: 0, w: 0, f: 0, sep: 0 }, fl.p)), alvo = b.querySelector("canvas");
+          alvo.width = c.width; alvo.height = c.height; alvo.getContext("2d").drawImage(c, 0, 0);
+          b.addEventListener("click", function () { st.filtro = fl.id; salvar(); desenhar(); montarPainel(); });
+        });
+      }
+    }
+
+    function fechar(resultado) {
+      ro.disconnect(); if (d.open) d.close(); d.remove();
+      document.documentElement.classList.remove("sem-rolar");
+      FOTO_ABERTA = false; resolver(resultado);
+    }
+    $(".bbe-fechar").addEventListener("click", function () { fechar(null); });
+    d.addEventListener("cancel", function (e) { e.preventDefault(); fechar(null); });
+    $(".bbef-usar").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      setTimeout(function () {
+        // Sem nenhuma mudança: devolve a própria foto, sem perder qualidade
+        var nada = st.formato === "original" && !st.giro && st.s === 1 && !st.x && !st.y && st.filtro === "original" && !st.ajuste.b && !st.ajuste.c && !st.ajuste.s && !st.ajuste.w;
+        if (nada && clamp(foto.w / foto.h, 0.8, 16 / 9) === foto.w / foto.h) { fechar({ arquivo: arquivo, estado: null }); return; }
+        var lado = 1600, ow = proporcao() >= 1 ? lado : lado * proporcao(), oh = ow / proporcao();
+        var c = novoCanvas(ow, oh), cx = c.getContext("2d"), e = ow / FW;
+        cx.scale(e, e); compor(cx, tratar(foto.orig, paramsDe(st)));
+        c.toBlob(function (blob) {
+          if (!blob) { b.disabled = false; return; }
+          var nome = String(arquivo.name || "foto").replace(/\.[^.]+$/, "") + "-editada.jpg";
+          var novo; try { novo = new File([blob], nome, { type: "image/jpeg" }); } catch (er) { novo = blob; }
+          fechar({ arquivo: novo, estado: st });
+        }, "image/jpeg", 0.92);
+      }, 30);
+    });
+
+    d.showModal();
+    document.documentElement.classList.add("sem-rolar");
+    botoes(); montarPainel(); medir();
+  }
+
+  // Escolher uma música (para as publicações do feed). Devolve a música ou null.
+  function escolherMusica(atual) {
+    return new Promise(function (resolver) {
+      var ouvir = new Audio(), d = document.createElement("dialog");
+      d.className = "bbe bbe-musica-so";
+      d.setAttribute("aria-labelledby", "bbem-titulo");
+      d.innerHTML = '<div class="bbe-topo"><button type="button" class="bbe-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="bbem-titulo">Música da publicação</h2><span></span></div><div class="bbe-painel p-musica"></div>';
+      document.body.appendChild(d);
+      function fim(v) { ouvir.pause(); if (d.open) d.close(); d.remove(); document.documentElement.classList.remove("sem-rolar"); resolver(v); }
+      d.querySelector(".bbe-fechar").addEventListener("click", function () { fim(undefined); });
+      d.addEventListener("cancel", function (e) { e.preventDefault(); fim(undefined); });
+      var q = montarBuscaMusica(d.querySelector(".bbe-painel"), {
+        atual: atual, ouvir: ouvir, dica: "colocar na sua publicação",
+        aoUsar: function (m) { fim(m); }, aoTirar: function () { fim(null); }
+      });
+      d.showModal(); document.documentElement.classList.add("sem-rolar");
+      setTimeout(function () { q.focus(); }, 50);
+    });
+  }
+
+  window.abanoBurburinho = { abrir: abrir, editarFoto: editarFoto, escolherMusica: escolherMusica };
 })();
