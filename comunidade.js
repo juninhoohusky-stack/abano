@@ -2346,16 +2346,15 @@
       <a href="${linkPerfil(a.usuario)}" class="c-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a>
       <div class="c-corpo">
         <div class="c-linha"><div class="c-balao"><p class="c-cab"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}</p>
-          <button type="button" class="c-mais" data-c="${esc(c.id)}" aria-label="Mais ações do comentário" aria-expanded="false">${ICONE.mais}</button>
-          <div class="c-menu" hidden>${meu ? `<button type="button" class="c-editar" data-c="${esc(c.id)}">Editar</button>` : ""}${posso ? `<button type="button" class="c-apagar" data-c="${esc(c.id)}">Excluir</button>` : ""}${meu ? "" : `<button type="button" class="c-denunciar" data-c="${esc(c.id)}">Denunciar</button>`}</div>
           <p class="c-txt"${c.texto ? "" : " hidden"}>${textoComMencao(c.texto)}</p>
           ${foto ? `<a class="c-foto" href="${esc(foto)}" data-foto-c="${esc(foto)}" data-nome="${esc(a.nome || "")}" aria-label="Ver a foto do comentário em tela cheia"><img src="${esc(foto)}" alt="Foto enviada por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"></a>` : ""}
           ${gif ? `<span class="c-gif"><img src="${esc(gif)}" alt="GIF enviado por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"><small>via GIPHY</small></span>` : ""}
           </div>
           <button type="button" class="c-curtir c-coracao${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}" aria-label="${curti ? "Descurtir" : "Curtir"}${n ? " · " + plural(n, "curtida", "curtidas") : ""}">${CORACAO}<span class="c-num">${n ? num(n) : ""}</span></button></div>
         ${extra && extra.fio ? extra.fio : ""}
-        <p class="c-meta"><button type="button" class="c-curtir c-curtir-txt${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
-          <button type="button" class="c-responder" data-c="${esc(c.id)}" data-pai="${esc(resposta ? (c.resposta_a || c.id) : c.id)}">Responder</button></p>
+        <div class="c-meta"><button type="button" class="c-responder" data-c="${esc(c.id)}" data-pai="${esc(resposta ? (c.resposta_a || c.id) : c.id)}">Responder</button>
+          <span class="c-mais-caixa"><button type="button" class="c-mais" data-c="${esc(c.id)}" aria-label="Mais ações do comentário" aria-expanded="false">${ICONE.mais}</button>
+          <div class="c-menu" hidden>${meu ? `<button type="button" class="c-editar" data-c="${esc(c.id)}">Editar</button>` : ""}${posso ? `<button type="button" class="c-apagar" data-c="${esc(c.id)}">Excluir</button>` : ""}${meu ? "" : `<button type="button" class="c-denunciar" data-c="${esc(c.id)}">Denunciar</button>`}</div></span></div>
         ${extra ? (typeof extra === "string" ? extra : extra.lista || "") : ""}
       </div>
     </li>`;
@@ -2507,7 +2506,7 @@
   // ---------- Editar o próprio comentário ----------
   function editarComentario(b) {
     const li = b.closest(".comentario"), id = b.dataset.c;
-    const balao = li.querySelector(":scope > .c-corpo > .c-balao");
+    const balao = li.querySelector(":scope > .c-corpo > .c-linha");
     if (li.querySelector(":scope > .c-corpo > .form-editar-c")) return;
     const tid = "editar-c-" + id;
     balao.hidden = true;
@@ -2520,7 +2519,7 @@
   }
   function fecharEdicaoComentario(li) {
     const f = li.querySelector(":scope > .c-corpo > .form-editar-c"); if (f) f.remove();
-    li.querySelector(":scope > .c-corpo > .c-balao").hidden = false;
+    li.querySelector(":scope > .c-corpo > .c-linha").hidden = false;
   }
   async function salvarComentario(f) {
     const id = f.dataset.c, ta = f.querySelector("textarea"), av = f.querySelector(".aviso-conta"), bt = f.querySelector("button[type=submit]");
@@ -2535,9 +2534,10 @@
     bt.disabled = false;
     if (r.error) { av.textContent = /editado_em|permission|policy/i.test(r.error.message || "") ? "Editar comentários fica disponível em instantes." : erroMsg(r.error); av.hidden = false; return; }
     textosComentarios.set(id, r.data.texto);
-    li.querySelector(":scope > .c-corpo > .c-balao > .c-txt").innerHTML = textoComMencao(r.data.texto);
-    const meta = li.querySelector(":scope > .c-corpo > .c-meta");
-    if (!meta.querySelector(".c-editado")) meta.querySelector("time").insertAdjacentHTML("afterend", '<span class="c-editado">editado</span>');
+    const txtC = li.querySelector(":scope > .c-corpo > .c-linha > .c-balao > .c-txt");
+    txtC.innerHTML = textoComMencao(r.data.texto); txtC.hidden = false;
+    const cab = li.querySelector(":scope > .c-corpo > .c-linha .c-cab");
+    if (cab && !cab.querySelector(".c-editado")) cab.querySelector("time").insertAdjacentHTML("afterend", '<span class="c-editado">editado</span>');
     fecharEdicaoComentario(li);
     toast("Comentário editado.");
   }
