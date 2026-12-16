@@ -640,8 +640,14 @@
   function blocoComentarios(p) {
     const n = p.total_comentarios || 0, pergunta = p.tipo === "pergunta";
     const previa = (est.previas.get(p.id) || []).filter((c) => !est.bloqueados.has(c.autor));
-    const verTodos = n > previa.length ? `<button type="button" class="ver-coment" data-ver-coment="${esc(p.id)}">${textoVerTodos(p)}</button>` : "";
-    const itens = previa.map((c) => conversa(c, new Map(), p)).join("");
+    const rp = est.respPrevias || new Map();
+    let mostrados = previa.length;
+    const itens = previa.map((c) => {
+      const info = rp.get(c.id) || { total: 0, ultimas: [] };
+      mostrados += info.ultimas.length;
+      return conversa(c, new Map([[c.id, info.ultimas]]), p, info.total, info.total - info.ultimas.length);
+    }).join("");
+    const verTodos = n > mostrados ? `<button type="button" class="ver-coment" data-ver-coment="${esc(p.id)}">${textoVerTodos(p)}</button>` : "";
     const campo = foraDoClube(p)
       ? `<button type="button" class="coment-rapido coment-login" data-acao="comentar-login" data-id="${esc(p.id)}">${avatar(est.eu)}<span>Participe do clube para ${pergunta ? "responder" : "comentar"}…</span></button>`
       : est.eu && est.eu.aceitou
@@ -658,7 +664,18 @@
     if (r.error || !r.data) return;
     const por = new Map();
     r.data.filter((c) => !c.resposta_a).forEach((c) => { const l = por.get(c.post) || []; if (l.length < 2) { l.push(c); por.set(c.post, l); } });
-    await lerMinhasCurtidasC([...por.values()].flat());
+    // As respostas aparecem logo abaixo do comentário, já no feed (as 2 últimas de cada conversa)
+    const raizIds = [...por.values()].flat().map((c) => c.id);
+    let resp = [];
+    if (raizIds.length) {
+      const rr = await sb.from("comentarios").select("*, perfil:perfis!comentarios_autor_fkey(id,usuario,nome,foto_url)").in("resposta_a", raizIds).order("criado_em", { ascending: false }).limit(300);
+      if (!rr.error) resp = (rr.data || []).filter((c) => !est.bloqueados.has(c.autor));
+    }
+    const porRaiz = new Map();
+    resp.forEach((c) => { const l = porRaiz.get(c.resposta_a) || []; l.push(c); porRaiz.set(c.resposta_a, l); });
+    est.respPrevias = est.respPrevias || new Map();
+    raizIds.forEach((id) => { const l = porRaiz.get(id) || []; est.respPrevias.set(id, { total: l.length, ultimas: l.slice(0, 2).reverse() }); });
+    await lerMinhasCurtidasC([...por.values()].flat().concat(resp));
     por.forEach((l, id) => {
       est.previas.set(id, l.reverse());
       const p = est.posts.get(id);
@@ -2189,7 +2206,8 @@
   function secaoComentarios(p) {
     const pergunta = p.tipo === "pergunta";
     return `<section class="comentarios" id="comentarios" aria-label="${pergunta ? "Respostas" : "Comentários"}">
-        <h2>${pergunta ? "Respostas" : "Comentários"} <small id="num-coment">${p.total_comentarios ? num(p.total_comentarios) : ""}</small></h2>
+        <div class="coment-cab"><h2>${pergunta ? "Respostas" : "Comentários"} <small id="num-coment">${p.total_comentarios ? "(" + num(p.total_comentarios) + ")" : ""}</small></h2>
+          <label class="ordem-coment"><span class="sr">Ordenar ${pergunta ? "respostas" : "comentários"}</span><select id="ordem-coment">${ORDENS_C.map(([v, t]) => `<option value="${v}"${v === ordemC ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
         <ol class="lista-comentarios" id="lista-comentarios" data-lista-c="${esc(p.id)}"><li class="carregando">Carregando…</li></ol>
         ${foraDoClube(p)
           ? `<button type="button" class="compor-fake" id="comentar-login">${avatar(est.eu)}<span>Participe do clube para ${pergunta ? "responder" : "comentar"}</span></button>`
@@ -2224,8 +2242,10 @@
       p.total_comentarios = (p.total_comentarios || 0) + 1;
       const ol = document.getElementById("lista-comentarios");
       if (ol.querySelector(".vazio-c")) ol.innerHTML = "";
-      ol.insertAdjacentHTML("beforeend", conversa(r2.data, new Map(), p));
-      ol.lastElementChild.scrollIntoView({ block: "nearest" });
+      if (ol._comentarios) ol._comentarios.push(r2.data);
+      const noTopo = ordemC === "recentes";
+      ol.insertAdjacentHTML(noTopo ? "afterbegin" : "beforeend", conversa(r2.data, new Map(), p));
+      (noTopo ? ol.firstElementChild : ol.lastElementChild).scrollIntoView({ block: "nearest" });
       atualizarNumComentarios(p);
     });
   }
@@ -2325,23 +2345,43 @@
     return `<li class="comentario${resposta ? " resposta" : ""}" data-comentario="${esc(c.id)}" data-autor="${esc(c.autor)}" data-usuario="${esc(a.usuario)}"${foto ? ` data-foto="${esc(foto)}"` : ""}>
       <a href="${linkPerfil(a.usuario)}" class="c-av" tabindex="-1" aria-hidden="true">${avatar(a)}</a>
       <div class="c-corpo">
-        <div class="c-balao"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><p class="c-txt"${c.texto ? "" : " hidden"}>${textoComMencao(c.texto)}</p>
+        <div class="c-linha"><div class="c-balao"><p class="c-cab"><a class="c-nome" href="${linkPerfil(a.usuario)}" draggable="false">${esc(a.nome || "Tutor")}</a><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}</p>
+          <button type="button" class="c-mais" data-c="${esc(c.id)}" aria-label="Mais ações do comentário" aria-expanded="false">${ICONE.mais}</button>
+          <div class="c-menu" hidden>${meu ? `<button type="button" class="c-editar" data-c="${esc(c.id)}">Editar</button>` : ""}${posso ? `<button type="button" class="c-apagar" data-c="${esc(c.id)}">Excluir</button>` : ""}${meu ? "" : `<button type="button" class="c-denunciar" data-c="${esc(c.id)}">Denunciar</button>`}</div>
+          <p class="c-txt"${c.texto ? "" : " hidden"}>${textoComMencao(c.texto)}</p>
           ${foto ? `<a class="c-foto" href="${esc(foto)}" data-foto-c="${esc(foto)}" data-nome="${esc(a.nome || "")}" aria-label="Ver a foto do comentário em tela cheia"><img src="${esc(foto)}" alt="Foto enviada por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"></a>` : ""}
           ${gif ? `<span class="c-gif"><img src="${esc(gif)}" alt="GIF enviado por ${esc(a.nome || "Tutor")}" loading="lazy" decoding="async"><small>via GIPHY</small></span>` : ""}
-          ${n ? `<span class="c-curtidas" aria-label="${plural(n, "curtida", "curtidas")}">${CORACAO}${num(n)}</span>` : ""}</div>
-        <p class="c-meta"><time datetime="${esc(c.criado_em)}">${tempo(c.criado_em)}</time>${c.editado_em ? '<span class="c-editado">editado</span>' : ""}
-          <button type="button" class="c-curtir${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
-          ${resposta ? "" : `<button type="button" class="c-responder" data-c="${esc(c.id)}" data-pai="${esc(c.id)}">Responder</button>`}
-          ${meu ? `<button type="button" class="c-editar" data-c="${esc(c.id)}">Editar</button>` : ""}${posso ? `<button type="button" class="c-apagar" data-c="${esc(c.id)}">Excluir</button>` : ""}${meu ? "" : `<button type="button" class="c-denunciar" data-c="${esc(c.id)}">Denunciar</button>`}</p>
-        ${extra || ""}
+          </div>
+          <button type="button" class="c-curtir c-coracao${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}" aria-label="${curti ? "Descurtir" : "Curtir"}${n ? " · " + plural(n, "curtida", "curtidas") : ""}">${CORACAO}<span class="c-num">${n ? num(n) : ""}</span></button></div>
+        ${extra && extra.fio ? extra.fio : ""}
+        <p class="c-meta"><button type="button" class="c-curtir c-curtir-txt${curti ? " ativa" : ""}" data-c="${esc(c.id)}" aria-pressed="${curti}">${curti ? "Curtido" : "Curtir"}</button>
+          <button type="button" class="c-responder" data-c="${esc(c.id)}" data-pai="${esc(resposta ? (c.resposta_a || c.id) : c.id)}">Responder</button></p>
+        ${extra ? (typeof extra === "string" ? extra : extra.lista || "") : ""}
       </div>
     </li>`;
   }
   // "@usuario" no começo da resposta vira link para o perfil
   function textoComMencao(t) { return comMencoes(fmt(t || "")); }
-  function conversa(c, respostas, p) {
+  // Pílula "2 respostas": mostra quantas respostas a conversa tem e abre/fecha a conversa
+  const ICO_RESP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7 4.5 12l5 5"/><path d="M4.5 12h9a6 6 0 0 1 6 6v.5"/></svg>';
+  const ICO_SETA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
+  const pilulaFio = (id, n, aberto) => n ? `<button type="button" class="c-fio" data-fio="${esc(id)}" aria-expanded="${aberto}">${ICO_RESP}<span>${plural(n, "resposta", "respostas")}</span>${ICO_SETA}</button>` : "";
+  function conversa(c, respostas, p, total, mais) {
     const filhas = respostas.get(c.id) || [];
-    return itemComentario(c, p, false, `<ol class="c-respostas" data-respostas="${esc(c.id)}">${filhas.map((r) => itemComentario(r, p, true)).join("")}</ol>`);
+    const n = Math.max(total || 0, filhas.length);
+    const verMais = mais ? `<li class="c-ver-mais"><button type="button" class="link-botao" data-ver-resp="${esc(c.id)}">Ver ${mais > 1 ? "mais " + mais + " respostas" : "mais 1 resposta"}</button></li>` : "";
+    return itemComentario(c, p, false, { fio: pilulaFio(c.id, n, true), lista: `<ol class="c-respostas" data-respostas="${esc(c.id)}">${verMais}${filhas.map((r) => itemComentario(r, p, true)).join("")}</ol>` });
+  }
+  // Atualiza a pílula depois de responder ou apagar uma resposta
+  function atualizarFio(liRaiz) {
+    if (!liRaiz) return;
+    const ol = liRaiz.querySelector(":scope > .c-corpo > .c-respostas");
+    const n = ol ? ol.querySelectorAll(":scope > .comentario").length + (Number(ol.dataset.escondidas) || 0) : 0;
+    const velha = liRaiz.querySelector(":scope > .c-corpo > .c-fio");
+    const html = pilulaFio(liRaiz.dataset.comentario, n, true);
+    if (velha) { if (html) velha.outerHTML = html; else velha.remove(); }
+    else if (html) liRaiz.querySelector(":scope > .c-corpo > .c-linha").insertAdjacentHTML("afterend", html);
+    if (ol) ol.hidden = false;
   }
   // Quais destes comentários eu já curti
   async function lerMinhasCurtidasC(lista) {
@@ -2358,16 +2398,79 @@
     }
     const todos = (r.data || []).filter((c) => !est.bloqueados.has(c.autor));
     await lerMinhasCurtidasC(todos);
+    ol._comentarios = todos;
+    desenharComentarios(p, ol);
+    irAoComentario(ol);
+    return true;
+  }
+  // Ordem das conversas: mais recentes, mais curtidas (contando as respostas) ou mais antigas.
+  // As respostas dentro de cada conversa ficam sempre na ordem em que foram escritas.
+  const ORDENS_C = [["recentes", "Mais recentes"], ["curtidos", "Mais curtidos"], ["antigos", "Mais antigos"]];
+  let ordemC = "recentes";
+  try { const o = localStorage.getItem("abano-ordem-coment"); if (ORDENS_C.some((x) => x[0] === o)) ordemC = o; } catch (e) {}
+  function desenharComentarios(p, ol) {
+    const todos = ol._comentarios || [];
     const ids = new Set(todos.map((c) => c.id));
     const respostas = new Map();
     const raiz = todos.filter((c) => {
       if (c.resposta_a && ids.has(c.resposta_a)) { const l = respostas.get(c.resposta_a) || []; l.push(c); respostas.set(c.resposta_a, l); return false; }
       return true;
     });
+    const pontos = (c) => (c.total_curtidas || 0) + (respostas.get(c.id) || []).reduce((s, x) => s + 1 + (x.total_curtidas || 0), 0);
+    const ordem = ol.id === "lista-comentarios" ? ordemC : "antigos";
+    if (ordem === "recentes") raiz.reverse();
+    else if (ordem === "curtidos") raiz.sort((a, b) => pontos(b) - pontos(a) || (a.criado_em < b.criado_em ? 1 : -1));
     ol.innerHTML = raiz.length ? raiz.map((c) => conversa(c, respostas, p)).join("") : (ol.id === "lista-comentarios" ? `<li class="vazio-c">${p.tipo === "pergunta" ? "Ninguém respondeu ainda. Compartilhe sua experiência!" : "Ainda sem comentários. Comece a conversa!"}</li>` : "");
-    return true;
+  }
+  // Veio de um aviso do sino ("respondeu seu comentário"): rola até a conversa e destaca
+  function irAoComentario(ol) {
+    const m = /^#c-([0-9a-f-]{36})$/i.exec(location.hash || "");
+    if (!m) return;
+    const li = ol.querySelector(`[data-comentario="${m[1]}"]`);
+    if (!li) return;
+    const raiz = li.closest(".c-respostas") ? li.closest(".c-respostas").closest(".comentario") : li;
+    const lista = raiz.querySelector(":scope > .c-corpo > .c-respostas"); if (lista) lista.hidden = false;
+    setTimeout(() => { li.scrollIntoView({ block: "center" }); li.classList.add("c-destaque"); setTimeout(() => li.classList.remove("c-destaque"), 2600); }, 120);
   }
   const postDaLista = (el) => { const l = el.closest("[data-lista-c]"); return l ? est.posts.get(l.dataset.listaC) : null; };
+  const fecharMenusC = (exceto) => document.querySelectorAll(".c-menu:not([hidden])").forEach((m) => { if (m !== exceto) { m.hidden = true; const b = m.parentElement.querySelector(".c-mais"); if (b) b.setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("click", async (e) => {
+    const mais = e.target.closest(".c-mais");
+    if (mais) {
+      const menu = mais.parentElement.querySelector(".c-menu");
+      fecharMenusC(menu);
+      menu.hidden = !menu.hidden; mais.setAttribute("aria-expanded", String(!menu.hidden));
+      return;
+    }
+    if (!e.target.closest(".c-menu")) fecharMenusC();
+    else setTimeout(() => fecharMenusC(), 0);
+    const fio = e.target.closest(".c-fio");
+    if (fio) {
+      const lista = fio.closest(".comentario").querySelector(":scope > .c-corpo > .c-respostas");
+      const abrir = fio.getAttribute("aria-expanded") !== "true";
+      fio.setAttribute("aria-expanded", String(abrir));
+      if (lista) lista.hidden = !abrir;
+      const f = fio.closest(".comentario").querySelector(":scope > .c-corpo > .form-resposta"); if (f && !abrir) f.remove();
+      return;
+    }
+    const vm = e.target.closest("[data-ver-resp]");
+    if (vm) {
+      const ol = vm.closest("[data-lista-c]"), p = ol && est.posts.get(ol.dataset.listaC);
+      if (!p) return;
+      vm.disabled = true; vm.textContent = "Carregando…";
+      const ok = await carregarComentarios(p, ol);
+      if (ok) { const ver = ol.parentElement.querySelector(":scope > .ver-coment"); if (ver) ver.remove(); }
+      else { vm.disabled = false; vm.textContent = "Ver mais respostas"; }
+      return;
+    }
+  });
+  document.addEventListener("change", (e) => {
+    const sel = e.target.closest("#ordem-coment"); if (!sel) return;
+    ordemC = sel.value;
+    try { localStorage.setItem("abano-ordem-coment", ordemC); } catch (er) {}
+    const ol = document.getElementById("lista-comentarios"), p = ol && est.posts.get(ol.dataset.listaC);
+    if (p && ol._comentarios) desenharComentarios(p, ol);
+  });
   document.addEventListener("click", async (e) => {
     const alvo = e.target.closest(".c-denunciar, .c-curtir, .c-responder, .c-editar, [data-cancelar-c], .c-apagar");
     if (!alvo) return;
@@ -2381,11 +2484,15 @@
     const r2 = await sb.from("comentarios").delete().eq("id", alvo.dataset.c);
     if (r2.error) { toast(erroMsg(r2.error)); return; }
     const li = alvo.closest(".comentario");
+    const raizDoApagado = li.classList.contains("resposta") ? li.parentElement.closest(".comentario") : null;
     [li].concat([...li.querySelectorAll(".c-respostas .comentario")]).forEach((x) => { if (x.dataset.foto) C.apagarFoto(x.dataset.foto); });
     const apagados = [li.dataset.comentario].concat([...li.querySelectorAll(".c-respostas .comentario")].map((x) => x.dataset.comentario));
     p.total_comentarios = Math.max(0, (p.total_comentarios || 0) - apagados.length);
     if (est.previas.has(p.id)) est.previas.set(p.id, est.previas.get(p.id).filter((c) => !apagados.includes(c.id)));
     li.remove();
+    const olC = document.getElementById("lista-comentarios");
+    if (olC && olC._comentarios) olC._comentarios = olC._comentarios.filter((c) => !apagados.includes(c.id));
+    atualizarFio(raizDoApagado);
     atualizarNumComentarios(p);
     toast("Comentário excluído.");
   });
@@ -2436,7 +2543,7 @@
   }
   function atualizarNumComentarios(p) {
     const n = document.getElementById("num-coment");
-    if (n) n.textContent = num(p.total_comentarios || 0);
+    if (n) n.textContent = p.total_comentarios ? "(" + num(p.total_comentarios) + ")" : "";
     est.posts.set(p.id, p);
     document.querySelectorAll(`[data-post="${p.id}"] > .post-acoes > a.acao > span:first-of-type`).forEach((acao) => { acao.textContent = p.total_comentarios ? num(p.total_comentarios) : ""; });
   }
@@ -2450,21 +2557,23 @@
     b.disabled = false;
     if (r.error && r.error.code !== "23505") { toast(/curtidas_comentarios/.test(r.error.message || "") ? "Curtir comentários fica disponível em instantes." : erroMsg(r.error)); return; }
     if (curti) comCurtidos.delete(id); else comCurtidos.add(id);
-    b.classList.toggle("ativa", !curti); b.setAttribute("aria-pressed", !curti); b.textContent = curti ? "Curtir" : "Curtido";
-    const balao = li.querySelector(":scope > .c-corpo > .c-balao");
-    let cont = balao.querySelector(".c-curtidas");
-    const atual = cont ? Number(cont.textContent.replace(/\D/g, "")) || 0 : 0;
-    const novo = Math.max(0, atual + (curti ? -1 : 1));
-    if (!novo) { if (cont) cont.remove(); return; }
-    if (!cont) { balao.insertAdjacentHTML("beforeend", `<span class="c-curtidas"></span>`); cont = balao.querySelector(".c-curtidas"); }
-    cont.innerHTML = CORACAO + num(novo);
-    cont.setAttribute("aria-label", plural(novo, "curtida", "curtidas"));
+    const coracao = li.querySelector(`:scope > .c-corpo > .c-linha > .c-coracao`), txt = li.querySelector(`:scope > .c-corpo > .c-meta > .c-curtir-txt`);
+    const cont = coracao && coracao.querySelector(".c-num");
+    const novo = Math.max(0, (cont ? Number(cont.textContent.replace(/\D/g, "")) || 0 : 0) + (curti ? -1 : 1));
+    [coracao, txt].forEach((x) => { if (x) { x.classList.toggle("ativa", !curti); x.setAttribute("aria-pressed", String(!curti)); } });
+    if (txt) txt.textContent = curti ? "Curtir" : "Curtido";
+    if (cont) cont.textContent = novo ? num(novo) : "";
+    if (coracao) { coracao.setAttribute("aria-label", (curti ? "Curtir" : "Descurtir") + (novo ? " · " + plural(novo, "curtida", "curtidas") : "")); if (!curti) { coracao.classList.remove("pulo"); void coracao.offsetWidth; coracao.classList.add("pulo"); } }
+    const olC = document.getElementById("lista-comentarios");
+    const dado = olC && olC._comentarios && olC._comentarios.find((c) => c.id === id); if (dado) dado.total_curtidas = novo;
   }
   function abrirResposta(b, p) {
     if (!exigir({ tipo: "comentar" })) return;
     const pai = b.dataset.pai, alvo = b.closest(".comentario");
     const lista = b.closest("[data-lista-c]").querySelector(`[data-respostas="${pai}"]`);
     if (!lista) return;
+    lista.hidden = false;
+    const pil = lista.parentElement.querySelector(":scope > .c-fio"); if (pil) pil.setAttribute("aria-expanded", "true");
     let f = lista.parentElement.querySelector(":scope > .form-resposta");
     if (!f) {
       lista.insertAdjacentHTML("afterend", `<form class="form-resposta" data-pai="${esc(pai)}">${avatar(est.eu)}<label class="sr" for="resp-${esc(pai)}">Sua resposta</label><textarea id="resp-${esc(pai)}" class="campo-linhas" rows="1" maxlength="2000" autocomplete="off" placeholder="Escreva uma resposta…"></textarea>${botoesAnexo("à resposta")}${botaoEmoji("resp-" + esc(pai))}<button type="submit">Enviar</button>${previaAnexo("Foto ou GIF escolhido para a resposta")}</form>`);
@@ -2499,6 +2608,9 @@
     lista.insertAdjacentHTML("beforeend", itemComentario(r.data, p, true));
     lista.lastElementChild.scrollIntoView({ block: "nearest" });
     f.remove();
+    const olC = document.getElementById("lista-comentarios");
+    if (olC && olC._comentarios && lista.closest("#lista-comentarios")) olC._comentarios.push(r.data);
+    atualizarFio(lista.closest(".comentario"));
     p.total_comentarios = (p.total_comentarios || 0) + 1;
     atualizarNumComentarios(p);
     if (window.abanoApp) window.abanoApp.convidarAvisos();
@@ -3016,7 +3128,7 @@
       : g.tipo === "pedido_adocao" ? "ong.html#pedidos"
       : g.tipo === "pedido_aceito" ? "adocao.html?v=pedidos"
       : g.tipo === "adocao_concluida" ? "adocao.html?v=pedidos&compartilhar=" + encodeURIComponent(g.pedido || "")
-      : linkPost(g.post) + (g.tipo === "mencao" ? "&marcado=1" : "") + (g.comentario ? "#comentarios" : "");
+      : linkPost(g.post) + (g.tipo === "mencao" ? "&marcado=1" : "") + (g.comentario ? "#c-" + g.comentario : "");
     const trecho = g.tipo === "boas_vindas" ? "" : g.tipo === "aviso_abano" ? (/^(sua foto|seu vídeo|sua enquete|sua publicação)$/.test(g.trecho_post || "") ? "" : g.trecho_post) : g.tipo === "comentario" || g.tipo === "resposta" ? g.trecho_comentario : g.tipo === "curtida_comentario" ? g.trecho_comentario : g.tipo === "curtida" ? g.trecho_post : g.tipo === "mencao" ? (g.comentario ? g.trecho_comentario : g.trecho_post) : "";
     // À direita: "Seguir de volta" para um novo seguidor, ou a miniatura da foto do post
     const foto = g.post && fotosAvisos.get(g.post);
