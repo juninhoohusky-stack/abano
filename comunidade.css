@@ -1817,3 +1817,19 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .chat-campo textarea{padding:12px 4px 12px 14px;scrollbar-width:none}
 .chat-campo textarea::-webkit-scrollbar{display:none}
 .chat-campo textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Chat: foto e coração */
+.msg{position:relative}
+.msg.com-foto{padding:4px 4px 6px}
+.msg.com-foto > p,.msg.com-foto .msg-rodape{padding:0 10px}
+.msg-foto{display:block;border-radius:16px;overflow:hidden;max-width:260px;background:rgba(0,0,0,.05)}
+.msg-foto img{display:block;width:100%;max-height:340px;object-fit:cover}
+.msg-curtir{position:absolute;right:-34px;top:50%;display:grid;place-items:center;width:30px;height:30px;margin-top:-15px;border:0;border-radius:50%;background:none;color:var(--suave);cursor:pointer;opacity:.55;transition:opacity .2s,transform .2s}
+.msg-curtir:hover,.msg-curtir.ativa{opacity:1}
+.msg-curtir svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.msg-curtir.ativa{color:#E8184D}
+.msg-curtir.ativa svg{fill:currentColor}
+.msg-curtir.pulso{animation:c-pulso .35s ease}
+.msg:not(.minha){margin-right:36px}
+.msg-coracao{position:absolute;left:-10px;bottom:-8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--superficie);color:#E8184D;font-size:14px;line-height:1;box-shadow:0 0 0 1px var(--linha),0 2px 6px rgba(0,0,0,.12)}
+.msg.minha:has(.msg-coracao:not([hidden])){margin-bottom:8px}
+@keyframes c-pulso{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}

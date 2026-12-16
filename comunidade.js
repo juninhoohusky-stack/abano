@@ -3311,7 +3311,7 @@
       <div class="chat-corpo" id="chat-corpo"><button type="button" class="link-botao chat-antigas" id="chat-antigas" hidden>Carregar mensagens anteriores</button><ol class="chat-lista" id="chat-lista" aria-live="polite"></ol></div>
       ${bloqueado ? '<p class="convite-clube">Você bloqueou este perfil. Desbloqueie para voltar a conversar.</p>' : `<form class="chat-form" id="chat-form">
         <label class="sr" for="chat-texto">Mensagem para ${esc(o.nome)}</label>
-        <button type="button" class="chat-anexar" id="chat-anexar" aria-label="Compartilhar um pet" title="Compartilhar um pet">${ICO_CHAT.mais}</button><div class="chat-campo">${botaoEmoji("chat-texto")}<textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva uma mensagem…" enterkeyhint="send"></textarea></div>
+        <button type="button" class="chat-anexar" id="chat-anexar" aria-label="Enviar foto ou compartilhar um pet" title="Foto ou pet">${ICO_CHAT.mais}</button><input type="file" id="chat-foto" class="sr" accept="image/jpeg,image/png,image/webp,image/heic" tabindex="-1" aria-hidden="true"><div class="chat-campo">${botaoEmoji("chat-texto")}<textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva uma mensagem…" enterkeyhint="send"></textarea></div>
         <button type="submit" class="btn" disabled aria-label="Enviar">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button>
       </form>`}
       <p class="chat-nota">Nunca envie senhas ou pague nada a quem você não conhece. Viu algo estranho? Bloqueie ou denuncie pelo perfil.</p>
@@ -3369,7 +3369,41 @@
       const resto = t.replace(mp[0], "").trim();
       return `${resto ? `<p>${fmt(resto)}</p>` : ""}<a class="msg-pet" href="${linkPerfil(mp[1])}" data-pet="${esc(mp[2])}"><span class="msg-pet-foto"></span><span class="msg-pet-txt"><b>Pet</b><small>Ver no perfil</small></span></a>`;
     };
-    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span></li>`;
+    const fotoMsg = (m) => m.foto_url ? `<a class="msg-foto" href="${esc(m.foto_url)}" target="_blank" rel="noopener"><img src="${esc(m.foto_url)}" alt="Foto enviada na conversa" loading="lazy"></a>` : "";
+    let semCoracao = false;
+    const coracao = (m) => semCoracao ? "" : m.autor === est.eu.id
+      ? '<span class="msg-coracao" hidden aria-label="Curtida">♥</span>'
+      : `<button type="button" class="msg-curtir" data-curtir="${m.id}" aria-pressed="false" aria-label="Curtir mensagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>`;
+    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${fotoMsg(m)}${m.foto_url && m.texto === "📷 Foto" ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
+    // Corações: quem curtiu cada mensagem (as duas pessoas veem)
+    async function atualizarCoracoes() {
+      if (semCoracao) return;
+      const ids = [...ol.querySelectorAll(".msg")].slice(-80).map((li) => Number(li.dataset.id));
+      if (!ids.length) return;
+      const r = await sb.from("mensagens_curtidas").select("mensagem,usuario").in("mensagem", ids);
+      if (r.error) { semCoracao = true; ol.querySelectorAll(".msg-curtir,.msg-coracao").forEach((x) => x.remove()); return; }
+      const curtidas = new Set((r.data || []).map((x) => x.mensagem + ":" + x.usuario));
+      ids.forEach((mid) => {
+        const li = ol.querySelector(`[data-id="${mid}"]`); if (!li) return;
+        const b = li.querySelector(".msg-curtir");
+        if (b) { const on = curtidas.has(mid + ":" + est.eu.id); b.setAttribute("aria-pressed", on); b.classList.toggle("ativa", on); }
+        const c = li.querySelector(".msg-coracao");
+        if (c) c.hidden = !curtidas.has(mid + ":" + o.id);
+      });
+    }
+    ol.addEventListener("click", async (e) => {
+      const b = e.target.closest(".msg-curtir"); if (!b) return;
+      const on = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", on); b.classList.toggle("ativa", on);
+      if (on) { b.classList.remove("pulso"); void b.offsetWidth; b.classList.add("pulso"); }
+      const r = await sb.rpc("curtir_mensagem", { p_mensagem: Number(b.dataset.curtir), p_curtir: on });
+      if (r.error) { b.setAttribute("aria-pressed", !on); b.classList.toggle("ativa", !on); toast(/curtir_mensagem/.test(r.error.message || "") ? "Curtir mensagens fica disponível em instantes." : erroMsg(r.error)); }
+    });
+    // Toque duplo na mensagem da outra pessoa também curte
+    ol.addEventListener("dblclick", (e) => {
+      const li = e.target.closest(".msg:not(.minha)"); if (!li || e.target.closest("a")) return;
+      const b = li.querySelector(".msg-curtir"); if (b && b.getAttribute("aria-pressed") !== "true") b.click();
+    });
     // Separadores de data (Hoje, Ontem, 12 de nov. de 2026)
     function nomeDia(ds) {
       const d = new Date(ds), hoje = new Date(), ontem = new Date(Date.now() - 864e5);
@@ -3403,8 +3437,12 @@
         a.querySelector("small").textContent = (pt.raca ? pt.raca + " · " : "") + "Ver no perfil";
       });
     }
-    function depois() { separar(); cartoesPet(); }
+    function depois() { separar(); cartoesPet(); atualizarCoracoes(); }
     function noFim() { corpo.scrollTop = corpo.scrollHeight; }
+    // Fotos carregam depois: se a pessoa está no fim da conversa, continua no fim
+    let colado = true;
+    corpo.addEventListener("scroll", () => { colado = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight < 80; }, { passive: true });
+    ol.addEventListener("load", (e) => { if (e.target.tagName === "IMG" && colado) noFim(); }, true);
     async function carregar(antes) {
       let qy = sb.from("mensagens").select("*").eq("conversa", id).order("id", { ascending: false }).limit(50);
       if (antes) qy = qy.lt("id", antes);
@@ -3430,9 +3468,11 @@
         const v = li.querySelector(".msg-visto"); if (v) v.outerHTML = `<span class="msg-visto lida" title="Lida" aria-label="Lida">${ICO_CHAT.visto2}</span>`;
       });
     }
+    let voltas = 0;
     async function novas() {
       if (document.hidden) return;
       atualizarVistos();
+      if (++voltas % 2 === 0) atualizarCoracoes();
       const r = await sb.from("mensagens").select("*").eq("conversa", id).gt("id", ultimo).order("id").limit(50);
       if (r.error || !r.data || !r.data.length) return;
       const v = ol.querySelector(".chat-vazio"); if (v) v.remove();
@@ -3454,9 +3494,9 @@
     const ajustar = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; bt.disabled = !ta.value.trim(); };
     ta.addEventListener("input", ajustar);
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); f.requestSubmit(); } });
-    async function enviar(texto) {
-      const r = await sb.rpc("enviar_mensagem", { p_conversa: id, p_texto: texto });
-      if (r.error) { toast(erroMsg(r.error)); return false; }
+    async function enviar(texto, foto) {
+      const r = await sb.rpc("enviar_mensagem", foto ? { p_conversa: id, p_texto: texto, p_foto: foto } : { p_conversa: id, p_texto: texto });
+      if (r.error) { toast(foto && /p_foto|enviar_mensagem|function/i.test(r.error.message || "") ? "Enviar fotos no chat fica disponível em instantes." : erroMsg(r.error)); return false; }
       const v = ol.querySelector(".chat-vazio"); if (v) v.remove();
       const m = Array.isArray(r.data) ? r.data[0] : r.data;
       if (m && !ol.querySelector(`[data-id="${m.id}"]`)) { ol.insertAdjacentHTML("beforeend", item(m)); ultimo = Math.max(ultimo, m.id); depois(); }
@@ -3470,8 +3510,23 @@
       if (!(await enviar(texto))) { bt.disabled = false; return; }
       ta.value = ""; ajustar(); ta.focus();
     });
-    // "+": compartilhar um dos seus pets na conversa
-    document.getElementById("chat-anexar").addEventListener("click", async () => {
+    // "+": enviar foto ou compartilhar um dos seus pets
+    const inFoto = document.getElementById("chat-foto");
+    inFoto.addEventListener("change", async () => {
+      const arq = inFoto.files[0]; inFoto.value = ""; if (!arq) return;
+      if (!/^image\//.test(arq.type) && !/\.heic$/i.test(arq.name)) { toast("Escolha uma foto."); return; }
+      const ab = document.getElementById("chat-anexar"); ab.disabled = true;
+      toast("Enviando a foto…");
+      let url = null;
+      try { url = await C.enviarFoto(est.eu.id, "conversa", arq); } catch (err) { ab.disabled = false; toast(err.message || "Não deu para enviar a foto."); return; }
+      const ok = await enviar("", url);
+      ab.disabled = false;
+      if (!ok && C.apagarFoto) C.apagarFoto(url);
+    });
+    document.getElementById("chat-anexar").addEventListener("click", () => {
+      abrirOpcoes([["📷 Enviar uma foto", () => inFoto.click()], ["🐾 Compartilhar um pet", compartilharPet]]);
+    });
+    async function compartilharPet() {
       const j = janelaSimples("Compartilhar um pet");
       const r = await sb.from("pets").select("id,nome,raca,foto_url").eq("dono", est.eu.id).order("criado_em");
       if (!j.aberta()) return;
@@ -3485,7 +3540,7 @@
         const ok = await enviar(`🐾 Conheça ${pt.nome}! https://abano.com.br/comunidade/?u=${est.eu.usuario}#pet-${pt.id}`);
         if (ok) j.fechar(); else b.disabled = false;
       });
-    });
+    }
     if (window.matchMedia("(hover: hover)").matches) ta.focus();
   }
 
