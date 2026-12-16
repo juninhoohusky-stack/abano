@@ -1,4 +1,4 @@
-// Abanô — limpar-stories: apaga as fotos e os stories que já passaram de 24 horas.
+// Abanô — limpar-story: apaga as fotos e os stories que já passaram de 24 horas.
 // Chamada a cada hora pelo relógio do banco (cron). Pode ser chamada por qualquer um sem risco:
 // ela só apaga o que já venceu. Ao publicar no Supabase, deixe "Verify JWT" DESLIGADO.
 
