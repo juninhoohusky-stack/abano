@@ -1719,3 +1719,16 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .c-respostas{gap:10px}
 .comentario.c-destaque > .c-corpo > .c-linha{animation:c-destaque2 2.6s ease;border-radius:10px}
 @keyframes c-destaque2{0%,60%{background:color-mix(in srgb,var(--marca) 12%,transparent)}100%{background:transparent}}
+/* Celular: o texto do comentário aproveita mais a largura */
+@media (max-width:600px){
+  .post > .post-coment{margin-left:-8px;margin-right:-10px}
+  .comentarios{padding-left:14px;padding-right:12px}
+  .comentario{gap:8px}
+  .comentario .av{width:30px;height:30px;font-size:13px}
+  .comentario.resposta .av{width:24px;height:24px}
+  .c-linha{gap:2px}
+  .c-coracao{min-width:26px}
+  .comentario > .c-corpo > .c-respostas:not(:empty){margin-left:-24px;padding-left:16px}
+  .c-respostas > .comentario.resposta::before{left:-16px;width:11px}
+}
+.c-cab{line-height:1.25}
