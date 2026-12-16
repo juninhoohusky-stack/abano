@@ -1363,3 +1363,6 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .lc-img .play{position:absolute;inset:0;margin:auto;width:68px;height:68px;border-radius:50%;background:rgba(0,0,0,.6)}
 .lc-img .play::after{content:"";position:absolute;left:27px;top:20px;border-style:solid;border-width:14px 0 14px 22px;border-color:transparent transparent transparent #fff}
 @media (prefers-reduced-motion:reduce){.link-card{transition:none}}
+/* Aviso da Abanô para todos (sininho) */
+.aviso-ico.t-aviso_abano{background:var(--laranja)}
+.aviso-ico.t-aviso_abano svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}

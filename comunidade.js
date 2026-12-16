@@ -2472,7 +2472,8 @@
     parceria_confirmar: () => ": vocês fecharam uma parceria através da Abanô? Toque para responder",
     oportunidade_interesse: () => "tem interesse em uma oportunidade da sua empresa. Toque para ver os interessados",
     advertencia: () => "enviou um aviso da moderação sobre a sua conta. Toque para ler",
-    embaixador: () => "respondeu a sua candidatura ao Programa de Embaixadores. Toque para ver"
+    embaixador: () => "respondeu a sua candidatura ao Programa de Embaixadores. Toque para ver",
+    aviso_abano: () => "publicou um aviso importante para a Comunidade 📣"
   };
   const PARCERIA = /^(parceria_|oportunidade_)/;
   const ICONE_AVISO = {
@@ -2494,6 +2495,7 @@
     embaixador: '<path d="M3.5 8.5 7.5 12 12 5l4.5 7 4-3.5-1.8 9.5H5.3z"/><path d="M5.5 20.5h13"/>',
     lembrete: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     mencao: '<circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.5 7"/>',
+    aviso_abano: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l6 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
     boas_vindas: '<circle cx="7.5" cy="9" r="1.8"/><circle cx="12" cy="6.8" r="1.8"/><circle cx="16.5" cy="9" r="1.8"/><path d="M12 12c-3 0-5.5 3.2-5.5 5.4 0 1.5 1.3 2.3 2.8 1.8l1.4-.5a4 4 0 0 1 2.6 0l1.4.5c1.5.5 2.8-.3 2.8-1.8C17.5 15.2 15 12 12 12z"/>'
   };
   // Período do aviso, como no Instagram: Hoje, Esta semana, Este mês e Antes
@@ -2536,7 +2538,7 @@
       : g.tipo === "pedido_aceito" ? "adocao.html?v=pedidos"
       : g.tipo === "adocao_concluida" ? "adocao.html?v=pedidos&compartilhar=" + encodeURIComponent(g.pedido || "")
       : linkPost(g.post) + (g.tipo === "mencao" ? "&marcado=1" : "") + (g.comentario ? "#comentarios" : "");
-    const trecho = g.tipo === "boas_vindas" ? "" : g.tipo === "comentario" || g.tipo === "resposta" ? g.trecho_comentario : g.tipo === "curtida_comentario" ? g.trecho_comentario : g.tipo === "curtida" ? g.trecho_post : g.tipo === "mencao" ? (g.comentario ? g.trecho_comentario : g.trecho_post) : "";
+    const trecho = g.tipo === "boas_vindas" ? "" : g.tipo === "aviso_abano" ? (/^(sua foto|seu vídeo|sua enquete|sua publicação)$/.test(g.trecho_post || "") ? "" : g.trecho_post) : g.tipo === "comentario" || g.tipo === "resposta" ? g.trecho_comentario : g.tipo === "curtida_comentario" ? g.trecho_comentario : g.tipo === "curtida" ? g.trecho_post : g.tipo === "mencao" ? (g.comentario ? g.trecho_comentario : g.trecho_post) : "";
     // À direita: "Seguir de volta" para um novo seguidor, ou a miniatura da foto do post
     const foto = g.post && fotosAvisos.get(g.post);
     const lado = g.tipo === "seguidor" && !outros && est.eu && quem.de !== est.eu.id && !est.bloqueados.has(quem.de)
