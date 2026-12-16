@@ -205,9 +205,69 @@
     if (!p.video_url) return "";
     const yt = idYoutube(p.video_url);
     if (yt) return `<div class="video" data-yt="${esc(yt)}"><button type="button" class="video-play" data-acao="video" data-id="${esc(p.id)}"><span class="play" aria-hidden="true"></span>Assistir ao vídeo do YouTube</button></div>`;
-    const rede = /tiktok/i.test(p.video_url) ? "TikTok" : "Instagram";
-    return `<a class="video-link" href="${esc(p.video_url)}" target="_blank" rel="noopener nofollow ugc"><span class="play" aria-hidden="true"></span>Ver o vídeo no ${rede}</a>`;
+    return blocoPrevia(p.video_url);
   }
+  // Prévia grande de links (imagem, título e site), como no WhatsApp. Os dados vêm da função previa-link.
+  const PREVIA_FUNCAO = SUPABASE_URL + "/functions/v1/previa-link?url=";
+  function sitePrevia(url) {
+    try {
+      const h = new URL(url).hostname.replace(/^www\./, "");
+      return /(^|\.)(youtube\.com|youtu\.be)$/.test(h) ? "YouTube" : /(^|\.)instagram\.com$/.test(h) ? "Instagram" : /(^|\.)tiktok\.com$/.test(h) ? "TikTok" : h;
+    } catch (e) { return ""; }
+  }
+  function blocoPrevia(url) {
+    const site = sitePrevia(url);
+    if (!site) return "";
+    const yt = idYoutube(url);
+    const capa = yt ? `<span class="lc-img"><img src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="play" aria-hidden="true"></span></span>` : "";
+    return `<a class="link-card${yt ? " com-img" : " carregando"}" href="${esc(url)}" target="_blank" rel="noopener nofollow ugc" data-previa="${esc(url)}" data-site="${esc(site)}">${capa}
+      <span class="lc-txt"><small class="lc-site">${esc(site)}</small><b class="lc-tit">${yt ? "Vídeo do YouTube" : esc(site)}</b><span class="lc-desc"></span></span></a>`;
+  }
+  // O primeiro link de fora do Abanô no texto (só em publicação sem foto, vídeo ou enquete)
+  function blocoLink(p) {
+    if (p.video_url || p.tipo === "enquete" || (p.fotos || []).length || !p.texto) return "";
+    const re = new RegExp(RE_LINK.source, "gi");
+    let m;
+    while ((m = re.exec(p.texto))) {
+      let url = m[2].replace(/[.,!?;:*_”'")]+$/, "");
+      if (/^www\./i.test(url)) url = "https://" + url;
+      if (/^https?:\/\/(www\.)?abano\.com\.br(\/|$)/i.test(url)) continue;
+      return blocoPrevia(url);
+    }
+    return "";
+  }
+  const previas = new Map();
+  function buscarPrevia(url) {
+    if (!previas.has(url)) {
+      previas.set(url, fetch(PREVIA_FUNCAO + encodeURIComponent(url)).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    }
+    return previas.get(url);
+  }
+  function preencherPrevia(a) {
+    a.dataset.ok = "1";
+    buscarPrevia(a.dataset.previa).then((d) => {
+      a.classList.remove("carregando");
+      if (!d) return;
+      const tit = a.querySelector(".lc-tit"), desc = a.querySelector(".lc-desc"), site = a.querySelector(".lc-site");
+      if (d.titulo) tit.textContent = d.titulo;
+      if (d.descricao) desc.textContent = d.descricao;
+      if (d.site && !/^(YouTube|Instagram|TikTok)$/.test(a.dataset.site)) site.textContent = d.site;
+      if (d.imagem && /^https:\/\//.test(d.imagem) && !a.querySelector(".lc-img")) {
+        const caixa = document.createElement("span"); caixa.className = "lc-img";
+        const img = document.createElement("img");
+        img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = d.imagem;
+        img.addEventListener("error", () => { caixa.remove(); a.classList.remove("com-img"); });
+        caixa.appendChild(img);
+        if (a.dataset.site === "TikTok" || a.dataset.site === "Instagram") { const pl = document.createElement("span"); pl.className = "play"; pl.setAttribute("aria-hidden", "true"); caixa.appendChild(pl); }
+        a.prepend(caixa); a.classList.add("com-img");
+      }
+    });
+  }
+  function procurarPrevias(raiz) {
+    (raiz.querySelectorAll ? raiz : document).querySelectorAll("a[data-previa]:not([data-ok])").forEach(preencherPrevia);
+  }
+  new MutationObserver((ms) => { if (ms.some((m) => m.addedNodes.length)) procurarPrevias(document); })
+    .observe(document.documentElement, { childList: true, subtree: true });
   function blocoFotos(p) {
     const fotos = (p.fotos || []).filter((f) => String(f).indexOf(PASTA_FOTOS) === 0);
     if (!fotos.length) return "";
@@ -537,7 +597,7 @@
       </header>
       ${pergunta ? '<span class="selo-pergunta">Pergunta</span>' : ""}${abano || adotou ? `<span class="selo-adocao">${abano ? "Mais um pet adotado" : "Adotou pelo Abanô"}</span>` : ""}
       ${textoPost(p, completo)}
-      ${blocoFotos(p)}${blocoVideo(p)}${blocoEnquete(p)}
+      ${blocoFotos(p)}${blocoVideo(p)}${blocoLink(p)}${blocoEnquete(p)}
       ${abano ? '<a class="post-cta" href="adocao.html">Conheça os pets que ainda esperam por uma família</a>' : ""}
       ${pergunta ? '<p class="nota-vet">Dúvida de saúde? A comunidade ajuda com experiências, mas só um veterinário pode examinar e tratar o seu pet. Em emergências, procure atendimento na hora.</p>' : ""}
       <footer class="post-acoes">
