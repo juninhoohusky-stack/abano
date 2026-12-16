@@ -1961,162 +1961,31 @@
       return { abrir };
     })();
 
-    // ----- Postar um story -----
-    const criar = (() => {
-      let d = null, arquivo = null, urlPrevia = null, musicaEscolhida = null, posY = 0.72;
-      const ouvir = new Audio();
-      function montar() {
-        d = document.createElement("dialog");
-        d.className = "st-criar";
-        d.setAttribute("aria-labelledby", "stc-titulo");
-        d.innerHTML = `<div class="stc-cab"><h2 id="stc-titulo">Novo burburinho</h2><button type="button" class="stc-fechar" aria-label="Fechar">&times;</button></div>
-          <div class="stc-passo1">
-            <label class="stc-escolher"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="stc-arquivo">
-              <span class="stc-escolher-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 8"/></svg></span>
-              <b>Escolher uma foto</b><span>Ela fica no ar por 24 horas e depois some sozinha.</span></label>
-          </div>
-          <div class="stc-passo2" hidden>
-            <div class="stc-previa"><div class="st-fundo" aria-hidden="true"></div><img class="stc-img" alt="Prévia do story"><p class="st-texto stc-texto-prev" hidden></p><span class="stc-mus-prev" hidden></span></div>
-            <div class="stc-campos">
-              <label class="stc-rotulo" for="stc-texto">Texto na foto <small>(opcional)</small></label>
-              <input id="stc-texto" type="text" maxlength="150" placeholder="Ex.: Primeiro banho de mar do Thor!" autocomplete="off">
-              <div class="stc-pos" role="group" aria-label="Lugar do texto"><button type="button" data-y="0.16">Em cima</button><button type="button" data-y="0.5">No meio</button><button type="button" data-y="0.72" aria-pressed="true">Embaixo</button></div>
-              <div class="stc-musica">
-                <button type="button" class="btn btn-sec stc-add-musica">${ICO_NOTA}<span>Adicionar música</span></button>
-                <div class="stc-escolhida" hidden></div>
-              </div>
-              <div class="stc-busca" hidden>
-                <label class="stc-rotulo" for="stc-q">Buscar música</label>
-                <input id="stc-q" type="search" placeholder="Nome da música ou do artista" autocomplete="off">
-                <ul class="stc-res" aria-live="polite"></ul>
-                <p class="stc-fonte">Prévias de 30 segundos da Apple Music.</p>
-              </div>
-              <p class="stc-aviso" role="alert" hidden></p>
-              <div class="stc-acoes"><button type="button" class="btn btn-sec stc-trocar">Trocar foto</button><button type="button" class="btn stc-publicar">Publicar burburinho</button></div>
-            </div>
-          </div>`;
-        document.body.appendChild(d);
-        const $ = (s) => d.querySelector(s);
-        $(".stc-fechar").addEventListener("click", fechar);
-        d.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
-        $(".stc-arquivo").addEventListener("change", (e) => escolherFoto(e.target.files && e.target.files[0]));
-        $(".stc-trocar").addEventListener("click", () => { $(".stc-arquivo").value = ""; $(".stc-arquivo").click(); });
-        $("#stc-texto").addEventListener("input", previa);
-        d.querySelectorAll(".stc-pos button").forEach((b) => b.addEventListener("click", () => {
-          posY = Number(b.dataset.y);
-          d.querySelectorAll(".stc-pos button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-          previa();
-        }));
-        $(".stc-add-musica").addEventListener("click", () => { $(".stc-busca").hidden = false; $(".stc-add-musica").hidden = true; $("#stc-q").focus(); });
-        let espera;
-        $("#stc-q").addEventListener("input", (e) => { clearTimeout(espera); const t = e.target.value.trim(); espera = setTimeout(() => buscarMusica(t), 400); });
-        $(".stc-publicar").addEventListener("click", publicar);
-      }
-      function abrir() {
-        if (!d) montar();
-        arquivo = null; musicaEscolhida = null; posY = 0.72;
-        d.querySelector(".stc-passo1").hidden = false;
-        d.querySelector(".stc-passo2").hidden = true;
-        d.querySelector(".stc-arquivo").value = "";
-        d.querySelector("#stc-texto").value = "";
-        d.querySelector("#stc-q").value = "";
-        d.querySelector(".stc-res").innerHTML = "";
-        d.querySelector(".stc-busca").hidden = true;
-        d.querySelector(".stc-aviso").hidden = true;
-        d.querySelectorAll(".stc-pos button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.y === "0.72")));
-        desenharEscolhida();
-        d.showModal();
-        document.documentElement.classList.add("sem-rolar");
-      }
-      function fechar() {
-        ouvir.pause();
-        if (urlPrevia) { URL.revokeObjectURL(urlPrevia); urlPrevia = null; }
-        if (d && d.open) d.close();
-        document.documentElement.classList.remove("sem-rolar");
-      }
-      function aviso(t) { const a = d.querySelector(".stc-aviso"); a.textContent = t || ""; a.hidden = !t; }
-      function escolherFoto(f) {
-        if (!f) return;
-        if (!/^image\//.test(f.type)) { toast("Escolha uma foto (JPG, PNG ou WebP)."); return; }
-        arquivo = f;
-        if (urlPrevia) URL.revokeObjectURL(urlPrevia);
-        urlPrevia = URL.createObjectURL(f);
-        d.querySelector(".stc-img").src = urlPrevia;
-        d.querySelector(".stc-previa .st-fundo").style.backgroundImage = `url("${urlPrevia}")`;
-        d.querySelector(".stc-passo1").hidden = true;
-        d.querySelector(".stc-passo2").hidden = false;
-        aviso("");
-        previa();
-      }
-      function previa() {
-        const t = d.querySelector("#stc-texto").value.trim(), p = d.querySelector(".stc-texto-prev");
-        p.textContent = t; p.hidden = !t; p.style.top = Math.round(posY * 100) + "%";
-        const m = d.querySelector(".stc-mus-prev");
-        m.hidden = !musicaEscolhida;
-        if (musicaEscolhida) m.innerHTML = `${ICO_NOTA}<span>${esc(musicaEscolhida.titulo)} · ${esc(musicaEscolhida.artista)}</span>`;
-      }
-      function desenharEscolhida() {
-        const caixa = d.querySelector(".stc-escolhida"), botao = d.querySelector(".stc-add-musica");
-        caixa.hidden = !musicaEscolhida; botao.hidden = !!musicaEscolhida;
-        if (musicaEscolhida) {
-          caixa.innerHTML = `<img src="${esc(musicaEscolhida.capa)}" alt="" referrerpolicy="no-referrer"><span><b>${esc(musicaEscolhida.titulo)}</b><small>${esc(musicaEscolhida.artista)}</small></span><button type="button" class="link-botao stc-tirar">Tirar</button>`;
-          caixa.querySelector(".stc-tirar").addEventListener("click", () => { musicaEscolhida = null; ouvir.pause(); desenharEscolhida(); });
-        }
-        if (!d.querySelector(".stc-passo2").hidden) previa();
-      }
-      async function buscarMusica(t) {
-        const ul = d.querySelector(".stc-res");
-        if (t.length < 2) { ul.innerHTML = ""; return; }
-        ul.innerHTML = '<li class="stc-info">Buscando…</li>';
-        let lista = [];
-        try {
-          const r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
-          const j = await r.json();
-          lista = (j.results || []).filter((x) => x.trackExplicitness !== "explicit" && RE_PREVIA.test(x.previewUrl || "") && RE_CAPA.test(x.artworkUrl100 || ""))
-            .slice(0, 12).map((x) => ({ titulo: String(x.trackName || "").slice(0, 150), artista: String(x.artistName || "").slice(0, 150),
-              capa: x.artworkUrl100.replace("100x100bb", "300x300bb"), previa: x.previewUrl, link: RE_LINK_M.test(x.trackViewUrl || "") ? x.trackViewUrl : null }));
-        } catch (e) { ul.innerHTML = '<li class="stc-info">Não deu para buscar agora. Tente de novo em instantes.</li>'; return; }
-        if (d.querySelector("#stc-q").value.trim() !== t) return;
-        if (!lista.length) { ul.innerHTML = '<li class="stc-info">Nenhuma música encontrada. Tente outro nome.</li>'; return; }
-        ul.innerHTML = lista.map((m, k) => `<li><button type="button" class="stc-ouvir" data-k="${k}" aria-label="Ouvir a prévia de ${esc(m.titulo)}"><img src="${esc(m.capa)}" alt="" referrerpolicy="no-referrer"><span class="stc-play" aria-hidden="true"></span></button><span class="stc-mus"><b>${esc(m.titulo)}</b><small>${esc(m.artista)}</small></span><button type="button" class="btn btn-peq stc-usar" data-k="${k}">Usar</button></li>`).join("");
-        ul.querySelectorAll(".stc-ouvir").forEach((b) => b.addEventListener("click", () => {
-          const m = lista[b.dataset.k], tocando = b.classList.contains("tocando");
-          ul.querySelectorAll(".tocando").forEach((x) => x.classList.remove("tocando"));
-          if (tocando) { ouvir.pause(); return; }
-          ouvir.src = m.previa; ouvir.play().catch(() => {});
-          b.classList.add("tocando");
-          ouvir.onended = () => b.classList.remove("tocando");
-        }));
-        ul.querySelectorAll(".stc-usar").forEach((b) => b.addEventListener("click", () => {
-          musicaEscolhida = lista[b.dataset.k];
-          ouvir.pause();
-          d.querySelector(".stc-busca").hidden = true;
-          desenharEscolhida();
-        }));
-      }
-      async function publicar() {
-        if (!arquivo || !est.eu) return;
-        const b = d.querySelector(".stc-publicar");
-        b.disabled = true; b.textContent = "Publicando…"; aviso("");
-        ouvir.pause();
-        let url;
-        try { url = await C.enviarFoto(est.eu.id, "story", arquivo); }
-        catch (e) { aviso(e.message || "Não deu para enviar a foto. Tente de novo."); b.disabled = false; b.textContent = "Publicar burburinho"; return; }
-        const t = d.querySelector("#stc-texto").value.trim(), m = musicaEscolhida;
-        const r = await sb.from("stories").insert({
-          autor: est.eu.id, foto_url: url, texto: t || null, texto_y: posY,
-          musica_titulo: m ? m.titulo : null, musica_artista: m ? m.artista : null, musica_capa: m ? m.capa : null,
-          musica_previa: m ? m.previa : null, musica_link: m ? m.link : null
+    // ----- Postar um burburinho: o editor fica em burburinho-editor.js -----
+    // Ele devolve UMA imagem pronta (fotos, textos, figurinhas, ajustes e filtros já juntos) e a música escolhida.
+    const criar = {
+      abrir() {
+        if (!window.abanoBurburinho) { toast("O editor ainda está carregando. Tente de novo em instantes."); return; }
+        window.abanoBurburinho.abrir({
+          aoPublicar: async (blob, m) => {
+            if (!est.eu) return "Entre na sua conta para publicar.";
+            let url;
+            try { url = await C.enviarFoto(est.eu.id, "story", blob); }
+            catch (e) { return e.message || "Não deu para enviar a foto. Tente de novo."; }
+            const r = await sb.from("stories").insert({
+              autor: est.eu.id, foto_url: url, texto: null,
+              musica_titulo: m ? m.titulo : null, musica_artista: m ? m.artista : null, musica_capa: m ? m.capa : null,
+              musica_previa: m ? m.previa : null, musica_link: m ? m.link : null
+            });
+            if (r.error) { C.apagarFoto(url); return /10 stories/.test(r.error.message || "") ? "Você já postou 10 burburinhos hoje. Espere alguns deixarem de aparecer para postar mais." : erroMsg(r.error); }
+            toast("Burburinho publicado! Ele fica no ar por 24 horas.");
+            await carregar();
+            desenhar();
+            return null;
+          }
         });
-        b.disabled = false; b.textContent = "Publicar burburinho";
-        if (r.error) { C.apagarFoto(url); aviso(/10 stories/.test(r.error.message || "") ? "Você já postou 10 burburinhos hoje. Espere alguns deixarem de aparecer para postar mais." : erroMsg(r.error)); return; }
-        fechar();
-        toast("Burburinho publicado! Ele fica no ar por 24 horas.");
-        await carregar();
-        desenhar();
       }
-      return { abrir };
-    })();
+    };
 
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-st]");
