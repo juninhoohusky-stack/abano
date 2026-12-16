@@ -1417,7 +1417,7 @@
     function mostrar(n) {
       i = (n + fotos.length) % fotos.length;
       img.src = fotos[i];
-      img.alt = `Foto ${i + 1} de ${fotos.length} da publicação de ${nomeAutor}`;
+      img.alt = fotos.length > 1 ? `Foto ${i + 1} de ${fotos.length} da publicação de ${nomeAutor}` : `Foto de ${nomeAutor}`;
       cont.textContent = fotos.length > 1 ? `${i + 1} / ${fotos.length}` : "";
       d.classList.toggle("uma", fotos.length < 2);
       pontos.innerHTML = fotos.length > 1 ? fotos.map((_, k) => `<span${k === i ? ' class="ativo"' : ""}></span>`).join("") : "";
@@ -1657,6 +1657,461 @@
   });
 
   // ---------- Telas ----------
+  // ---------- Stories: só foto, somem em 24 horas, com música opcional ----------
+  // A música é a prévia oficial de 30 segundos da Apple Music (busca aberta do iTunes): nenhum áudio fica guardado no Abanô.
+  const stories = (() => {
+    const SEL_ST = "id,autor,foto_url,texto,texto_y,musica_titulo,musica_artista,musica_capa,musica_previa,musica_link,total_vistos,criado_em,expira_em,perfil:perfis!stories_autor_fkey(id,usuario,nome,foto_url)";
+    const RE_PREVIA = /^https:\/\/audio-ssl\.itunes\.apple\.com\//, RE_CAPA = /^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//, RE_LINK_M = /^https:\/\/music\.apple\.com\//;
+    const fotoOk = (u) => typeof u === "string" && u.indexOf(PASTA_FOTOS) === 0;
+    const primeiroNome = (p) => String(p.nome || p.usuario || "").trim().split(/\s+/)[0];
+    const ICO_SOM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+    const ICO_MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>';
+    const ICO_NOTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5V16"/><circle cx="6.5" cy="18.5" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg>';
+    const ICO_OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    let grupos = [], vistos = new Set();
+
+    async function carregar() {
+      const r = await sb.from("stories").select(SEL_ST).gt("expira_em", new Date().toISOString()).order("criado_em").limit(300);
+      if (r.error) { grupos = []; return; }
+      const lista = (r.data || []).filter((s) => fotoOk(s.foto_url) && s.perfil && !est.bloqueados.has(s.autor));
+      vistos = new Set();
+      if (est.eu && lista.length) {
+        const v = await sb.from("story_vistos").select("story").eq("usuario", est.eu.id).in("story", lista.map((s) => s.id));
+        (v.data || []).forEach((x) => vistos.add(x.story));
+      }
+      const mapa = new Map();
+      lista.forEach((s) => { if (!mapa.has(s.autor)) mapa.set(s.autor, { perfil: s.perfil, itens: [] }); mapa.get(s.autor).itens.push(s); });
+      grupos = [...mapa.values()];
+      grupos.forEach(marcarGrupo);
+      const eu = est.eu ? est.eu.id : null;
+      // Primeiro o meu, depois quem ainda não vi (quem eu sigo antes), por último os já vistos
+      grupos.sort((a, b) => (b.perfil.id === eu) - (a.perfil.id === eu) || a.visto - b.visto ||
+        est.seguindo.has(b.perfil.id) - est.seguindo.has(a.perfil.id) || (a.ultimo < b.ultimo ? 1 : -1));
+    }
+    function marcarGrupo(g) {
+      g.visto = g.itens.every((s) => vistos.has(s.id) || (est.eu && s.autor === est.eu.id));
+      g.ultimo = g.itens.length ? g.itens[g.itens.length - 1].criado_em : "";
+    }
+
+    // ----- Faixa de bolinhas no topo do feed -----
+    async function faixa() {
+      const caixa = document.getElementById("stories-faixa");
+      if (!caixa) return;
+      desenhar(caixa, true);
+      await carregar();
+      if (caixa.isConnected) desenhar(caixa);
+    }
+    function desenhar(caixa, carregando) {
+      caixa = caixa || document.getElementById("stories-faixa");
+      if (!caixa) return;
+      const eu = est.eu;
+      const meu = eu ? grupos.find((g) => g.perfil.id === eu.id) : null;
+      const outros = carregando ? [] : grupos.filter((g) => g !== meu);
+      const bolaEu = `<li class="st-item st-eu">
+          <button type="button" class="st-bola ${meu ? "visto" : "vazio"}" data-st="${meu ? "ver" : "novo"}"${meu ? ` data-autor="${esc(eu.id)}"` : ""} aria-label="${meu ? "Ver o seu story" : "Postar um story"}">${avatar(eu || null, "st-av")}</button>
+          <button type="button" class="st-mais" data-st="novo" aria-label="Postar um story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+          <span class="st-nome">Seu story</span></li>`;
+      const bolas = outros.map((g) => `<li class="st-item"><button type="button" class="st-bola ${g.visto ? "visto" : "novo"}" data-st="ver" data-autor="${esc(g.perfil.id)}" aria-label="Ver o story de ${esc(g.perfil.nome)}${g.visto ? "" : ", novo"}">${avatar(g.perfil, "st-av")}</button><span class="st-nome">${esc(primeiroNome(g.perfil))}</span></li>`).join("");
+      const dica = !carregando && !outros.length ? `<li class="st-dica"><b>${meu ? "Seu story está no ar!" : "Poste o primeiro story do dia"}</b><span>${meu ? "Ele some sozinho em 24 horas." : "Uma foto do seu pet, com música se quiser. Some em 24 horas."}</span></li>` : "";
+      caixa.innerHTML = `<section class="st-faixa" aria-label="Stories de hoje"><ul class="st-lista">${bolaEu}${bolas}${dica}</ul></section>`;
+    }
+
+    // ----- Ver os stories -----
+    const ver = (() => {
+      const d = document.createElement("dialog");
+      d.className = "st-ver";
+      d.setAttribute("aria-label", "Story");
+      d.innerHTML = `<div class="st-palco" tabindex="-1">
+          <div class="st-fundo" aria-hidden="true"></div>
+          <img class="st-foto" alt="">
+          <div class="st-sombra" aria-hidden="true"></div>
+          <div class="st-barras" aria-hidden="true"></div>
+          <button type="button" class="st-zona st-ant" aria-label="Story anterior"></button>
+          <button type="button" class="st-zona st-prox" aria-label="Próximo story"></button>
+          <div class="st-cab">
+            <a class="st-quem" href="#"></a>
+            <button type="button" class="st-btn st-som" aria-label="Ligar o som" hidden></button>
+            <button type="button" class="st-btn st-mais-op" aria-label="Mais opções">${ICONE.mais}</button>
+            <button type="button" class="st-btn st-fechar" aria-label="Fechar o story">&times;</button>
+          </div>
+          <p class="st-texto"></p>
+          <a class="st-musica" target="_blank" rel="noopener" hidden></a>
+          <div class="st-rodape" hidden><button type="button" class="st-vistos">${ICO_OLHO}<span></span></button><button type="button" class="st-apagar">Apagar story</button></div>
+          <div class="st-painel" hidden><div class="st-painel-cab"><h2></h2><button type="button" class="st-btn st-painel-fechar" aria-label="Fechar">&times;</button></div><div class="st-painel-corpo"></div></div>
+        </div>`;
+      document.body.appendChild(d);
+      const $ = (s) => d.querySelector(s);
+      const img = $(".st-foto"), fundo = $(".st-fundo"), barras = $(".st-barras"), quem = $(".st-quem"), texto = $(".st-texto"),
+        musica = $(".st-musica"), somBtn = $(".st-som"), rodape = $(".st-rodape"), painel = $(".st-painel");
+      const som = new Audio();
+      som.preload = "auto";
+      let mudo = false;
+      try { mudo = localStorage.getItem("abano-st-mudo") === "1"; } catch (e) {}
+      let gi = 0, si = 0, ini = 0, gasto = 0, dur = 7000, raf = 0, pausado = false, comHistorico = false;
+      const atual = () => grupos[gi] && grupos[gi].itens[si];
+
+      function desenharSom() {
+        somBtn.innerHTML = mudo ? ICO_MUDO : ICO_SOM;
+        somBtn.setAttribute("aria-label", mudo ? "Ligar o som" : "Desligar o som");
+      }
+      function tocar() {
+        const s = atual();
+        if (!s || !s.musica_previa || mudo || pausado) { som.pause(); return; }
+        const p = som.play();
+        if (p && p.catch) p.catch(() => { mudo = true; desenharSom(); });
+      }
+      function primeiroNaoVisto(g) {
+        const k = g.itens.findIndex((s) => !vistos.has(s.id));
+        return k < 0 ? 0 : k;
+      }
+      function mostrar() {
+        const g = grupos[gi], s = atual();
+        if (!g || !s) { fechar(); return; }
+        const p = g.perfil;
+        img.src = s.foto_url;
+        img.alt = "Story de " + p.nome;
+        fundo.style.backgroundImage = `url("${s.foto_url.replace(/"/g, "")}")`;
+        barras.innerHTML = g.itens.map((_, k) => `<span><i style="width:${k < si ? 100 : 0}%"></i></span>`).join("");
+        quem.href = linkPerfil(p.usuario);
+        quem.innerHTML = `${avatar(p)}<span><b>${esc(primeiroNome(p))}</b><small>${tempo(s.criado_em)}</small></span>`;
+        texto.textContent = s.texto || "";
+        texto.hidden = !s.texto;
+        texto.style.top = Math.round((s.texto_y || 0.72) * 100) + "%";
+        const temMusica = !!(s.musica_previa && RE_PREVIA.test(s.musica_previa));
+        musica.hidden = !temMusica;
+        somBtn.hidden = !temMusica;
+        if (temMusica) {
+          musica.href = RE_LINK_M.test(s.musica_link || "") ? s.musica_link : "https://music.apple.com/br";
+          musica.innerHTML = `${RE_CAPA.test(s.musica_capa || "") ? `<img src="${esc(s.musica_capa)}" alt="" referrerpolicy="no-referrer">` : `<span class="st-nota">${ICO_NOTA}</span>`}<span><b>${esc(s.musica_titulo || "Música")}</b><small>${esc(s.musica_artista || "")} · Apple Music</small></span>`;
+          if (som.src !== s.musica_previa) som.src = s.musica_previa;
+          try { som.currentTime = 0; } catch (e) {}
+        } else som.pause();
+        desenharSom();
+        const meu = est.eu && s.autor === est.eu.id;
+        rodape.hidden = !meu;
+        if (meu) rodape.querySelector(".st-vistos span").textContent = s.total_vistos ? `Visto por ${num(s.total_vistos)}` : "Ninguém viu ainda";
+        painel.hidden = true;
+        dur = temMusica ? 15000 : 7000;
+        gasto = 0; ini = performance.now(); pausado = false;
+        tocar();
+        marcarVisto(s);
+        // Já carrega a próxima foto
+        const prox = g.itens[si + 1] || (grupos[gi + 1] && grupos[gi + 1].itens[primeiroNaoVisto(grupos[gi + 1])]);
+        if (prox) { const pi = new Image(); pi.src = prox.foto_url; }
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(passo);
+      }
+      function passo(t) {
+        if (!d.open) return;
+        if (!pausado) {
+          const feito = Math.min(1, (gasto + (t - ini)) / dur);
+          const barra = barras.children[si];
+          if (barra) barra.firstChild.style.width = (feito * 100).toFixed(1) + "%";
+          if (feito >= 1) { proximo(); return; }
+        }
+        raf = requestAnimationFrame(passo);
+      }
+      function pausar(sim) {
+        if (sim === pausado) return;
+        if (sim) { gasto += performance.now() - ini; pausado = true; som.pause(); }
+        else { ini = performance.now(); pausado = false; tocar(); }
+      }
+      function proximo() {
+        const g = grupos[gi];
+        if (g && si < g.itens.length - 1) { si++; mostrar(); return; }
+        if (gi < grupos.length - 1) { gi++; si = primeiroNaoVisto(grupos[gi]); mostrar(); return; }
+        fechar();
+      }
+      function anterior() {
+        if (si > 0) { si--; mostrar(); return; }
+        if (gi > 0) { gi--; si = grupos[gi].itens.length - 1; mostrar(); return; }
+        gasto = 0; ini = performance.now();
+        try { som.currentTime = 0; } catch (e) {}
+      }
+      async function marcarVisto(s) {
+        if (!est.eu || s.autor === est.eu.id || vistos.has(s.id)) return;
+        vistos.add(s.id);
+        const r = await sb.from("story_vistos").insert({ story: s.id, usuario: est.eu.id });
+        if (r.error && r.error.code !== "23505") vistos.delete(s.id);
+      }
+      function abrir(autorId) {
+        const k = grupos.findIndex((g) => g.perfil.id === autorId);
+        if (k < 0) return;
+        gi = k; si = primeiroNaoVisto(grupos[k]);
+        d.showModal();
+        document.documentElement.classList.add("sem-rolar");
+        try { history.pushState({ story: 1 }, ""); comHistorico = true; } catch (e) { comHistorico = false; }
+        $(".st-palco").focus({ preventScroll: true });
+        mostrar();   // no mesmo toque: assim o celular deixa a música tocar
+      }
+      function fechar(peloVoltar) {
+        if (!d.open) return;
+        cancelAnimationFrame(raf);
+        som.pause();
+        d.close();
+        document.documentElement.classList.remove("sem-rolar");
+        if (comHistorico && !peloVoltar) { comHistorico = false; history.back(); }
+        comHistorico = false;
+        grupos.forEach(marcarGrupo);
+        desenhar();
+      }
+      async function verQuemViu() {
+        const s = atual(); if (!s) return;
+        pausar(true);
+        painel.querySelector("h2").textContent = "Quem viu";
+        const corpo = painel.querySelector(".st-painel-corpo");
+        corpo.innerHTML = '<p class="carregando">Carregando…</p>';
+        painel.hidden = false;
+        const r = await sb.from("story_vistos").select("visto_em, perfil:perfis!story_vistos_usuario_fkey(usuario,nome,foto_url)").eq("story", s.id).neq("usuario", s.autor).order("visto_em", { ascending: false }).limit(300);
+        const lista = (r.data || []).filter((x) => x.perfil);
+        corpo.innerHTML = lista.length
+          ? `<ul class="st-quem-viu">${lista.map((x) => `<li><a href="${linkPerfil(x.perfil.usuario)}">${avatar(x.perfil)}<span><b>${esc(x.perfil.nome)}</b><small>@${esc(x.perfil.usuario)} · ${tempo(x.visto_em)}</small></span></a></li>`).join("")}</ul>`
+          : '<p class="st-ninguem">Ninguém viu este story ainda. Quando alguém ver, aparece aqui.</p>';
+      }
+      async function apagar() {
+        const s = atual(); if (!s) return;
+        pausar(true);
+        if (!confirm("Apagar este story? Ele some na hora para todo mundo.")) { pausar(false); return; }
+        const r = await sb.from("stories").delete().eq("id", s.id);
+        if (r.error) { toast(erroMsg(r.error)); pausar(false); return; }
+        C.apagarFoto(s.foto_url);
+        const g = grupos[gi];
+        g.itens.splice(si, 1);
+        toast("Story apagado.");
+        if (!g.itens.length) { grupos.splice(gi, 1); fechar(); return; }
+        if (si >= g.itens.length) si = g.itens.length - 1;
+        mostrar();
+      }
+      async function encerrarAdmin() {
+        const s = atual(); if (!s) return;
+        if (!confirm("Tirar este story do ar? (moderação)")) { pausar(false); return; }
+        const r = await sb.from("stories").update({ expira_em: new Date().toISOString() }).eq("id", s.id);
+        if (r.error) { toast(erroMsg(r.error)); pausar(false); return; }
+        grupos[gi].itens.splice(si, 1);
+        if (!grupos[gi].itens.length) grupos.splice(gi, 1);
+        toast("Story retirado.");
+        fechar();
+      }
+      function opcoes() {
+        const s = atual(); if (!s) return;
+        pausar(true);
+        const meu = est.eu && s.autor === est.eu.id;
+        const itens = [];
+        if (meu) itens.push({ t: "Apagar story", fn: apagar });
+        else {
+          itens.push({ t: "Ver perfil", fn: () => { const u = grupos[gi].perfil.usuario; fechar(); location.href = linkPerfil(u); } });
+          itens.push({ t: "Denunciar", fn: () => { const autor = s.autor; fechar(); abrirDenuncia({ tipo: "perfil", id: autor }); } });
+          if (est.admin) itens.push({ t: "Tirar do ar (moderação)", fn: encerrarAdmin });
+        }
+        painel.querySelector("h2").textContent = "Opções";
+        painel.querySelector(".st-painel-corpo").innerHTML = `<ul class="st-opcoes">${itens.map((x, k) => `<li><button type="button" data-k="${k}">${esc(x.t)}</button></li>`).join("")}</ul>`;
+        painel.querySelectorAll(".st-opcoes button").forEach((b) => b.addEventListener("click", () => { painel.hidden = true; itens[b.dataset.k].fn(); }));
+        painel.hidden = false;
+      }
+      $(".st-fechar").addEventListener("click", () => fechar());
+      $(".st-mais-op").addEventListener("click", opcoes);
+      $(".st-vistos").addEventListener("click", verQuemViu);
+      $(".st-apagar").addEventListener("click", apagar);
+      $(".st-painel-fechar").addEventListener("click", () => { painel.hidden = true; pausar(false); });
+      somBtn.addEventListener("click", () => {
+        mudo = !mudo;
+        try { localStorage.setItem("abano-st-mudo", mudo ? "1" : "0"); } catch (e) {}
+        desenharSom(); tocar();
+      });
+      musica.addEventListener("click", () => pausar(true));
+      d.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
+      d.addEventListener("keydown", (e) => {
+        if (!painel.hidden) return;
+        if (e.key === "ArrowRight") proximo();
+        else if (e.key === "ArrowLeft") anterior();
+        else if (e.key === " ") { e.preventDefault(); pausar(!pausado); }
+      });
+      window.addEventListener("popstate", () => { if (d.open) fechar(true); });
+      document.addEventListener("visibilitychange", () => { if (d.open && painel.hidden) pausar(document.hidden); });
+      // Tocar à esquerda volta, à direita avança; segurar pausa; arrastar para baixo fecha
+      let toque = null;
+      d.querySelectorAll(".st-zona").forEach((z) => {
+        const ir = () => (z.classList.contains("st-ant") ? anterior() : proximo());
+        z.addEventListener("pointerdown", (e) => { toque = { t: Date.now(), y: e.clientY }; pausar(true); });
+        z.addEventListener("pointerup", (e) => {
+          if (!toque) return;
+          const dy = e.clientY - toque.y, rapido = Date.now() - toque.t < 260;
+          toque = null;
+          if (dy > 90) { fechar(); return; }
+          if (rapido) { ir(); return; }
+          pausar(false);
+        });
+        z.addEventListener("pointercancel", () => { toque = null; pausar(false); });
+        z.addEventListener("click", (e) => { if (e.detail === 0) ir(); });   // pelo teclado
+      });
+      return { abrir };
+    })();
+
+    // ----- Postar um story -----
+    const criar = (() => {
+      let d = null, arquivo = null, urlPrevia = null, musicaEscolhida = null, posY = 0.72;
+      const ouvir = new Audio();
+      function montar() {
+        d = document.createElement("dialog");
+        d.className = "st-criar";
+        d.setAttribute("aria-labelledby", "stc-titulo");
+        d.innerHTML = `<div class="stc-cab"><h2 id="stc-titulo">Novo story</h2><button type="button" class="stc-fechar" aria-label="Fechar">&times;</button></div>
+          <div class="stc-passo1">
+            <label class="stc-escolher"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="stc-arquivo">
+              <span class="stc-escolher-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 8"/></svg></span>
+              <b>Escolher uma foto</b><span>Ela fica no ar por 24 horas e depois some sozinha.</span></label>
+          </div>
+          <div class="stc-passo2" hidden>
+            <div class="stc-previa"><div class="st-fundo" aria-hidden="true"></div><img class="stc-img" alt="Prévia do story"><p class="st-texto stc-texto-prev" hidden></p><span class="stc-mus-prev" hidden></span></div>
+            <div class="stc-campos">
+              <label class="stc-rotulo" for="stc-texto">Texto na foto <small>(opcional)</small></label>
+              <input id="stc-texto" type="text" maxlength="150" placeholder="Ex.: Primeiro banho de mar do Thor!" autocomplete="off">
+              <div class="stc-pos" role="group" aria-label="Lugar do texto"><button type="button" data-y="0.16">Em cima</button><button type="button" data-y="0.5">No meio</button><button type="button" data-y="0.72" aria-pressed="true">Embaixo</button></div>
+              <div class="stc-musica">
+                <button type="button" class="btn btn-sec stc-add-musica">${ICO_NOTA}<span>Adicionar música</span></button>
+                <div class="stc-escolhida" hidden></div>
+              </div>
+              <div class="stc-busca" hidden>
+                <label class="stc-rotulo" for="stc-q">Buscar música</label>
+                <input id="stc-q" type="search" placeholder="Nome da música ou do artista" autocomplete="off">
+                <ul class="stc-res" aria-live="polite"></ul>
+                <p class="stc-fonte">Prévias de 30 segundos da Apple Music.</p>
+              </div>
+              <p class="stc-aviso" role="alert" hidden></p>
+              <div class="stc-acoes"><button type="button" class="btn btn-sec stc-trocar">Trocar foto</button><button type="button" class="btn stc-publicar">Publicar story</button></div>
+            </div>
+          </div>`;
+        document.body.appendChild(d);
+        const $ = (s) => d.querySelector(s);
+        $(".stc-fechar").addEventListener("click", fechar);
+        d.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
+        $(".stc-arquivo").addEventListener("change", (e) => escolherFoto(e.target.files && e.target.files[0]));
+        $(".stc-trocar").addEventListener("click", () => { $(".stc-arquivo").value = ""; $(".stc-arquivo").click(); });
+        $("#stc-texto").addEventListener("input", previa);
+        d.querySelectorAll(".stc-pos button").forEach((b) => b.addEventListener("click", () => {
+          posY = Number(b.dataset.y);
+          d.querySelectorAll(".stc-pos button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          previa();
+        }));
+        $(".stc-add-musica").addEventListener("click", () => { $(".stc-busca").hidden = false; $(".stc-add-musica").hidden = true; $("#stc-q").focus(); });
+        let espera;
+        $("#stc-q").addEventListener("input", (e) => { clearTimeout(espera); const t = e.target.value.trim(); espera = setTimeout(() => buscarMusica(t), 400); });
+        $(".stc-publicar").addEventListener("click", publicar);
+      }
+      function abrir() {
+        if (!d) montar();
+        arquivo = null; musicaEscolhida = null; posY = 0.72;
+        d.querySelector(".stc-passo1").hidden = false;
+        d.querySelector(".stc-passo2").hidden = true;
+        d.querySelector(".stc-arquivo").value = "";
+        d.querySelector("#stc-texto").value = "";
+        d.querySelector("#stc-q").value = "";
+        d.querySelector(".stc-res").innerHTML = "";
+        d.querySelector(".stc-busca").hidden = true;
+        d.querySelector(".stc-aviso").hidden = true;
+        d.querySelectorAll(".stc-pos button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.y === "0.72")));
+        desenharEscolhida();
+        d.showModal();
+        document.documentElement.classList.add("sem-rolar");
+      }
+      function fechar() {
+        ouvir.pause();
+        if (urlPrevia) { URL.revokeObjectURL(urlPrevia); urlPrevia = null; }
+        if (d && d.open) d.close();
+        document.documentElement.classList.remove("sem-rolar");
+      }
+      function aviso(t) { const a = d.querySelector(".stc-aviso"); a.textContent = t || ""; a.hidden = !t; }
+      function escolherFoto(f) {
+        if (!f) return;
+        if (!/^image\//.test(f.type)) { toast("Escolha uma foto (JPG, PNG ou WebP)."); return; }
+        arquivo = f;
+        if (urlPrevia) URL.revokeObjectURL(urlPrevia);
+        urlPrevia = URL.createObjectURL(f);
+        d.querySelector(".stc-img").src = urlPrevia;
+        d.querySelector(".stc-previa .st-fundo").style.backgroundImage = `url("${urlPrevia}")`;
+        d.querySelector(".stc-passo1").hidden = true;
+        d.querySelector(".stc-passo2").hidden = false;
+        aviso("");
+        previa();
+      }
+      function previa() {
+        const t = d.querySelector("#stc-texto").value.trim(), p = d.querySelector(".stc-texto-prev");
+        p.textContent = t; p.hidden = !t; p.style.top = Math.round(posY * 100) + "%";
+        const m = d.querySelector(".stc-mus-prev");
+        m.hidden = !musicaEscolhida;
+        if (musicaEscolhida) m.innerHTML = `${ICO_NOTA}<span>${esc(musicaEscolhida.titulo)} · ${esc(musicaEscolhida.artista)}</span>`;
+      }
+      function desenharEscolhida() {
+        const caixa = d.querySelector(".stc-escolhida"), botao = d.querySelector(".stc-add-musica");
+        caixa.hidden = !musicaEscolhida; botao.hidden = !!musicaEscolhida;
+        if (musicaEscolhida) {
+          caixa.innerHTML = `<img src="${esc(musicaEscolhida.capa)}" alt="" referrerpolicy="no-referrer"><span><b>${esc(musicaEscolhida.titulo)}</b><small>${esc(musicaEscolhida.artista)}</small></span><button type="button" class="link-botao stc-tirar">Tirar</button>`;
+          caixa.querySelector(".stc-tirar").addEventListener("click", () => { musicaEscolhida = null; ouvir.pause(); desenharEscolhida(); });
+        }
+        if (!d.querySelector(".stc-passo2").hidden) previa();
+      }
+      async function buscarMusica(t) {
+        const ul = d.querySelector(".stc-res");
+        if (t.length < 2) { ul.innerHTML = ""; return; }
+        ul.innerHTML = '<li class="stc-info">Buscando…</li>';
+        let lista = [];
+        try {
+          const r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
+          const j = await r.json();
+          lista = (j.results || []).filter((x) => x.trackExplicitness !== "explicit" && RE_PREVIA.test(x.previewUrl || "") && RE_CAPA.test(x.artworkUrl100 || ""))
+            .slice(0, 12).map((x) => ({ titulo: String(x.trackName || "").slice(0, 150), artista: String(x.artistName || "").slice(0, 150),
+              capa: x.artworkUrl100.replace("100x100bb", "300x300bb"), previa: x.previewUrl, link: RE_LINK_M.test(x.trackViewUrl || "") ? x.trackViewUrl : null }));
+        } catch (e) { ul.innerHTML = '<li class="stc-info">Não deu para buscar agora. Tente de novo em instantes.</li>'; return; }
+        if (d.querySelector("#stc-q").value.trim() !== t) return;
+        if (!lista.length) { ul.innerHTML = '<li class="stc-info">Nenhuma música encontrada. Tente outro nome.</li>'; return; }
+        ul.innerHTML = lista.map((m, k) => `<li><button type="button" class="stc-ouvir" data-k="${k}" aria-label="Ouvir a prévia de ${esc(m.titulo)}"><img src="${esc(m.capa)}" alt="" referrerpolicy="no-referrer"><span class="stc-play" aria-hidden="true"></span></button><span class="stc-mus"><b>${esc(m.titulo)}</b><small>${esc(m.artista)}</small></span><button type="button" class="btn btn-peq stc-usar" data-k="${k}">Usar</button></li>`).join("");
+        ul.querySelectorAll(".stc-ouvir").forEach((b) => b.addEventListener("click", () => {
+          const m = lista[b.dataset.k], tocando = b.classList.contains("tocando");
+          ul.querySelectorAll(".tocando").forEach((x) => x.classList.remove("tocando"));
+          if (tocando) { ouvir.pause(); return; }
+          ouvir.src = m.previa; ouvir.play().catch(() => {});
+          b.classList.add("tocando");
+          ouvir.onended = () => b.classList.remove("tocando");
+        }));
+        ul.querySelectorAll(".stc-usar").forEach((b) => b.addEventListener("click", () => {
+          musicaEscolhida = lista[b.dataset.k];
+          ouvir.pause();
+          d.querySelector(".stc-busca").hidden = true;
+          desenharEscolhida();
+        }));
+      }
+      async function publicar() {
+        if (!arquivo || !est.eu) return;
+        const b = d.querySelector(".stc-publicar");
+        b.disabled = true; b.textContent = "Publicando…"; aviso("");
+        ouvir.pause();
+        let url;
+        try { url = await C.enviarFoto(est.eu.id, "story", arquivo); }
+        catch (e) { aviso(e.message || "Não deu para enviar a foto. Tente de novo."); b.disabled = false; b.textContent = "Publicar story"; return; }
+        const t = d.querySelector("#stc-texto").value.trim(), m = musicaEscolhida;
+        const r = await sb.from("stories").insert({
+          autor: est.eu.id, foto_url: url, texto: t || null, texto_y: posY,
+          musica_titulo: m ? m.titulo : null, musica_artista: m ? m.artista : null, musica_capa: m ? m.capa : null,
+          musica_previa: m ? m.previa : null, musica_link: m ? m.link : null
+        });
+        b.disabled = false; b.textContent = "Publicar story";
+        if (r.error) { C.apagarFoto(url); aviso(/10 stories/.test(r.error.message || "") ? r.error.message : erroMsg(r.error)); return; }
+        fechar();
+        toast("Story publicado! Ele fica no ar por 24 horas.");
+        await carregar();
+        desenhar();
+      }
+      return { abrir };
+    })();
+
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-st]");
+      if (!b) return;
+      if (b.dataset.st === "novo") { if (exigir({ tipo: "publicar" })) criar.abrir(); return; }
+      if (b.dataset.st === "ver") ver.abrir(b.dataset.autor);
+    });
+    return { faixa };
+  })();
+
   const ABAS = [["recentes", "Mais recentes"], ["seguindo", "Seguindo"], ["perguntas", "Perguntas"], ["em-alta", "Em alta"]];
   const ICONE_ABA = {
     recentes: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -1672,6 +2127,7 @@
     definirMeta(f === "perguntas" ? "Perguntas e respostas | Comunidade Abanô" : "Comunidade Abanô | Tutores de cães, gatos e outros pets",
       "Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.", "comunidade/" + (f === "perguntas" ? "?f=perguntas" : ""));
     centro.innerHTML = `
+      <div id="stories-faixa"></div>
       <section class="com-capa">
         <h1>Comunidade <span>Abanô</span></h1>
         <p>Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.</p>
@@ -1696,6 +2152,7 @@
       "seguindo": vazio("Nada por aqui ainda", "Você ainda não segue ninguém, ou quem você segue não publicou. Visite perfis e toque em Seguir.")
     };
     aniversariantesHoje();
+    stories.faixa();
     const l = lista(feed, { tipo: f }, vazios[f]);
     ligarPublicar((p) => { if (f !== "seguindo" && (f !== "perguntas" || p.tipo === "pergunta")) l.inserirNoTopo(p); });
   }
@@ -2309,7 +2766,7 @@
       <section class="perfil-capa perfil-v2">
         <div class="perfil-banner" aria-hidden="true">${ARTE_CAPA}</div>
         <div class="perfil-corpo">
-          <div class="perfil-foto">${avatar(u, "grande")}<span class="perfil-pata" aria-hidden="true">${PATA}</span></div>
+          <div class="perfil-foto">${u.foto_url && String(u.foto_url).indexOf(PASTA_FOTOS) === 0 ? `<button type="button" class="perfil-foto-ampliar" data-foto-c="${esc(u.foto_url)}" data-nome="${esc(u.nome)}" aria-label="Ampliar a foto de perfil de ${esc(u.nome)}">${avatar(u, "grande")}</button>` : avatar(u, "grande")}<span class="perfil-pata" aria-hidden="true">${PATA}</span></div>
           <div class="perfil-info">
             <h1>${esc(u.nome)}</h1>
             <p class="perfil-user">@${esc(u.usuario)}${local ? ` · <span class="perfil-local">${ICO_LOCAL}${esc(local)}</span>` : ""}</p>
