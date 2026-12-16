@@ -3217,7 +3217,7 @@
     definirMeta("Mensagens | Comunidade Abanô", null, "comunidade/?v=mensagens");
     if (!exigir({ tipo: "mensagens" })) { centro.innerHTML = vazio("Suas mensagens", "Entre na sua conta para conversar com os tutores que você segue."); return; }
     if (q.get("conversa")) return telaConversa(q.get("conversa"));
-    centro.innerHTML = `${voltar("comunidade/")}<section class="chats">
+    centro.innerHTML = `<section class="chats">
       <header class="chats-topo"><div><h1>Mensagens</h1><p>Converse com outros tutores, tire dúvidas e troque experiências.</p></div><span class="chats-arte">${ICO_CHAT.balao}</span></header>
       <button type="button" class="btn chats-nova" id="chats-nova">${ICO_CHAT.lapis}<span>Nova conversa</span></button>
       <label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar conversas</span><input type="search" id="chats-busca" placeholder="Buscar conversas" autocomplete="off" enterkeyhint="search"></label>
@@ -3273,22 +3273,22 @@
     [...(seg.data || []), ...(segMe.data || [])].forEach((x) => { if (x.perfil && x.perfil.id !== est.eu.id && !est.bloqueados.has(x.perfil.id)) mapa.set(x.perfil.id, x.perfil); });
     const lista = [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     j.corpo.innerHTML = lista.length ? `<label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar tutor</span><input type="search" id="nova-busca" placeholder="Buscar por nome ou @usuário" autocomplete="off"></label>
-      <ul class="lista-pessoas" id="nova-lista"></ul><p class="convite-nota">Aparecem aqui quem você segue e quem segue você. Para falar com outra pessoa, siga o perfil dela primeiro.</p>`
+      <ul class="nova-lista" id="nova-lista"></ul><p class="convite-nota">Aparecem aqui quem você segue e quem segue você. Para falar com outra pessoa, siga o perfil dela primeiro.</p>`
       : `<p class="convite-nota">Você ainda não segue nenhum tutor. Siga alguém na Comunidade para começar uma conversa.</p><a class="btn" href="comunidade/?v=tutores">Encontrar tutores</a>`;
     if (!lista.length) return;
     const ul = j.corpo.querySelector("#nova-lista");
     const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const desenhar = (t) => {
       const v = lista.filter((u) => !t || norm(u.nome).includes(norm(t)) || norm(u.usuario).includes(norm(t)));
-      ul.innerHTML = v.length ? v.map((u) => `<li><span class="pessoa">${avatar(u)}<span><b>${esc(u.nome)}</b><small>@${esc(u.usuario)}</small></span></span><button type="button" class="btn btn-peq" data-conversar="${esc(u.id)}">Conversar</button></li>`).join("") : '<li class="chats-nada">Ninguém com esse nome.</li>';
+      ul.innerHTML = v.length ? v.map((u) => `<li><button type="button" class="nova-pessoa" data-conversar="${esc(u.id)}">${avatar(u)}<span><b>${esc(u.nome)}</b><small>@${esc(u.usuario)}</small></span></button></li>`).join("") : '<li class="chats-nada">Ninguém com esse nome.</li>';
     };
     desenhar("");
     j.corpo.querySelector("#nova-busca").addEventListener("input", (e) => desenhar(e.target.value));
     ul.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-conversar]"); if (!b) return;
-      b.disabled = true;
+      b.disabled = true; b.classList.add("abrindo");
       const r = await sb.rpc("abrir_conversa", { p_com: b.dataset.conversar });
-      b.disabled = false;
+      b.disabled = false; b.classList.remove("abrindo");
       if (r.error) { toast(/Siga este perfil/i.test(r.error.message || "") ? "Para conversar, siga esse perfil primeiro." : erroMsg(r.error)); return; }
       location.href = "comunidade/?v=mensagens&conversa=" + encodeURIComponent(r.data);
     });
@@ -3314,9 +3314,19 @@
         <button type="button" class="chat-anexar" id="chat-anexar" aria-label="Enviar foto ou compartilhar um pet" title="Foto ou pet">${ICO_CHAT.mais}</button><input type="file" id="chat-foto" class="sr" accept="image/jpeg,image/png,image/webp,image/heic" tabindex="-1" aria-hidden="true"><div class="chat-campo">${botaoEmoji("chat-texto")}<textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva uma mensagem…" enterkeyhint="send"></textarea></div>
         <button type="submit" class="btn" disabled aria-label="Enviar">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button>
       </form>`}
-      <p class="chat-nota">Nunca envie senhas ou pague nada a quem você não conhece. Viu algo estranho? Bloqueie ou denuncie pelo perfil.</p>
+
     </section>`;
     const ol = document.getElementById("chat-lista"), corpo = document.getElementById("chat-corpo");
+    const medirTela = () => {
+      const topo = document.querySelector("header.topo"), abas = document.querySelector(".abas");
+      const t = topo ? Math.max(0, topo.getBoundingClientRect().bottom) : 0;
+      const b = abas && getComputedStyle(abas).position === "fixed" ? abas.getBoundingClientRect().height : 0;
+      document.documentElement.style.setProperty("--chat-topo", t + "px");
+      document.documentElement.style.setProperty("--chat-baixo", b + "px");
+    };
+    window.scrollTo(0, 0); medirTela();
+    window.addEventListener("resize", medirTela);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", medirTela);
     // Pets de quem está do outro lado, embaixo do nome
     sb.from("pets").select("nome").eq("dono", o.id).order("criado_em").limit(20).then((pr) => {
       const ns = (!pr.error && pr.data || []).map((x) => x.nome);
@@ -3374,7 +3384,8 @@
     const coracao = (m) => semCoracao ? "" : m.autor === est.eu.id
       ? '<span class="msg-coracao" hidden aria-label="Curtida">♥</span>'
       : `<button type="button" class="msg-curtir" data-curtir="${m.id}" aria-pressed="false" aria-label="Curtir mensagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>`;
-    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${fotoMsg(m)}${m.foto_url && m.texto === "📷 Foto" ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
+    const avOutro = avatar(o, "msg-av");
+    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${fotoMsg(m)}${m.foto_url && m.texto === "📷 Foto" ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
     // Corações: quem curtiu cada mensagem (as duas pessoas veem)
     async function atualizarCoracoes() {
       if (semCoracao) return;
@@ -3449,7 +3460,7 @@
       const r = await qy;
       if (r.error) { toast(erroMsg(r.error)); return; }
       const msgs = (r.data || []).reverse();
-      if (!msgs.length) { if (!antes) ol.innerHTML = `<li class="chat-vazio">Diga olá para ${esc(o.nome.split(" ")[0])}! 👋</li>`; return; }
+      if (!msgs.length) { if (!antes) ol.innerHTML = `<li class="chat-vazio">Diga olá para ${esc(o.nome.split(" ")[0])}! 👋<small>Nunca envie senhas nem pague nada a quem você não conhece. Viu algo estranho? Toque em ⋯ para bloquear ou denunciar.</small></li>`; return; }
       const altura = corpo.scrollHeight;
       ol.insertAdjacentHTML(antes ? "afterbegin" : "beforeend", msgs.map(item).join(""));
       primeiro = msgs[0].id;
@@ -3742,6 +3753,10 @@
   }
 
   function rota() {
+    // Mensagens ocupam a tela sozinhas (sem menu, destaques e rodapé)
+    const raiz = document.documentElement;
+    raiz.classList.toggle("tela-chat", !q.get("p") && !q.get("c") && !q.get("u") && q.get("v") === "mensagens");
+    raiz.classList.toggle("tela-conversa", raiz.classList.contains("tela-chat") && !!q.get("conversa"));
     if (q.get("p")) return telaPost(q.get("p"));
     if (q.get("c")) return telaClube(q.get("c"));
     if (q.get("u")) return telaPerfil(q.get("u"));
