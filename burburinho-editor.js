@@ -646,8 +646,8 @@
     // ---------- Painéis das ferramentas ----------
     d.querySelectorAll(".bbe-f").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (!temConteudo()) { avisar("Escolha uma foto ou comece só com texto."); return; }
         var f = b.dataset.f;
+        if (!temConteudo() && f !== "musica") { avisar("Escolha uma foto ou comece só com texto."); return; }
         if (editando && f !== "texto") terminarTexto();
         if (f === "texto") { if (editando) return; var it = acharItem(sel); if (it && it.tipo === "texto") editarTexto(it); else novoTexto(); return; }
         abrirPainel(painel === f ? null : f);
@@ -661,6 +661,7 @@
     function atualizarPainel() {
       var p = $(".bbe-painel");
       p.className = "bbe-painel" + (painel ? " p-" + painel : "");
+      if (painel === "musica") return painelMusica(p);
       if (!temConteudo()) { p.innerHTML = ""; return; }
       if (painel === "texto") return painelTexto(p);
       if (painel === "figurinha") return painelFigurinha(p);
@@ -806,14 +807,14 @@
     var resultados = [];
     function painelMusica(p) {
       p.innerHTML = (musica ? '<div class="bbe-mus-escolhida"><img src="' + esc(musica.capa) + '" alt="" referrerpolicy="no-referrer"><span><b>' + esc(musica.titulo) + "</b><small>" + esc(musica.artista) + '</small></span><button type="button" class="bbe-mus-tirar">Tirar</button></div>' : "") +
-        '<input type="search" class="bbe-mus-q" placeholder="Buscar música ou artista" aria-label="Buscar música" autocomplete="off"><ul class="bbe-mus-res"></ul><p class="bbe-fonte">Prévias de 30 segundos da Apple Music.</p>';
+        '<input type="search" class="bbe-mus-q" placeholder="Buscar música ou artista" aria-label="Buscar música" autocomplete="off"><ul class="bbe-mus-res">' + (musica ? "" : '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para colocar no seu burburinho.</li>') + '</ul><p class="bbe-fonte">Prévias de 30 segundos da Apple Music.</p>';
       var q = p.querySelector(".bbe-mus-q"), espera;
       q.addEventListener("input", function () { clearTimeout(espera); var t = q.value.trim(); espera = setTimeout(function () { buscar(t, p); }, 400); });
       var tirar = p.querySelector(".bbe-mus-tirar"); if (tirar) tirar.addEventListener("click", function () { musica = null; ouvir.pause(); chipMusica(); painelMusica(p); });
     }
     async function buscar(t, p) {
       var ul = p.querySelector(".bbe-mus-res"); if (!ul) return;
-      if (t.length < 2) { ul.innerHTML = ""; return; }
+      if (t.length < 2) { ul.innerHTML = musica ? "" : '<li class="bbe-mus-dica">Digite o nome da música ou do cantor. Toque na capa para ouvir e em <b>Usar</b> para colocar no seu burburinho.</li>'; return; }
       ul.innerHTML = '<li class="bbe-info">Buscando…</li>';
       try {
         var r = await fetch("https://itunes.apple.com/search?media=music&entity=song&country=BR&limit=25&term=" + encodeURIComponent(t));
