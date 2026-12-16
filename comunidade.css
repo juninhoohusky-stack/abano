@@ -1532,6 +1532,20 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 /* Foto de perfil: tocar amplia */
 .perfil-foto-ampliar{display:block;padding:0;border:0;background:none;border-radius:50%;cursor:zoom-in}
 .perfil-foto-ampliar:focus-visible{outline:3px solid var(--marca);outline-offset:6px}
+/* Perfil com burburinho no ar: anel laranja e rosa em volta da foto, e o menu "Ver burburinho / Ver foto" */
+.perfil-foto.com-bb::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:linear-gradient(135deg,#FFB03A 0%,#FF7A2B 40%,#E8186B 100%);z-index:0}
+.perfil-foto.com-bb.bb-visto::before{background:color-mix(in srgb,var(--suave) 45%,transparent)}
+.perfil-foto.com-bb .perfil-foto-ampliar{position:relative;z-index:1}
+.perfil-foto.com-bb .av.grande{box-shadow:0 0 0 5px var(--superficie),0 18px 34px -18px rgba(209,15,94,.55)}
+.perfil-foto .perfil-pata{z-index:2}
+.bb-perfil-menu{position:absolute;top:calc(100% + 12px);left:0;z-index:30;display:grid;gap:2px;min-width:210px;padding:6px;border-radius:16px;background:var(--superficie);
+  box-shadow:0 14px 36px -10px rgba(30,16,22,.35),0 0 0 1px var(--linha)}
+.bb-perfil-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;color:var(--tinta);font:inherit;font-weight:800;font-size:.95rem;text-align:left;cursor:pointer}
+.bb-perfil-menu button:hover,.bb-perfil-menu button:focus-visible{background:var(--hover);outline:none}
+.bb-perfil-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#FFB03A,#E8186B);color:#fff;flex:none}
+.bb-perfil-ico svg{width:18px;height:18px;fill:currentColor}
+.bb-perfil-ico.foto{background:color-mix(in srgb,var(--marca) 14%,transparent);color:var(--marca)}
+.bb-perfil-ico.foto svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 @media (prefers-reduced-motion:reduce){.st-ver[open]{animation:none}.st-bola{transition:none}}
 /* Aviso da Abanô para todos (sininho) */
 .aviso-ico.t-aviso_abano{background:var(--laranja)}

@@ -1994,7 +1994,46 @@
       if (b.dataset.st === "ver") ver.abrir(b.dataset.autor);
       if (b.dataset.st === "todos") { const eu = est.eu ? est.eu.id : null; const g = grupos.find((x) => x.perfil.id !== eu && !x.visto) || grupos.find((x) => x.perfil.id !== eu); if (g) ver.abrir(g.perfil.id); }
     });
-    return { faixa };
+    // ----- No perfil: a foto ganha o anel quando a pessoa tem burburinho no ar.
+    // Tocar na foto mostra as duas opções: ver o burburinho ou ver a foto de perfil.
+    async function noPerfil(u, caixa) {
+      if (!caixa || !u) return;
+      try { await carregar(); } catch (e) { return; }
+      const g = grupos.find((x) => x.perfil.id === u.id);
+      if (!g || !caixa.isConnected) return;
+      caixa.classList.add("com-bb", g.visto ? "bb-visto" : "bb-novo");
+      let alvo = caixa.querySelector(".perfil-foto-ampliar");
+      const foto = alvo ? alvo.dataset.fotoC : null;
+      if (alvo) { alvo.removeAttribute("data-foto-c"); alvo.style.cursor = "pointer"; }
+      else {
+        const av = caixa.querySelector(".av");
+        if (!av) return;
+        alvo = document.createElement("button"); alvo.type = "button"; alvo.className = "perfil-foto-ampliar"; alvo.style.cursor = "pointer";
+        av.replaceWith(alvo); alvo.appendChild(av);
+      }
+      alvo.setAttribute("aria-label", "Ver o burburinho de " + u.nome);
+      alvo.setAttribute("aria-haspopup", foto ? "menu" : "dialog");
+      let menu = null;
+      const fecharMenu = () => { if (menu) { menu.remove(); menu = null; alvo.setAttribute("aria-expanded", "false"); } };
+      alvo.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (!foto) { ver.abrir(u.id); return; }
+        if (menu) { fecharMenu(); return; }
+        menu = document.createElement("div");
+        menu.className = "bb-perfil-menu"; menu.setAttribute("role", "menu");
+        menu.innerHTML = `<button type="button" role="menuitem" data-bbp="ver"><span class="bb-perfil-ico">${ICO_PATA}</span>Ver burburinho</button><button type="button" role="menuitem" data-bbp="foto"><span class="bb-perfil-ico foto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>Ver foto de perfil</button>`;
+        caixa.appendChild(menu); alvo.setAttribute("aria-expanded", "true");
+        menu.querySelector("button").focus();
+        menu.addEventListener("click", (ev) => {
+          const b = ev.target.closest("[data-bbp]"); if (!b) return;
+          ev.stopPropagation(); fecharMenu();
+          if (b.dataset.bbp === "ver") ver.abrir(u.id); else galeria.abrir([foto], 0, u.nome);
+        });
+      });
+      document.addEventListener("click", (e) => { if (menu && !menu.contains(e.target)) fecharMenu(); });
+      document.addEventListener("keydown", (e) => { if (menu && e.key === "Escape") { fecharMenu(); alvo.focus(); } });
+    }
+    return { faixa, noPerfil };
   })();
 
   const ABAS = [["recentes", "Mais recentes"], ["seguindo", "Seguindo"], ["perguntas", "Perguntas"], ["em-alta", "Em alta"]];
@@ -2698,6 +2737,7 @@
         </dl>
         ${ehEu && (!u.bio || !local) ? `<p class="sub"><a href="conta.html">Complete seu perfil</a> com bio e cidade para outros tutores te encontrarem.</p>` : ""}
       </section>`;
+    stories.noPerfil(u, centro.querySelector(".perfil-foto"));
     let feedCarregado = false;
     const abrirAba = (v, rolar) => {
       centro.querySelectorAll(".perfil-abas [data-aba]").forEach((b) => b.setAttribute("aria-selected", b.dataset.aba === v));
