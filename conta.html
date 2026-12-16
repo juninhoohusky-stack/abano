@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261216a" defer></script>
+<script src="conta.js?v=20261216b" defer></script>
 <script src="conta-care.js?v=20261215a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
@@ -140,6 +140,7 @@
   .rotina-email-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--marca);color:#fff}
   .rotina-email-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .rotina-email label{cursor:pointer}
+  .rotina-email-dlg{margin:var(--e-3) 0}
   .rotina-email b{display:block;font-size:var(--t-corpo)}
   .rotina-email small{display:block;color:var(--suave);font-size:var(--t-sm);margin-top:2px}
   .chave{position:relative;display:inline-block;width:52px;height:30px;flex:none}
@@ -650,6 +651,11 @@
         </div>
       </div>
       <p class="ajuda">O aviso chega às 8h no sininho da Comunidade e no celular, se você ligou os avisos no celular.</p>
+      <div class="rotina-email rotina-email-dlg" id="rotina-email-dlg" hidden>
+        <span class="rotina-email-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+        <label for="lb-email-dlg"><b>Receber também por e-mail</b><small>Com a foto do seu pet e as ofertas mais em conta. Vale para todos os seus lembretes.</small></label>
+        <span class="chave"><input type="checkbox" id="lb-email-dlg" role="switch" form="sem-form"><span aria-hidden="true"></span></span>
+      </div>
       <p class="aviso-conta" id="aviso-lembrete" role="alert" hidden></p>
       <button type="submit" class="btn">Salvar lembrete</button>
     </form>

@@ -977,20 +977,24 @@
         $("lb-email").checked = !!(r.data && r.data.ativo);
         $("rotina-email-para").textContent = " (" + conta.email + ")";
         $("rotina-email").hidden = false;
+        $("rotina-email-dlg").hidden = false;
       }, function () {});
     }
-    $("lb-email").addEventListener("change", function () {
-      var caixa = this, quer = caixa.checked;
+    function salvarEmailRotina(caixa, avisoEl) {
+      var quer = caixa.checked;
       caixa.disabled = true;
       var q = emailRotina ? sb.from("rotina_email").update({ ativo: quer }).eq("perfil", conta.id)
                           : sb.from("rotina_email").insert({ perfil: conta.id, ativo: quer });
       q.then(function (r) {
         caixa.disabled = false;
-        if (r.error) { caixa.checked = !quer; aviso($("aviso-rotina"), traduzir(r.error)); return; }
+        if (r.error) { caixa.checked = !quer; aviso(avisoEl, traduzir(r.error)); return; }
         emailRotina = { ativo: quer };
-        aviso($("aviso-rotina"), quer ? "Pronto! Os próximos lembretes também chegam no seu e-mail." : "Combinado: os lembretes chegam só no site e no celular.", true);
+        $("lb-email").checked = $("lb-email-dlg").checked = quer;
+        aviso(avisoEl, quer ? "Pronto! Os próximos lembretes também chegam no seu e-mail." : "Combinado: os lembretes chegam só no site e no celular.", true);
       });
-    });
+    }
+    $("lb-email").addEventListener("change", function () { salvarEmailRotina(this, $("aviso-rotina")); });
+    $("lb-email-dlg").addEventListener("change", function () { salvarEmailRotina(this, avisoLb); });
     function quandoTexto(l) {
       var d = diasAte(l.proxima), data = dataCurta(l.proxima);
       if (l.tipo === "racao") {
@@ -1278,6 +1282,7 @@
     function abrirLembrete(l, tipo) {
       editandoLb = l || null;
       flb.reset(); aviso(avisoLb, "");
+      $("lb-email-dlg").checked = !!(emailRotina && emailRotina.ativo);
       var pp = l ? prefs(l) : {};
       desenharPetsLb(l ? (l.pet ? [l.pet] : (pp.pets || [])) : []);
       itemLb = l && l.tipo === "outro" && ITENS[pp.item] ? pp.item : null;
