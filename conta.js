@@ -605,7 +605,11 @@
       el.textContent = "";
       if (url) { var i = new Image(); i.src = url; i.alt = ""; el.appendChild(i); }
       else el.textContent = (nome || "?").trim().charAt(0).toUpperCase();
-      if (el.id === "conta-avatar") $("tirar-foto-perfil").hidden = !url;
+      if (el.id === "conta-avatar") {
+        $("tirar-foto-perfil").hidden = !url;
+        // A foto grande do cartão "Foto do perfil" acompanha a do topo
+        if ($("perfil-foto")) avatar($("perfil-foto"), url, nome);
+      }
     }
     function preencherPerfil() {
       $("conta-nome").textContent = conta.nome;
@@ -763,38 +767,54 @@
         pets = r.data || [];
         desenharPets();
         desenharRotina();
+        // Aniversário (vem da caderneta de cada pet)
+        if (pets.length) sb.from("pet_ficha").select("pet,nascimento").in("pet", pets.map(function (p) { return p.id; })).then(function (f) {
+          if (f.error) return;
+          niverPets = {}; (f.data || []).forEach(function (x) { if (x.nascimento) niverPets[x.pet] = x.nascimento; });
+          desenharPets();
+        });
       });
     }
+    var niverPets = {};
+    var MESES_N = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    function dataNiver(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? Number(m[3]) + " de " + MESES_N[Number(m[2]) - 1] : ""; }
+    function svg(d, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : "") + ' viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"; }
+    var ICO = {
+      lapis: '<path d="M15.5 4.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="m13.5 6.5 3 3"/>',
+      cad: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>',
+      lixo: '<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/>',
+      bolo: '<path d="M4 20.5h16M5 20.5v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M5 16c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0M8 12.5v-3M12 12.5v-3M16 12.5v-3"/><path d="M8 7.2c-.6-.5-.6-1.4 0-2.2.6.8.6 1.7 0 2.2zM12 7.2c-.6-.5-.6-1.4 0-2.2.6.8.6 1.7 0 2.2zM16 7.2c-.6-.5-.6-1.4 0-2.2.6.8.6 1.7 0 2.2z"/>',
+      cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17h.01M12 17h.01"/>',
+      calOk: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>',
+      carrinho: '<path d="M3 4h2l2.2 11h10.6L20 7.5H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+      etiqueta: '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.5"/>',
+      coracao: '<path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/>',
+      estrela: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>'
+    };
+    function sexoDe(p) { return p.sexo === "macho" ? '<span class="sx macho" title="Macho" aria-label="Macho">♂</span>' : p.sexo === "femea" ? '<span class="sx femea" title="Fêmea" aria-label="Fêmea">♀</span>' : ""; }
+    function escH(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function desenharPets() {
       var lista = $("lista-pets");
       lista.textContent = "";
       $("pets-vazio").hidden = pets.length > 0;
       pets.forEach(function (p) {
         var li = document.createElement("li");
-        li.className = "pet-card";
-        var foto = document.createElement("span");
-        foto.className = "pet-foto";
-        avatar(foto, p.foto_url, p.nome);
-        var txt = document.createElement("div");
-        var h = document.createElement("h3"); h.textContent = p.nome;
-        var meta = document.createElement("p");
-        meta.textContent = [(p.especie === "outro" && p.especie_nome) || ESPECIES[p.especie], p.raca, p.idade, SEXOS[p.sexo]].filter(Boolean).join(" · ");
-        txt.appendChild(h); txt.appendChild(meta);
-        if (p.personalidade) { var pe = document.createElement("p"); pe.className = "pet-perso"; pe.textContent = p.personalidade; txt.appendChild(pe); }
-        var selo = seloDoador(p); if (selo) txt.appendChild(selo);
-        var acoes = document.createElement("div");
-        acoes.className = "pet-acoes";
-        var ed = document.createElement("button"); ed.type = "button"; ed.className = "btn btn-sec"; ed.textContent = "Editar";
-        ed.setAttribute("aria-label", "Editar " + p.nome);
-        ed.addEventListener("click", function () { abrirPet(p); });
-        var rm = document.createElement("button"); rm.type = "button"; rm.className = "link-botao"; rm.textContent = "Remover";
-        rm.setAttribute("aria-label", "Remover " + p.nome);
-        rm.addEventListener("click", function () { removerPet(p); });
-        // Caderneta: história, saúde, peso e os documentos (certidão, carteirinha, card e Perfil QR)
-        var cad = document.createElement("a"); cad.className = "btn"; cad.href = "caderneta.html?pet=" + encodeURIComponent(p.id); cad.textContent = "Caderneta";
-        cad.setAttribute("aria-label", "Abrir a caderneta de " + p.nome + ": história, saúde, peso e documentos");
-        acoes.appendChild(cad); acoes.appendChild(ed); acoes.appendChild(rm);
-        li.appendChild(foto); li.appendChild(txt); li.appendChild(acoes);
+        li.className = "pet-card2";
+        var raca = p.raca || (p.especie === "outro" && p.especie_nome) || ESPECIES[p.especie] || "";
+        var nv = dataNiver(niverPets[p.id]);
+        li.innerHTML = '<div class="pc-foto"><span class="pet-foto"></span><button type="button" class="pc-lapis" aria-label="Editar ' + escH(p.nome) + '">' + svg(ICO.lapis) + "</button></div>" +
+          '<div class="pc-info"><h3><span>' + escH(p.nome) + "</span>" + sexoDe(p) + "</h3>" +
+          (raca ? '<p class="pc-raca">' + escH(raca) + (p.idade ? " · " + escH(p.idade) : "") + "</p>" : "") +
+          (nv ? '<p class="pc-niver">' + svg(ICO.bolo) + "<span>" + escH(nv) + "</span></p>" : "") +
+          (p.personalidade ? '<p class="pc-perso">' + escH(p.personalidade) + "</p>" : "") + '<span class="pc-selo"></span></div>' +
+          '<div class="pc-acoes"><a class="btn" href="caderneta.html?pet=' + encodeURIComponent(p.id) + '" aria-label="Abrir a caderneta de ' + escH(p.nome) + ': história, saúde, peso e documentos">' + svg(ICO.cad) + "<span>Caderneta</span></a>" +
+          '<button type="button" class="btn btn-sec pc-editar" aria-label="Editar ' + escH(p.nome) + '">' + svg(ICO.lapis) + "<span>Editar</span></button>" +
+          '<button type="button" class="btn btn-sec pc-remover" aria-label="Remover ' + escH(p.nome) + '">' + svg(ICO.lixo) + "<span>Remover</span></button></div>";
+        avatar(li.querySelector(".pet-foto"), p.foto_url, p.nome);
+        var seloD = seloDoador(p); if (seloD) li.querySelector(".pc-selo").appendChild(seloD); else li.querySelector(".pc-selo").remove();
+        li.querySelector(".pc-lapis").addEventListener("click", function () { abrirPet(p); });
+        li.querySelector(".pc-editar").addEventListener("click", function () { abrirPet(p); });
+        li.querySelector(".pc-remover").addEventListener("click", function () { removerPet(p); });
         lista.appendChild(li);
       });
     }
@@ -1079,6 +1099,15 @@
       }, function () { return []; });
       return ofertasCache[chave];
     }
+    // Favoritos dos Achadinhos: a mesma lista do coração na página dos Achadinhos (fica neste aparelho)
+    var CHAVE_FAV = "abano-achadinhos-favoritos";
+    function lerFavs() { try { var f = JSON.parse(localStorage.getItem(CHAVE_FAV) || "[]"); return Array.isArray(f) ? f.map(String) : []; } catch (e) { return []; } }
+    function trocarFav(id) {
+      var f = lerFavs(), i = f.indexOf(String(id));
+      if (i >= 0) f.splice(i, 1); else f.unshift(String(id));
+      try { localStorage.setItem(CHAVE_FAV, JSON.stringify(f.slice(0, 500))); } catch (e) {}
+      return i < 0;
+    }
     function dinheiro(v) { return "R$ " + Number(v).toFixed(2).replace(".", ","); }
     function mostrarOfertas(l, caixa) {
       buscarOfertas(l).then(function (lista) {
@@ -1088,64 +1117,120 @@
           caixa.innerHTML = '<a class="btn btn-sec" href="loja.html?q=' + encodeURIComponent(termo) + '">Procurar nos Achadinhos</a>';
           return;
         }
-        caixa.innerHTML = "<h4>" + (p.qualquer ? "Mais em conta nos Achadinhos" : "Achadinhos para repor") + "</h4><ul>" + lista.map(function (o) {
+        var favs = lerFavs();
+        caixa.innerHTML = '<div class="ro-cab">' + svg(ICO.etiqueta) + "<div><h4>" + (p.qualquer ? "Mais em conta nos Achadinhos" : "Achadinhos para repor") + "</h4><p>" +
+          (l.tipo === "racao" ? "Opções de rações compatíveis com a rotina " + (petsDoLembrete(l) && petsDoLembrete(l).length > 1 ? "dos seus pets." : "do seu pet.") : "Opções que combinam com o que você usa.") + "</p></div></div><ul>" + lista.map(function (o, i) {
           var tit = String(o.titulo).replace(/[<>&"]/g, "");
-          return '<li><a href="' + o.link.replace(/"/g, "%22") + '" target="_blank" rel="sponsored noopener" data-oferta="' + o.id + '">' +
+          var fav = favs.indexOf(String(o.id)) >= 0;
+          return '<li class="' + (i === 0 ? "ro-top" : "") + '">' + (i === 0 ? '<span class="ro-selo">' + svg(ICO.estrela) + "Mais indicado</span>" : "") +
+            '<a href="' + o.link.replace(/"/g, "%22") + '" target="_blank" rel="sponsored noopener" data-oferta="' + o.id + '">' +
             (o.imagem_url ? '<img src="' + String(o.imagem_url).replace(/"/g, "%22") + '" alt="" loading="lazy">' : "<span></span>") +
-            "<span><b>" + tit + "</b><small>" + (o.preco ? dinheiro(o.preco) : "Ver preço") + (o._kg ? " <i>(" + dinheiro(o._kg) + "/kg)</i>" : "") + "</small></span></a></li>";
+            "<span><b>" + tit + "</b><small>" + (o.preco ? dinheiro(o.preco) : "Ver preço") + (o._kg ? " <i>(" + dinheiro(o._kg) + "/kg)</i>" : "") + "</small></span>" +
+            '<span class="ro-ver">' + svg(ICO.carrinho) + "Ver oferta</span></a>" +
+            '<button type="button" class="ro-fav' + (fav ? " ativo" : "") + '" data-fav="' + o.id + '" aria-pressed="' + fav + '" aria-label="' + (fav ? "Tirar dos favoritos" : "Guardar nos favoritos dos Achadinhos") + '">' + svg(ICO.coracao) + "</button></li>";
         }).join("") + "</ul>";
+        caixa.querySelectorAll("[data-fav]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var on = trocarFav(b.dataset.fav);
+            b.classList.toggle("ativo", on); b.setAttribute("aria-pressed", String(on));
+            b.setAttribute("aria-label", on ? "Tirar dos favoritos" : "Guardar nos favoritos dos Achadinhos");
+          });
+        });
         caixa.querySelectorAll("[data-oferta]").forEach(function (a) {
           a.addEventListener("click", function () { try { sb.rpc("achadinhos_registrar", { p_tipo: "clique", p_oferta: a.dataset.oferta }).then(function () {}, function () {}); } catch (e) {} });
         });
       });
     }
 
+    // Abas por tipo: Ração, Vacina, Vermífugo e Remédio sempre aparecem; os outros tipos só quando existem
+    var ABAS_FIXAS = ["racao", "vacina", "vermifugo", "remedio"], abaRotina = null;
+    var ICO_ABA = {
+      racao: '<path d="M4 10h16l-1.5 8.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5z"/><path d="M7 10a5 5 0 0 1 10 0"/><path d="M10.2 15c.4-.8 1.8-.8 1.8 0 0-.8 1.4-.8 1.8 0 .3.7-.6 1.5-1.8 2.2-1.2-.7-2.1-1.5-1.8-2.2z"/>',
+      vacina: ROTINA.vacina.icone, vermifugo: '<path d="M5 16c0-3 2.5-3.5 4.5-3.5S14 12 14 9s-2-4-4-3.5"/><path d="M14 9c0 2 1.5 3 3.5 3S21 11 21 8.5"/><circle cx="5" cy="18" r="1.5"/>', remedio: '<rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M8 7V4.5h8V7M12 10.5v6M9 13.5h6"/>'
+    };
+    function iconeAba(t) { return ICO_ABA[t] || (ROTINA[t] || ROTINA.outro).icone; }
+    function desenharAbas() {
+      var caixa = $("rotina-abas"); if (!caixa) return;
+      var tipos = ABAS_FIXAS.slice();
+      lembretes.forEach(function (l) { var t = ROTINA[l.tipo] ? l.tipo : "outro"; if (tipos.indexOf(t) < 0) tipos.push(t); });
+      if (!abaRotina || tipos.indexOf(abaRotina) < 0) {
+        var comAlgo = tipos.filter(function (t) { return lembretes.some(function (l) { return (ROTINA[l.tipo] ? l.tipo : "outro") === t; }); });
+        abaRotina = comAlgo[0] || "racao";
+      }
+      caixa.innerHTML = tipos.map(function (t) {
+        var n = lembretes.filter(function (l) { return (ROTINA[l.tipo] ? l.tipo : "outro") === t; }).length;
+        return '<button type="button" role="tab" data-aba="' + t + '" aria-selected="' + (t === abaRotina) + '">' + svg(iconeAba(t)) + "<span>" + escH((ROTINA[t] || ROTINA.outro).nome.replace(" e carrapatos", "")) + "</span>" + (n > 1 ? "<small>" + n + "</small>" : "") + "</button>";
+      }).join("");
+      caixa.querySelectorAll("[data-aba]").forEach(function (b) { b.addEventListener("click", function () { abaRotina = b.dataset.aba; desenharRotina(); }); });
+    }
+    function fotosPets(l) {
+      var lista = petsDoLembrete(l) || (pets.length === 1 ? pets : null);
+      if (!lista) return "";
+      return '<div class="rc-pets' + (lista.length > 2 ? " muitos" : "") + '">' + lista.slice(0, 4).map(function (p) {
+        return '<span class="rc-pet"><span class="pet-foto" data-pet="' + escH(p.id) + '"></span><small>' + escH(p.nome) + sexoDe(p) + "</small></span>";
+      }).join("") + "</div>";
+    }
+    function reporTexto(l) {
+      var dia = new Date(l.proxima + "T12:00:00"); dia.setDate(dia.getDate() - Math.max(l.antecedencia_dias || 0, 0));
+      var iso = dia.getFullYear() + "-" + String(dia.getMonth() + 1).padStart(2, "0") + "-" + String(dia.getDate()).padStart(2, "0");
+      var d = diasAte(iso);
+      return d <= 0 ? "hoje" : d === 1 ? "amanhã" : dataCurta(iso);
+    }
     function desenharRotina() {
       if (!lembretes) return;
       var lista = $("lista-rotina");
       lista.textContent = "";
       $("rotina-vazio").hidden = lembretes.length > 0;
-      lembretes.forEach(function (l) {
+      desenharAbas();
+      var daAba = lembretes.filter(function (l) { return (ROTINA[l.tipo] ? l.tipo : "outro") === abaRotina; });
+      if (lembretes.length && !daAba.length) {
+        var vz = document.createElement("li"); vz.className = "rotina-aba-vazia";
+        var nomeT = (ROTINA[abaRotina] || ROTINA.outro).nome.toLowerCase();
+        vz.innerHTML = "<p>Nenhum lembrete de " + escH(nomeT) + " ainda.</p>";
+        var bt = document.createElement("button"); bt.type = "button"; bt.className = "btn btn-sec"; bt.textContent = "Criar lembrete de " + nomeT;
+        bt.addEventListener("click", function () { abrirLembrete(null, abaRotina); });
+        vz.appendChild(bt); lista.appendChild(vz);
+      }
+      daAba.forEach(function (l) {
         var info = ROTINA[l.tipo] || ROTINA.outro, d = diasAte(l.proxima), p = prefs(l), marcas = marcasDe(l);
         var li = document.createElement("li");
-        li.className = "rotina-item" + (!l.ativo ? "" : d < 0 ? " atrasado" : d <= Math.max(l.antecedencia_dias, 0) ? " perto" : "");
-        var ico = document.createElement("span"); ico.className = "rotina-ico";
-        ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + info.icone + "</svg>";
-        var txt = document.createElement("div");
-        var h = document.createElement("h3"); h.textContent = l.titulo;
-        var meta = document.createElement("p");
-        meta.textContent = [nomesPets(l) || (pets.length > 1 ? "Todos os pets" : null),
-          p.qualquer ? "Qualquer marca, a mais em conta" : marcas.join(" + ") || null,
-          LINHA[p.linha], FASE[p.fase], PORTE[p.porte], l.quantidade,
-          l.tipo === "racao" && l.repetir_dias ? "dura " + l.repetir_dias + " dias" : null].filter(Boolean).join(" · ");
-        var q = document.createElement("p"); q.className = "rotina-quando"; q.textContent = quandoTexto(l);
-        txt.appendChild(h); if (meta.textContent) txt.appendChild(meta); txt.appendChild(q);
-        var acoes = document.createElement("div"); acoes.className = "rotina-acoes";
+        li.className = "rotina-card" + (!l.ativo ? "" : d < 0 ? " atrasado" : d <= Math.max(l.antecedencia_dias, 0) ? " perto" : "");
+        var linha1 = [p.qualquer ? "Qualquer marca, a mais em conta" : marcas.join(" + ") || null, LINHA[p.linha]].filter(Boolean).join(" · ");
+        var linha2 = [FASE[p.fase], PORTE[p.porte], l.quantidade, l.tipo === "racao" && l.repetir_dias ? "Dura " + l.repetir_dias + " dias" : null].filter(Boolean).join(" · ");
+        var fotos = fotosPets(l);
+        var rotStatus = l.tipo === "racao" ? "Status da ração" : !l.ativo ? "Situação" : "Próxima vez";
+        li.innerHTML = '<div class="rc-topo">' + fotos + '<div class="rc-info"><h3>' + svg(iconeAba(ROTINA[l.tipo] ? l.tipo : "outro"), "rc-ico") + "<span>" + escH(l.titulo) + "</span></h3>" +
+          (linha1 ? "<p>" + escH(linha1) + "</p>" : "") + (linha2 ? "<p>" + escH(linha2) + "</p>" : "") +
+          (!fotos && nomesPets(l) ? "<p>" + escH(nomesPets(l)) + "</p>" : "") + "</div></div>" +
+          '<div class="rc-status"><div>' + svg(ICO.cal) + "<span><small>" + rotStatus + '</small><b class="rc-quando">' + escH(quandoTexto(l)) + "</b></span></div>" +
+          (l.ativo ? "<div>" + svg(ICO.calOk) + "<span><small>" + (l.tipo === "racao" ? "Repor em" : "Aviso em") + '</small><b class="rc-pill">' + escH(reporTexto(l)) + "</b></span></div>" : "") + "</div>" +
+          '<div class="rc-acoes"></div>';
+        li.querySelectorAll(".rc-pet .pet-foto").forEach(function (el) { var pt = pets.filter(function (x) { return x.id === el.dataset.pet; })[0]; if (pt) avatar(el, pt.foto_url, pt.nome); });
+        var acoesN = li.querySelector(".rc-acoes");
         if (l.ativo) {
-          var feito = document.createElement("button"); feito.type = "button"; feito.className = "btn";
-          feito.textContent = l.tipo === "racao" ? "Comprei / abri outro saco" : "Feito";
-          feito.addEventListener("click", function () { marcarFeito(l, feito); });
-          acoes.appendChild(feito);
+          var feitoN = document.createElement("button"); feitoN.type = "button"; feitoN.className = "btn";
+          feitoN.innerHTML = (l.tipo === "racao" ? svg(ICO.carrinho) : svg(ICO.calOk)) + "<span>" + (l.tipo === "racao" ? "Comprei / abri outro saco" : "Feito") + "</span>";
+          feitoN.addEventListener("click", function () { marcarFeito(l, feitoN); });
+          acoesN.appendChild(feitoN);
         }
-        var ed = document.createElement("button"); ed.type = "button"; ed.className = "link-botao"; ed.textContent = "Editar";
-        ed.setAttribute("aria-label", "Editar " + l.titulo);
-        ed.addEventListener("click", function () { abrirLembrete(l); });
-        var rm = document.createElement("button"); rm.type = "button"; rm.className = "link-botao"; rm.textContent = "Apagar";
-        rm.setAttribute("aria-label", "Apagar " + l.titulo);
-        rm.addEventListener("click", function () { apagarLembrete(l); });
-        acoes.appendChild(ed); acoes.appendChild(rm);
-        li.appendChild(ico); li.appendChild(txt); li.appendChild(acoes);
-        if (buscaDe(l) && l.ativo && !(l.tipo === "remedio" && !marcasDe(l).length)) {
-          var of = document.createElement("div"); of.className = "rotina-ofertas";
-          li.appendChild(of); mostrarOfertas(l, of);
-        }
-        var hist = registros[l.id];
-        if (hist && hist.length) {
-          var hp = document.createElement("p"); hp.className = "rotina-hist";
-          hp.textContent = (l.tipo === "racao" ? "Compras: " : "Feito em: ") + hist.slice(0, 6).map(dataCurta).join(", ") + (hist.length > 6 ? "…" : "");
-          li.appendChild(hp);
+        var edN = document.createElement("button"); edN.type = "button"; edN.className = "btn btn-sec"; edN.innerHTML = svg(ICO.lapis) + "<span>Editar lembrete</span>";
+        edN.setAttribute("aria-label", "Editar " + l.titulo);
+        edN.addEventListener("click", function () { abrirLembrete(l); });
+        var rmN = document.createElement("button"); rmN.type = "button"; rmN.className = "link-botao rc-apagar"; rmN.innerHTML = svg(ICO.lixo) + "<span>Apagar</span>";
+        rmN.setAttribute("aria-label", "Apagar " + l.titulo);
+        rmN.addEventListener("click", function () { apagarLembrete(l); });
+        acoesN.appendChild(edN); acoesN.appendChild(rmN);
+        var histN = registros[l.id];
+        if (histN && histN.length) {
+          var hpN = document.createElement("p"); hpN.className = "rotina-hist";
+          hpN.textContent = (l.tipo === "racao" ? "Compras: " : "Feito em: ") + histN.slice(0, 6).map(dataCurta).join(", ") + (histN.length > 6 ? "…" : "");
+          li.appendChild(hpN);
         }
         lista.appendChild(li);
+        if (buscaDe(l) && l.ativo && !(l.tipo === "remedio" && !marcasDe(l).length)) {
+          var ofN = document.createElement("li"); ofN.className = "rotina-ofertas rc-ofertas";
+          lista.appendChild(ofN); mostrarOfertas(l, ofN);
+        }
       });
     }
     function marcarFeito(l, botao) {
