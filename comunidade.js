@@ -1721,7 +1721,7 @@
         ? `<li class="st-item st-eu">
           <button type="button" class="st-bola visto" data-st="ver" data-autor="${esc(eu.id)}" aria-label="Ver o seu burburinho">${foto(meu)}</button>
           <button type="button" class="st-mais" data-st="novo" aria-label="Postar um burburinho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
-          <span class="st-nome">Seu Burburinho</span></li>`
+          <span class="st-nome">${esc(primeiroNome(meu.perfil) || "Você")}</span></li>`
         : `<li class="st-item st-eu"><button type="button" class="st-bola vazio" data-st="novo" aria-label="Postar um burburinho"><span class="st-novo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><span class="st-nome st-nome-2">Seu Burburinho</span></li>`;
       const bolas = outros.map((g) => `<li class="st-item"><button type="button" class="st-bola ${g.visto ? "visto" : "novo"}" data-st="ver" data-autor="${esc(g.perfil.id)}" aria-label="Ver o burburinho de ${esc(g.perfil.nome)}${g.visto ? "" : ", novo"}">${foto(g)}</button><span class="st-nome">${esc(primeiroNome(g.perfil))}</span></li>`).join("");
       const atalhos = ATALHOS.map((a) => `<li class="st-item st-atalho"><a class="st-bola ${a.cls}" href="${a.href}" aria-label="${esc(a.nome)}"><span class="st-at-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${a.ico}</svg></span></a><span class="st-nome">${esc(a.nome)}</span></li>`).join("");
