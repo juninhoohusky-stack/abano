@@ -1447,14 +1447,13 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .st-som svg path:last-child{fill:none}
 .st-btn:focus-visible{outline:3px solid #fff;outline-offset:-4px}
 .st-texto{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:2;width:max-content;max-width:86%;margin:0;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;font-weight:800;line-height:1.3;text-align:center;overflow-wrap:anywhere;pointer-events:none}
-.st-musica{position:absolute;left:12px;right:12px;bottom:76px;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;background:rgba(255,255,255,.92);color:#2B1622;text-decoration:none;box-shadow:0 8px 24px -10px rgba(0,0,0,.6)}
-.st-musica img,.st-nota{width:44px;height:44px;border-radius:8px;flex:none;object-fit:cover}
-.st-nota{display:grid;place-items:center;background:var(--marca);color:#fff}
-.st-nota svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.st-musica span{display:flex;flex-direction:column;min-width:0}
-.st-musica b,.st-musica small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-musica b{font-size:var(--t-sm)}
-.st-musica small{font-size:var(--t-xs);color:#6B5462}
+/* Música: só o nome, pequeno, logo abaixo do nome de quem postou */
+.st-cab.com-musica .st-quem{align-items:flex-start}
+.st-cab.com-musica .st-quem span{margin-top:1px}
+.st-musica{position:absolute;top:43px;left:56px;right:150px;z-index:3;display:flex;align-items:center;gap:4px;color:#fff;text-decoration:none;font-size:11.5px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.st-musica svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.st-musica svg circle{fill:currentColor}
+.st-musica span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.95}
 .st-rodape{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;gap:var(--e-2);padding:14px 12px 16px;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .st-rodape button{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:var(--t-sm);font-weight:700;cursor:pointer}
 .st-rodape svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}

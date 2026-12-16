@@ -1751,7 +1751,7 @@
           </div>
           <p class="st-texto"></p>
           <a class="st-musica" target="_blank" rel="noopener" hidden></a>
-          <div class="st-rodape" hidden><button type="button" class="st-vistos">${ICO_OLHO}<span></span></button><button type="button" class="st-apagar">Apagar story</button></div>
+          <div class="st-rodape" hidden><button type="button" class="st-vistos">${ICO_OLHO}<span></span></button><button type="button" class="st-apagar">Apagar burburinho</button></div>
           <div class="st-painel" hidden><div class="st-painel-cab"><h2></h2><button type="button" class="st-btn st-painel-fechar" aria-label="Fechar">&times;</button></div><div class="st-painel-corpo"></div></div>
         </div>`;
       document.body.appendChild(d);
@@ -1794,10 +1794,13 @@
         texto.style.top = Math.round((s.texto_y || 0.72) * 100) + "%";
         const temMusica = !!(s.musica_previa && RE_PREVIA.test(s.musica_previa));
         musica.hidden = !temMusica;
+        d.querySelector(".st-cab").classList.toggle("com-musica", temMusica);
         somBtn.hidden = !temMusica;
         if (temMusica) {
           musica.href = RE_LINK_M.test(s.musica_link || "") ? s.musica_link : "https://music.apple.com/br";
-          musica.innerHTML = `${RE_CAPA.test(s.musica_capa || "") ? `<img src="${esc(s.musica_capa)}" alt="" referrerpolicy="no-referrer">` : `<span class="st-nota">${ICO_NOTA}</span>`}<span><b>${esc(s.musica_titulo || "Música")}</b><small>${esc(s.musica_artista || "")} · Apple Music</small></span>`;
+          // Só o nome da música, pequeno, embaixo do nome de quem postou (sem cartão)
+          musica.innerHTML = `${ICO_NOTA}<span>${esc(s.musica_titulo || "Música")}${s.musica_artista ? " · " + esc(s.musica_artista) : ""}</span>`;
+          musica.setAttribute("aria-label", "Música: " + (s.musica_titulo || "") + (s.musica_artista ? ", de " + s.musica_artista : "") + ". Abrir na Apple Music");
           if (som.src !== s.musica_previa) som.src = s.musica_previa;
           try { som.currentTime = 0; } catch (e) {}
         } else som.pause();
