@@ -1917,3 +1917,28 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .visor-fechar{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .visor-fechar:hover{background:rgba(255,255,255,.28)}
 @media (min-width:901px){.chat-lado .conversas{display:block;margin:0;padding:0}.chat-lado .conversas > li{list-style:none}}
+
+/* ---------- Áudio no chat ---------- */
+.chat-mic{flex:none}
+.chat-mic svg{width:22px;height:22px}
+.chat-form{position:relative}
+.chat-gravando{position:absolute;inset:0;z-index:2;display:flex;align-items:center;gap:10px;padding:0 var(--e-3);background:var(--superficie)}
+.chat-gravando[hidden]{display:none}
+.grav-cancelar{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--suave);cursor:pointer}
+.grav-cancelar svg{width:22px;height:22px}
+.grav-cancelar:hover{color:#C62828;background:#FDECEC}
+.grav-ponto{width:10px;height:10px;border-radius:50%;background:#E53935;animation:grav-pisca 1s ease-in-out infinite}
+@keyframes grav-pisca{50%{opacity:.25}}
+.grav-tempo{font-weight:800;font-variant-numeric:tabular-nums;min-width:3ch}
+.grav-dica{flex:1;color:var(--suave);font-size:var(--t-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grav-enviar{flex:none}
+@media (prefers-reduced-motion:reduce){.grav-ponto{animation:none}}
+.msg-audio{display:flex;align-items:center;gap:10px;min-width:210px;max-width:100%;padding:2px 0}
+.aud-play{flex:none;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--marca);color:#fff;cursor:pointer}
+.aud-play svg{width:18px;height:18px}
+.msg.minha .aud-play{background:#fff;color:var(--marca)}
+.aud-barra{position:relative;flex:1;height:6px;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent);cursor:pointer}
+.aud-barra::before{content:"";position:absolute;inset:-10px 0}
+.aud-cheio{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:currentColor;opacity:.75}
+.aud-tempo{flex:none;font-size:var(--t-xs);font-weight:700;font-variant-numeric:tabular-nums;opacity:.85}
+@media (prefers-reduced-motion:reduce){.aud-cheio{transition:none}}

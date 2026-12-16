@@ -3210,6 +3210,10 @@
     seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
     mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     pata: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="10" rx="2.1" ry="2.6"/><ellipse cx="10" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="14" cy="5.8" rx="2.1" ry="2.6"/><ellipse cx="18" cy="10" rx="2.1" ry="2.6"/><path d="M12 11.5c-3 0-6 4.2-6 6.6 0 1.6 1.3 2.4 2.8 2.4 1.3 0 2.1-.7 3.2-.7s1.9.7 3.2.7c1.5 0 2.8-.8 2.8-2.4 0-2.4-3-6.6-6-6.6z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13.5h9l1-13.5"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    pausa: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>',
     visto1: '<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8.5 3.5 3.5L16 4"/></svg>',
     visto2: '<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 8.5 3.5 3.5L13 4"/><path d="m10.5 11.5.5.5L18.5 4"/></svg>'
   };
@@ -3345,7 +3349,8 @@
       ${bloqueado ? '<p class="convite-clube">Você bloqueou este perfil. Desbloqueie para voltar a conversar.</p>' : `<form class="chat-form" id="chat-form">
         <label class="sr" for="chat-texto">Mensagem para ${esc(o.nome)}</label>
         <button type="button" class="chat-anexar" id="chat-anexar" aria-label="Enviar foto ou compartilhar um pet" title="Foto ou pet">${ICO_CHAT.mais}</button><input type="file" id="chat-foto" class="sr" accept="image/jpeg,image/png,image/webp,image/heic" tabindex="-1" aria-hidden="true"><div class="chat-campo">${botaoEmoji("chat-texto")}<textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva uma mensagem…" enterkeyhint="send"></textarea></div>
-        <button type="submit" class="btn" disabled aria-label="Enviar">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button>
+        <button type="submit" class="btn" disabled aria-label="Enviar">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button><button type="button" class="btn chat-mic" id="chat-mic" aria-label="Gravar áudio" title="Gravar áudio" hidden>${ICO_CHAT.mic}</button>
+        <div class="chat-gravando" id="chat-gravando" hidden><button type="button" class="grav-cancelar" id="grav-cancelar" aria-label="Cancelar áudio">${ICO_CHAT.lixo}</button><span class="grav-ponto" aria-hidden="true"></span><span class="grav-tempo" id="grav-tempo" aria-live="off">0:00</span><span class="grav-dica">Gravando… até 2 min</span><button type="button" class="btn grav-enviar" id="grav-enviar" aria-label="Enviar áudio">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5z"/></svg>'}</button></div>
       </form>`}
 
     </section></div>`;
@@ -3413,13 +3418,15 @@
       const resto = t.replace(mp[0], "").trim();
       return `${resto ? `<p>${fmt(resto)}</p>` : ""}<a class="msg-pet" href="${linkPerfil(mp[1])}" data-pet="${esc(mp[2])}"><span class="msg-pet-foto"></span><span class="msg-pet-txt"><b>Pet</b><small>Ver no perfil</small></span></a>`;
     };
+    const tempoAudio = (n) => Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+    const audioMsg = (m) => m.audio_url ? `<div class="msg-audio" data-audio="${esc(m.audio_url)}" data-seg="${Number(m.audio_seg) || 0}"><button type="button" class="aud-play" aria-label="Ouvir áudio">${ICO_CHAT.play}</button><span class="aud-barra"><span class="aud-cheio"></span></span><span class="aud-tempo">${tempoAudio(Number(m.audio_seg) || 0)}</span></div>` : "";
     const fotoMsg = (m) => m.foto_url ? `<a class="msg-foto" href="${esc(m.foto_url)}" target="_blank" rel="noopener"><img src="${esc(m.foto_url)}" alt="Foto enviada na conversa" loading="lazy"></a>` : "";
     let semCoracao = false;
     const coracao = (m) => semCoracao ? "" : m.autor === est.eu.id
       ? '<span class="msg-coracao" hidden aria-label="Curtida">♥</span>'
       : `<button type="button" class="msg-curtir" data-curtir="${m.id}" aria-pressed="false" aria-label="Curtir mensagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>`;
     const avOutro = avatar(o, "msg-av");
-    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${fotoMsg(m)}${m.foto_url && m.texto === "📷 Foto" ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
+    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}${m.audio_url ? " com-audio" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${fotoMsg(m)}${audioMsg(m)}${(m.foto_url && m.texto === "📷 Foto") || (m.audio_url && m.texto === "🎤 Áudio") ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
     // Corações: quem curtiu cada mensagem (as duas pessoas veem)
     async function atualizarCoracoes() {
       if (semCoracao) return;
@@ -3444,6 +3451,29 @@
       const r = await sb.rpc("curtir_mensagem", { p_mensagem: Number(b.dataset.curtir), p_curtir: on });
       if (r.error) { b.setAttribute("aria-pressed", !on); b.classList.toggle("ativa", !on); toast(/curtir_mensagem/.test(r.error.message || "") ? "Curtir mensagens fica disponível em instantes." : erroMsg(r.error)); }
     });
+    // Áudio: um toca por vez, com barra de progresso
+    let tocando = null;
+    ol.addEventListener("click", (e) => {
+      const b = e.target.closest(".aud-play"); if (!b) return;
+      const caixa = b.closest(".msg-audio");
+      if (tocando && tocando.caixa !== caixa) { tocando.el.pause(); }
+      if (!caixa._el) {
+        const el = new Audio(caixa.dataset.audio); el.preload = "auto"; caixa._el = el;
+        const cheio = caixa.querySelector(".aud-cheio"), t = caixa.querySelector(".aud-tempo"), total = Number(caixa.dataset.seg) || 0;
+        el.addEventListener("timeupdate", () => { const d = isFinite(el.duration) && el.duration > 0 ? el.duration : total || 1; cheio.style.width = Math.min(100, el.currentTime / d * 100) + "%"; t.textContent = tempoAudio(el.currentTime); });
+        el.addEventListener("play", () => { b.innerHTML = ICO_CHAT.pausa; b.setAttribute("aria-label", "Pausar áudio"); caixa.classList.add("tocando"); });
+        el.addEventListener("pause", () => { b.innerHTML = ICO_CHAT.play; b.setAttribute("aria-label", "Ouvir áudio"); caixa.classList.remove("tocando"); });
+        el.addEventListener("ended", () => { cheio.style.width = "0%"; t.textContent = tempoAudio(total); el.currentTime = 0; });
+        el.addEventListener("error", () => toast("Não deu para tocar esse áudio neste aparelho."));
+        caixa.querySelector(".aud-barra").addEventListener("click", (ev) => {
+          const r = ev.currentTarget.getBoundingClientRect(), d = isFinite(el.duration) && el.duration > 0 ? el.duration : total;
+          if (d) el.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * d;
+        });
+      }
+      tocando = { caixa, el: caixa._el };
+      if (caixa._el.paused) caixa._el.play().catch(() => toast("Não deu para tocar esse áudio neste aparelho.")); else caixa._el.pause();
+    });
+    window.addEventListener("pagehide", () => { if (tocando) tocando.el.pause(); });
     // Foto da conversa abre por cima da página, com botão de fechar
     ol.addEventListener("click", (e) => {
       const a = e.target.closest(".msg-foto"); if (!a) return;
@@ -3541,12 +3571,26 @@
     const f = document.getElementById("chat-form");
     if (!f) return;
     const ta = f.querySelector("textarea"), bt = f.querySelector("button[type=submit]");
-    const ajustar = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; bt.disabled = !ta.value.trim(); };
+    const mic = document.getElementById("chat-mic");
+    const podeGravar = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    const ajustar = () => {
+      ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+      const tem = !!ta.value.trim(); bt.disabled = !tem;
+      if (podeGravar) { bt.hidden = !tem; mic.hidden = tem; }
+    };
+    ajustar();
     ta.addEventListener("input", ajustar);
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); f.requestSubmit(); } });
-    async function enviar(texto, foto) {
-      const r = await sb.rpc("enviar_mensagem", foto ? { p_conversa: id, p_texto: texto, p_foto: foto } : { p_conversa: id, p_texto: texto });
-      if (r.error) { toast(foto && /p_foto|enviar_mensagem|function/i.test(r.error.message || "") ? "Enviar fotos no chat fica disponível em instantes." : erroMsg(r.error)); return false; }
+    async function enviar(texto, foto, audio) {
+      const args = { p_conversa: id, p_texto: texto };
+      if (foto) args.p_foto = foto;
+      if (audio) { args.p_audio = audio.url; args.p_audio_seg = audio.seg; }
+      const r = await sb.rpc("enviar_mensagem", args);
+      if (r.error) {
+        const semFuncao = /p_foto|p_audio|enviar_mensagem|function/i.test(r.error.message || "");
+        toast(audio && semFuncao ? "Áudio no chat fica disponível em instantes." : foto && semFuncao ? "Enviar fotos no chat fica disponível em instantes." : erroMsg(r.error));
+        return false;
+      }
       const v = ol.querySelector(".chat-vazio"); if (v) v.remove();
       const m = Array.isArray(r.data) ? r.data[0] : r.data;
       if (m && !ol.querySelector(`[data-id="${m.id}"]`)) { ol.insertAdjacentHTML("beforeend", item(m)); ultimo = Math.max(ultimo, m.id); depois(); }
@@ -3560,6 +3604,70 @@
       if (!(await enviar(texto))) { bt.disabled = false; return; }
       ta.value = ""; ajustar(); ta.focus();
     });
+    // ---------- Gravar áudio (toque para gravar, toque na setinha para enviar) ----------
+    const barraGrav = document.getElementById("chat-gravando"), tempoGrav = document.getElementById("grav-tempo");
+    let grav = null;
+    function tipoAudio() {
+      const op = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+      return op.find((t) => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || "";
+    }
+    function mostrarGravando(sim) {
+      barraGrav.hidden = !sim;
+      f.classList.toggle("gravando", sim);
+    }
+    async function comecarGravacao() {
+      if (grav) return;
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) { toast("Libere o microfone para o Abanô nas configurações do navegador para gravar áudio."); return; }
+      const tipo = tipoAudio();
+      let rec;
+      try { rec = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, tipo ? { mimeType: tipo } : {})); }
+      catch (e) { stream.getTracks().forEach((t) => t.stop()); toast("Este navegador não consegue gravar áudio."); return; }
+      const partes = [];
+      grav = { rec, stream, partes, inicio: Date.now(), cancelado: false, timer: null };
+      rec.addEventListener("dataavailable", (e) => { if (e.data && e.data.size) partes.push(e.data); });
+      rec.start(1000);
+      mostrarGravando(true);
+      tempoGrav.textContent = "0:00";
+      grav.timer = setInterval(() => {
+        const s = Math.floor((Date.now() - grav.inicio) / 1000);
+        tempoGrav.textContent = tempoAudio(s);
+        if (s >= 120) terminarGravacao(true);
+      }, 250);
+    }
+    function pararGravacao() {
+      return new Promise((ok) => {
+        const g = grav; if (!g) return ok(null);
+        clearInterval(g.timer);
+        g.rec.addEventListener("stop", () => { g.stream.getTracks().forEach((t) => t.stop()); ok(g); }, { once: true });
+        try { g.rec.stop(); } catch (e) { g.stream.getTracks().forEach((t) => t.stop()); ok(g); }
+      });
+    }
+    async function terminarGravacao(enviarAudio) {
+      const g = await pararGravacao(); grav = null; mostrarGravando(false);
+      if (!g || !enviarAudio) return;
+      const seg = Math.max(1, Math.round((Date.now() - g.inicio) / 1000));
+      if (seg < 1 || !g.partes.length) { toast("Áudio muito curto."); return; }
+      const tipo = (g.rec.mimeType || g.partes[0].type || "audio/webm").split(";")[0];
+      const blob = new Blob(g.partes, { type: tipo });
+      if (blob.size > 2 * 1024 * 1024) { toast("Esse áudio ficou grande demais. Tente um mais curto."); return; }
+      const ext = /mp4|aac/.test(tipo) ? "m4a" : /ogg/.test(tipo) ? "ogg" : "webm";
+      const caminho = est.eu.id + "/conversa-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + "." + ext;
+      mic.disabled = true; toast("Enviando o áudio…");
+      const up = await sb.storage.from("audios").upload(caminho, blob, { contentType: tipo, cacheControl: "31536000", upsert: false });
+      if (up.error) { mic.disabled = false; toast(/bucket|not found|mime|type/i.test(up.error.message || "") ? "Áudio no chat fica disponível em instantes." : "Não deu para enviar o áudio. Tente de novo."); return; }
+      const url = SUPABASE_URL + "/storage/v1/object/public/audios/" + caminho;
+      const ok = await enviar("", null, { url, seg: Math.min(seg, 120) });
+      mic.disabled = false;
+      if (!ok) sb.storage.from("audios").remove([caminho]).catch(() => {});
+    }
+    if (podeGravar) {
+      mic.addEventListener("click", comecarGravacao);
+      document.getElementById("grav-enviar").addEventListener("click", () => terminarGravacao(true));
+      document.getElementById("grav-cancelar").addEventListener("click", () => terminarGravacao(false));
+      window.addEventListener("pagehide", () => { if (grav) terminarGravacao(false); });
+    }
     // "+": enviar foto ou compartilhar um dos seus pets
     const inFoto = document.getElementById("chat-foto");
     inFoto.addEventListener("change", async () => {
