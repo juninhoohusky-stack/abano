@@ -1364,24 +1364,56 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .lc-img .play::after{content:"";position:absolute;left:27px;top:20px;border-style:solid;border-width:14px 0 14px 22px;border-color:transparent transparent transparent #fff}
 @media (prefers-reduced-motion:reduce){.link-card{transition:none}}
 
-/* ---------- Stories ---------- */
-.st-faixa{margin:0 0 var(--e-4);padding:var(--e-3) var(--e-2) var(--e-2);background:var(--superficie);border-radius:var(--raio);box-shadow:var(--sombra)}
-.st-lista{display:flex;gap:var(--e-3);overflow-x:auto;list-style:none;margin:0;padding:2px var(--e-2) var(--e-1);scrollbar-width:none;scroll-snap-type:x proximity}
+/* ---------- Burburinhos (os stories da Comunidade) ---------- */
+.st-faixa{margin:var(--e-2) 0 var(--e-4)}
+.bb-cab{display:flex;align-items:center;gap:var(--e-3);margin:0 0 var(--e-3)}
+.bb-cab-ico{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg,#FFA24A,#FF6A2B);color:#fff;box-shadow:0 4px 12px rgba(255,122,40,.3)}
+.bb-cab-ico svg{width:24px;height:24px;fill:currentColor}
+.bb-cab-txt{flex:1;min-width:0}
+.bb-cab h2{margin:0;font-size:1.35rem;line-height:1.15;font-weight:900;color:var(--tinta);letter-spacing:-.01em}
+.bb-cab p{margin:2px 0 0;font-size:var(--t-sm);color:var(--suave);line-height:1.35}
+.st-todos{flex:none;align-self:flex-start;margin-top:6px;display:inline-flex;align-items:center;gap:2px;padding:4px 2px;border:0;background:none;font:inherit;font-size:var(--t-sm);font-weight:800;color:var(--marca);cursor:pointer;white-space:nowrap}
+.st-todos svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.st-todos:hover{text-decoration:underline}
+.st-todos:focus-visible{outline:3px solid var(--marca);outline-offset:2px;border-radius:6px}
+.st-lista{display:flex;gap:var(--e-3);overflow-x:auto;list-style:none;margin:0 calc(var(--e-2) * -1);padding:4px var(--e-2) var(--e-1);scrollbar-width:none;scroll-snap-type:x proximity}
 .st-lista::-webkit-scrollbar{display:none}
-.st-item{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;scroll-snap-align:start}
-.st-bola{width:74px;height:74px;padding:5px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:var(--linha);transition:transform .15s var(--ease)}
-.st-bola.visto{background:color-mix(in srgb,var(--suave) 35%,transparent)}
-.st-bola.novo{background:conic-gradient(from 210deg,#FF8A1E,#D10F5E,#9B36B7,#FF8A1E)}
-.st-bola.vazio{background:transparent;border:2px dashed color-mix(in srgb,var(--marca) 45%,transparent)}
+.st-item{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:78px;scroll-snap-align:start}
+.st-bola{width:72px;height:72px;padding:4px;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:var(--linha);text-decoration:none;transition:transform .15s var(--ease)}
+.st-bola.visto{background:color-mix(in srgb,var(--suave) 30%,transparent)}
+.st-bola.novo{background:linear-gradient(135deg,#FFB03A 0%,#FF7A2B 40%,#E8186B 100%)}
+.st-bola.vazio{background:var(--superficie);border:2px dashed color-mix(in srgb,var(--marca) 55%,transparent)}
+.st-novo-ico{display:grid;place-items:center;color:var(--marca)}
+.st-novo-ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .st-bola:active{transform:scale(.96)}
 .st-bola:focus-visible,.st-mais:focus-visible{outline:3px solid var(--marca);outline-offset:3px}
-.st-bola .av.st-av{width:100%;height:100%;font-size:24px;box-shadow:0 0 0 2.5px var(--superficie)}
-.st-mais{position:absolute;top:50px;left:50px;width:24px;height:24px;padding:0;border-radius:50%;border:2px solid var(--superficie);background:var(--marca);color:#fff;display:grid;place-items:center;cursor:pointer}
+.st-bola .av.st-av,.st-bola .st-capa{width:100%;height:100%;font-size:24px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--superficie);background:var(--superficie)}
+.st-mais{position:absolute;top:50px;left:52px;width:24px;height:24px;padding:0;border-radius:50%;border:2px solid var(--superficie);background:var(--marca);color:#fff;display:grid;place-items:center;cursor:pointer}
 .st-mais svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
-.st-nome{max-width:100%;font-size:var(--t-xs);font-weight:700;color:var(--tinta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-dica{flex:1 0 210px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 var(--e-2) 18px;font-size:var(--t-sm);color:var(--suave);line-height:1.35}
-.st-dica b{color:var(--tinta);font-size:var(--t-base,16px)}
+.st-nome{max-width:100%;font-size:var(--t-xs);font-weight:700;color:var(--tinta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.st-atalho .st-nome{overflow:visible;text-overflow:clip;letter-spacing:-.02em;width:calc(100% + 12px);max-width:none}
+.st-nome-2{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;letter-spacing:-.02em;width:calc(100% + 12px);max-width:none}
+/* Atalhos no fim: Husky Club, Eventos e Dicas */
+.st-at-ico{display:grid;place-items:center;width:100%;height:100%;border-radius:50%}
+.st-at-ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.st-bola.st-at-cheio{background:var(--marca)}
+.st-at-cheio .st-at-ico{background:var(--marca);color:#fff;box-shadow:0 0 0 3px var(--superficie)}
+.st-bola.st-at-rosa{background:color-mix(in srgb,var(--marca) 70%,#fff)}
+.st-at-rosa .st-at-ico{background:#FDEAF2;color:var(--marca);box-shadow:0 0 0 3px var(--superficie)}
+.st-bola.st-at-amarelo{background:#F7C531}
+.st-at-amarelo .st-at-ico{background:#FFF6D6;color:#E59A00;box-shadow:0 0 0 3px var(--superficie)}
 @media (hover:hover) and (pointer:fine){.st-bola:hover{transform:scale(1.04)}}
+@media (max-width:600px){
+  .bb-cab{gap:var(--e-2)}
+  .bb-cab-ico{width:36px;height:36px}.bb-cab-ico svg{width:20px;height:20px}
+  .bb-cab h2{font-size:1.15rem}
+  .bb-cab p{display:none}
+  .st-todos{align-self:center;margin-top:0}
+  .st-item{width:66px}
+  .st-bola{width:62px;height:62px;padding:3px}
+  .st-mais{top:42px;left:44px;width:22px;height:22px}
+  .st-novo-ico svg,.st-at-ico svg{width:26px;height:26px}
+}
 
 /* Tela do story */
 .st-ver{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0d0509;color:#fff;overflow:hidden}

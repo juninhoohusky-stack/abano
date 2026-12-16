@@ -1657,7 +1657,7 @@
   });
 
   // ---------- Telas ----------
-  // ---------- Stories: só foto, somem em 24 horas, com música opcional ----------
+  // ---------- Burburinhos (os stories da Comunidade): só foto, somem em 24 horas, com música opcional ----------
   // A música é a prévia oficial de 30 segundos da Apple Music (busca aberta do iTunes): nenhum áudio fica guardado no Abanô.
   const stories = (() => {
     const SEL_ST = "id,autor,foto_url,texto,texto_y,musica_titulo,musica_artista,musica_capa,musica_previa,musica_link,total_vistos,criado_em,expira_em,perfil:perfis!stories_autor_fkey(id,usuario,nome,foto_url)";
@@ -1701,26 +1701,41 @@
       await carregar();
       if (caixa.isConnected) desenhar(caixa);
     }
+    // Atalhos fixos no fim da faixa (como no modelo): clube, agenda e guias
+    const ATALHOS = [
+      { nome: "Husky Club", href: linkClube("huskies"), cls: "st-at-cheio", ico: '<path d="M5 4.5 8.5 8h7L19 4.5V11a7 7 0 0 1-14 0z"/><path d="M9.5 11.5h.01M14.5 11.5h.01M10.5 15c.9.7 2.1.7 3 0"/>' },
+      { nome: "Eventos", href: "eventos.html", cls: "st-at-rosa", ico: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M16 14h.01M8 17h2M12 17h2"/>' },
+      { nome: "Dicas", href: "guia/", cls: "st-at-amarelo", ico: '<path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.6 10.8c.6.5.9 1.1.9 1.8v1.4h5.4v-1.4c0-.7.3-1.3.9-1.8A6 6 0 0 0 12 3.5z"/>' }
+    ];
+    const ICO_PATA = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6.2" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6.3" rx="2" ry="2.6"/><ellipse cx="14" cy="6.3" rx="2" ry="2.6"/><ellipse cx="17.8" cy="10" rx="2" ry="2.5"/><path d="M12 11.5c-3.2 0-6 3.3-6 5.8 0 1.6 1.4 2.5 3 2l1.6-.5a4.5 4.5 0 0 1 2.8 0l1.6.5c1.6.5 3-.4 3-2 0-2.5-2.8-5.8-6-5.8z"/></svg>';
+    // A bolinha mostra a foto do burburinho que a pessoa ainda não viu (ou o último), como no modelo
+    const capaGrupo = (g) => (g.itens.find((s) => !vistos.has(s.id)) || g.itens[g.itens.length - 1] || {}).foto_url;
     function desenhar(caixa, carregando) {
       caixa = caixa || document.getElementById("stories-faixa");
       if (!caixa) return;
       const eu = est.eu;
       const meu = eu ? grupos.find((g) => g.perfil.id === eu.id) : null;
       const outros = carregando ? [] : grupos.filter((g) => g !== meu);
-      const bolaEu = `<li class="st-item st-eu">
-          <button type="button" class="st-bola ${meu ? "visto" : "vazio"}" data-st="${meu ? "ver" : "novo"}"${meu ? ` data-autor="${esc(eu.id)}"` : ""} aria-label="${meu ? "Ver o seu story" : "Postar um story"}">${avatar(eu || null, "st-av")}</button>
-          <button type="button" class="st-mais" data-st="novo" aria-label="Postar um story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
-          <span class="st-nome">Seu story</span></li>`;
-      const bolas = outros.map((g) => `<li class="st-item"><button type="button" class="st-bola ${g.visto ? "visto" : "novo"}" data-st="ver" data-autor="${esc(g.perfil.id)}" aria-label="Ver o story de ${esc(g.perfil.nome)}${g.visto ? "" : ", novo"}">${avatar(g.perfil, "st-av")}</button><span class="st-nome">${esc(primeiroNome(g.perfil))}</span></li>`).join("");
-      const dica = !carregando && !outros.length ? `<li class="st-dica"><b>${meu ? "Seu story está no ar!" : "Poste o primeiro story do dia"}</b><span>${meu ? "Ele some sozinho em 24 horas." : "Uma foto do seu pet, com música se quiser. Some em 24 horas."}</span></li>` : "";
-      caixa.innerHTML = `<section class="st-faixa" aria-label="Stories de hoje"><ul class="st-lista">${bolaEu}${bolas}${dica}</ul></section>`;
+      const foto = (g) => { const u = capaGrupo(g); return fotoOk(u) ? `<img class="st-av st-capa" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : avatar(g.perfil, "st-av"); };
+      const bolaEu = meu
+        ? `<li class="st-item st-eu">
+          <button type="button" class="st-bola visto" data-st="ver" data-autor="${esc(eu.id)}" aria-label="Ver o seu burburinho">${foto(meu)}</button>
+          <button type="button" class="st-mais" data-st="novo" aria-label="Postar um burburinho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+          <span class="st-nome">Seu Burburinho</span></li>`
+        : `<li class="st-item st-eu"><button type="button" class="st-bola vazio" data-st="novo" aria-label="Postar um burburinho"><span class="st-novo-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><span class="st-nome st-nome-2">Seu Burburinho</span></li>`;
+      const bolas = outros.map((g) => `<li class="st-item"><button type="button" class="st-bola ${g.visto ? "visto" : "novo"}" data-st="ver" data-autor="${esc(g.perfil.id)}" aria-label="Ver o burburinho de ${esc(g.perfil.nome)}${g.visto ? "" : ", novo"}">${foto(g)}</button><span class="st-nome">${esc(primeiroNome(g.perfil))}</span></li>`).join("");
+      const atalhos = ATALHOS.map((a) => `<li class="st-item st-atalho"><a class="st-bola ${a.cls}" href="${a.href}" aria-label="${esc(a.nome)}"><span class="st-at-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${a.ico}</svg></span></a><span class="st-nome">${esc(a.nome)}</span></li>`).join("");
+      const temOutros = !carregando && outros.length > 0;
+      caixa.innerHTML = `<section class="st-faixa" aria-labelledby="st-titulo">
+        <div class="bb-cab"><span class="bb-cab-ico">${ICO_PATA}</span><div class="bb-cab-txt"><h2 id="st-titulo">Burburinhos</h2><p>Acompanhe os momentos, novidades e o que está rolando na comunidade!</p></div>${temOutros ? `<button type="button" class="st-todos" data-st="todos">Ver todos <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>` : ""}</div>
+        <ul class="st-lista">${bolaEu}${bolas}${atalhos}</ul></section>`;
     }
 
     // ----- Ver os stories -----
     const ver = (() => {
       const d = document.createElement("dialog");
       d.className = "st-ver";
-      d.setAttribute("aria-label", "Story");
+      d.setAttribute("aria-label", "Burburinho");
       d.innerHTML = `<div class="st-palco" tabindex="-1">
           <div class="st-fundo" aria-hidden="true"></div>
           <img class="st-foto" alt="">
@@ -1769,7 +1784,7 @@
         if (!g || !s) { fechar(); return; }
         const p = g.perfil;
         img.src = s.foto_url;
-        img.alt = "Story de " + p.nome;
+        img.alt = "Burburinho de " + p.nome;
         fundo.style.backgroundImage = `url("${s.foto_url.replace(/"/g, "")}")`;
         barras.innerHTML = g.itens.map((_, k) => `<span><i style="width:${k < si ? 100 : 0}%"></i></span>`).join("");
         quem.href = linkPerfil(p.usuario);
@@ -1870,25 +1885,25 @@
       async function apagar() {
         const s = atual(); if (!s) return;
         pausar(true);
-        if (!confirm("Apagar este story? Ele some na hora para todo mundo.")) { pausar(false); return; }
+        if (!confirm("Apagar este burburinho? Ele some na hora para todo mundo.")) { pausar(false); return; }
         const r = await sb.from("stories").delete().eq("id", s.id);
         if (r.error) { toast(erroMsg(r.error)); pausar(false); return; }
         C.apagarFoto(s.foto_url);
         const g = grupos[gi];
         g.itens.splice(si, 1);
-        toast("Story apagado.");
+        toast("Burburinho apagado.");
         if (!g.itens.length) { grupos.splice(gi, 1); fechar(); return; }
         if (si >= g.itens.length) si = g.itens.length - 1;
         mostrar();
       }
       async function encerrarAdmin() {
         const s = atual(); if (!s) return;
-        if (!confirm("Tirar este story do ar? (moderação)")) { pausar(false); return; }
+        if (!confirm("Tirar este burburinho do ar? (moderação)")) { pausar(false); return; }
         const r = await sb.from("stories").update({ expira_em: new Date().toISOString() }).eq("id", s.id);
         if (r.error) { toast(erroMsg(r.error)); pausar(false); return; }
         grupos[gi].itens.splice(si, 1);
         if (!grupos[gi].itens.length) grupos.splice(gi, 1);
-        toast("Story retirado.");
+        toast("Burburinho retirado.");
         fechar();
       }
       function opcoes() {
@@ -1896,7 +1911,7 @@
         pausar(true);
         const meu = est.eu && s.autor === est.eu.id;
         const itens = [];
-        if (meu) itens.push({ t: "Apagar story", fn: apagar });
+        if (meu) itens.push({ t: "Apagar burburinho", fn: apagar });
         else {
           itens.push({ t: "Ver perfil", fn: () => { const u = grupos[gi].perfil.usuario; fechar(); location.href = linkPerfil(u); } });
           itens.push({ t: "Denunciar", fn: () => { const autor = s.autor; fechar(); abrirDenuncia({ tipo: "perfil", id: autor }); } });
@@ -1954,7 +1969,7 @@
         d = document.createElement("dialog");
         d.className = "st-criar";
         d.setAttribute("aria-labelledby", "stc-titulo");
-        d.innerHTML = `<div class="stc-cab"><h2 id="stc-titulo">Novo story</h2><button type="button" class="stc-fechar" aria-label="Fechar">&times;</button></div>
+        d.innerHTML = `<div class="stc-cab"><h2 id="stc-titulo">Novo burburinho</h2><button type="button" class="stc-fechar" aria-label="Fechar">&times;</button></div>
           <div class="stc-passo1">
             <label class="stc-escolher"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="stc-arquivo">
               <span class="stc-escolher-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 8"/></svg></span>
@@ -1977,7 +1992,7 @@
                 <p class="stc-fonte">Prévias de 30 segundos da Apple Music.</p>
               </div>
               <p class="stc-aviso" role="alert" hidden></p>
-              <div class="stc-acoes"><button type="button" class="btn btn-sec stc-trocar">Trocar foto</button><button type="button" class="btn stc-publicar">Publicar story</button></div>
+              <div class="stc-acoes"><button type="button" class="btn btn-sec stc-trocar">Trocar foto</button><button type="button" class="btn stc-publicar">Publicar burburinho</button></div>
             </div>
           </div>`;
         document.body.appendChild(d);
@@ -2086,17 +2101,17 @@
         ouvir.pause();
         let url;
         try { url = await C.enviarFoto(est.eu.id, "story", arquivo); }
-        catch (e) { aviso(e.message || "Não deu para enviar a foto. Tente de novo."); b.disabled = false; b.textContent = "Publicar story"; return; }
+        catch (e) { aviso(e.message || "Não deu para enviar a foto. Tente de novo."); b.disabled = false; b.textContent = "Publicar burburinho"; return; }
         const t = d.querySelector("#stc-texto").value.trim(), m = musicaEscolhida;
         const r = await sb.from("stories").insert({
           autor: est.eu.id, foto_url: url, texto: t || null, texto_y: posY,
           musica_titulo: m ? m.titulo : null, musica_artista: m ? m.artista : null, musica_capa: m ? m.capa : null,
           musica_previa: m ? m.previa : null, musica_link: m ? m.link : null
         });
-        b.disabled = false; b.textContent = "Publicar story";
-        if (r.error) { C.apagarFoto(url); aviso(/10 stories/.test(r.error.message || "") ? r.error.message : erroMsg(r.error)); return; }
+        b.disabled = false; b.textContent = "Publicar burburinho";
+        if (r.error) { C.apagarFoto(url); aviso(/10 stories/.test(r.error.message || "") ? "Você já postou 10 burburinhos hoje. Espere alguns deixarem de aparecer para postar mais." : erroMsg(r.error)); return; }
         fechar();
-        toast("Story publicado! Ele fica no ar por 24 horas.");
+        toast("Burburinho publicado! Ele fica no ar por 24 horas.");
         await carregar();
         desenhar();
       }
@@ -2108,6 +2123,7 @@
       if (!b) return;
       if (b.dataset.st === "novo") { if (exigir({ tipo: "publicar" })) criar.abrir(); return; }
       if (b.dataset.st === "ver") ver.abrir(b.dataset.autor);
+      if (b.dataset.st === "todos") { const eu = est.eu ? est.eu.id : null; const g = grupos.find((x) => x.perfil.id !== eu && !x.visto) || grupos.find((x) => x.perfil.id !== eu); if (g) ver.abrir(g.perfil.id); }
     });
     return { faixa };
   })();
@@ -2127,12 +2143,12 @@
     definirMeta(f === "perguntas" ? "Perguntas e respostas | Comunidade Abanô" : "Comunidade Abanô | Tutores de cães, gatos e outros pets",
       "Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.", "comunidade/" + (f === "perguntas" ? "?f=perguntas" : ""));
     centro.innerHTML = `
-      <div id="stories-faixa"></div>
       <section class="com-capa">
         <h1>Comunidade <span>Abanô</span></h1>
         <p>Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.</p>
         <span class="capa-pets" aria-hidden="true"><img src="imagens/comunidade-trio.webp" width="760" height="585" alt=""></span>
       </section>
+      <div id="stories-faixa"></div>
       ${caixaPublicar()}
       ${f === "recentes" || f === "em-alta" ? '<div id="niver-hoje"></div>' : ""}
       <nav class="abas-feed" aria-label="Filtros do feed">
