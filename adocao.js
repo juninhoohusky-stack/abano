@@ -74,68 +74,184 @@
     return false;
   }
 
-  // ---------- Lista com filtros ----------
-  function filtrosHTML() {
-    const op = (mapa, vazio, atual) => `<option value="">${vazio}</option>` + Object.keys(mapa).map((k) => `<option value="${k}"${k === atual ? " selected" : ""}>${esc(mapa[k])}</option>`).join("");
-    return `<form class="filtros" id="filtros" role="search" aria-label="Filtrar pets">
-      <label class="sr" for="f-especie">Espécie</label><select id="f-especie" name="especie">${op(A.ESPECIES, "Todas as espécies", q.get("especie"))}</select>
-      <label class="sr" for="f-porte">Porte</label><select id="f-porte" name="porte">${op({ pequeno: "Pequeno", medio: "Médio", grande: "Grande" }, "Qualquer porte", q.get("porte"))}</select>
-      <label class="sr" for="f-idade">Idade</label><select id="f-idade" name="idade">${op(A.IDADES, "Qualquer idade", q.get("idade"))}</select>
-      <label class="sr" for="f-sexo">Sexo</label><select id="f-sexo" name="sexo">${op(A.SEXOS, "Macho ou fêmea", q.get("sexo"))}</select>
-      <label class="sr" for="f-estado">Estado</label><select id="f-estado" name="estado"><option value="">Todos os estados</option>${A.UFS.map((u) => `<option${u === q.get("estado") ? " selected" : ""}>${u}</option>`).join("")}</select>
-      <button type="button" class="limpar" id="f-limpar">Limpar filtros</button>
-    </form>`;
-  }
+  // ---------- Favoritos (ficam guardados neste aparelho) ----------
+  const FAV_CHAVE = "abano-ado-favs";
+  const lerFavs = () => { try { const a = JSON.parse(localStorage.getItem(FAV_CHAVE) || "[]"); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); } };
+  let favs = lerFavs();
+  const SVG_CORACAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.4-7.8 10.4z"/></svg>';
+  const botaoFav = (id, nome, comTexto) => `<button type="button" class="fav-ado${comTexto ? " com-texto" : ""}" data-fav="${esc(id)}" aria-pressed="${favs.has(id)}" aria-label="${favs.has(id) ? "Tirar " + esc(nome) + " dos favoritos" : "Guardar " + esc(nome) + " nos favoritos"}">${SVG_CORACAO}${comTexto ? `<span>${favs.has(id) ? "Favorito" : "Favoritar"}</span>` : ""}</button>`;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fav]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.fav, ligar = !favs.has(id);
+    if (ligar) favs.add(id); else favs.delete(id);
+    try { localStorage.setItem(FAV_CHAVE, JSON.stringify([...favs])); } catch (er) {}
+    document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach((x) => {
+      x.setAttribute("aria-pressed", String(ligar));
+      const t = x.querySelector("span"); if (t) t.textContent = ligar ? "Favorito" : "Favoritar";
+      x.setAttribute("aria-label", (ligar ? "Tirar dos favoritos" : "Guardar nos favoritos"));
+    });
+    toast(ligar ? "Guardado nos favoritos 💛" : "Tirado dos favoritos");
+    const n = $("n-favs"); if (n) n.textContent = favs.size;
+    if (!ligar && q.get("fav") === "1") buscar();
+  });
+
+  // ---------- Ícones ----------
+  const ICO = {
+    pata: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7" cy="9" rx="1.9" ry="2.3"/><ellipse cx="12" cy="6.5" rx="1.9" ry="2.3"/><ellipse cx="17" cy="9" rx="1.9" ry="2.3"/><path d="M12 12c-3 0-5.5 3.2-5.5 5.2 0 1.6 1.4 2.3 2.8 2.3 1.2 0 1.8-.6 2.7-.6s1.5.6 2.7.6c1.4 0 2.8-.7 2.8-2.3 0-2-2.5-5.2-5.5-5.2z"/></svg>',
+    porte: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V6M16 20v-8M22 20H2"/></svg>',
+    idade: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M4 14.5c2 1.3 4 1.3 6 0s4-1.3 6 0 3 .7 4 0M8 10V7.5M12 10V7.5M16 10V7.5"/><path d="M8 4.8c0-.6.6-1.3.6-1.3s.6.7.6 1.3a.6.6 0 0 1-1.2 0zM11.4 4.8c0-.6.6-1.3.6-1.3s.6.7.6 1.3a.6.6 0 0 1-1.2 0zM14.8 4.8c0-.6.6-1.3.6-1.3s.6.7.6 1.3a.6.6 0 0 1-1.2 0z"/></svg>',
+    sexo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
+    macho: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
+    femea: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9 18h6"/></svg>',
+    local: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.5"/></svg>',
+    anun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0M16.5 11.5l1.6 1.6 3.4-3.6"/></svg>',
+    seta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+    busca: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg>',
+    megafone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.2v3.6a1 1 0 0 0 1 1H7l9 5V4.2l-9 5H4.5a1 1 0 0 0-1 1z"/><path d="M7 14.8 8.5 20M19 9.5a3.5 3.5 0 0 1 0 5"/></svg>',
+    ordenar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg>',
+    casa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V9.5L12 4l8 5.5v11M9.5 20.5v-6h5v6M3 20.5h18"/></svg>',
+    escudo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.4"/></svg>',
+    pessoa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    ciclo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"/></svg>'
+  };
+  const TIPO_CURTO = { ong: "ONG", protetor: "Protetor", pessoa: "Pessoa física" };
+  const seloTipo = (o) => o && TIPO_CURTO[o.tipo] ? `<span class="tipo-anun ${o.tipo}">${o.tipo !== "pessoa" ? SVG_OK : ""}${TIPO_CURTO[o.tipo]}</span>` : "";
+
+  // ---------- Cartão do pet ----------
   function cartao(p) {
     const o = p.org || {};
-    return `<a class="card-ado" href="adocao.html?pet=${encodeURIComponent(p.id)}">
-      <div class="foto">${fotoOk(p.fotos[0]) ? `<img src="${esc(p.fotos[0])}" alt="Foto de ${esc(p.nome)}" loading="lazy" decoding="async">` : ""}
+    const sexo = p.sexo ? `<span>${ICO[p.sexo] || ""}${esc(A.SEXOS[p.sexo])}</span>` : "";
+    return `<article class="card-ado">
+      <div class="foto">${fotoOk(p.fotos[0]) ? `<img src="${esc(p.fotos[0])}" alt="" loading="lazy" decoding="async">` : `<span class="sem-foto">${ICO.pata}</span>`}
         ${p.status === "em_processo" ? '<span class="selo-status em_processo">Em processo de adoção</span>' : ""}</div>
-      <div class="corpo"><h3>${esc(p.nome)}</h3>
-        <p class="meta">${esc([A.ESPECIES[p.especie], A.SEXOS[p.sexo], A.IDADES[p.idade], p.porte ? A.PORTES[p.porte] : ""].filter(Boolean).join(" · "))}</p>
-        <p class="meta">${esc(p.cidade)} / ${esc(p.estado)}</p>
-        <span class="org">${esc(o.tipo === "pessoa" ? TIPO_ANUNCIANTE.pessoa : o.nome || "")}</span></div></a>`;
+      ${botaoFav(p.id, p.nome)}
+      <div class="corpo"><h3><a class="card-link" href="adocao.html?pet=${encodeURIComponent(p.id)}">${esc(p.nome)}</a></h3>
+        <p class="esp">${esc([A.ESPECIES[p.especie], p.porte ? A.PORTES[p.porte] : ""].filter(Boolean).join(" · "))}</p>
+        <p class="linha">${sexo}${p.idade ? `<span>${ICO.pata}${esc(A.IDADES[p.idade])}</span>` : ""}</p>
+        <p class="linha">${`<span>${ICO.local}${esc(p.cidade)} / ${esc(p.estado)}</span>`}</p>
+        ${seloTipo(o)}</div></article>`;
   }
-  async function telaLista() {
+
+  // ---------- Entrada da Adoção ----------
+  async function telaInicio() {
     meta("Adoção de cães, gatos e outros pets | Abanô", "Adote um cão, gato ou outro pet de ONGs, protetores e tutores, com anúncios revisados pelo Abanô. Veja fotos, saúde e temperamento e peça para adotar.", "adocao.html");
-    centro.innerHTML = `<section class="ado-hero" aria-labelledby="ado-hero-t">
-        <h1 id="ado-hero-t">Adoção no Abanô</h1>
-        <p class="ado-hero-lead">Um novo lar começa com uma conexão responsável.</p>
-        <p>Um espaço para ONGs, protetores independentes e pessoas que desejam encontrar um lar para um animal.${sessao ? ' <a href="adocao.html?v=pedidos">Ver meus pedidos</a>' : ""}</p>
-        <ul class="ado-quem">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V8l8-4.5L20 8v12.5M9 20.5v-6h6v6M3 20.5h18"/></svg><b>ONGs</b><small>Organizações de proteção animal.</small></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/><path d="m9.5 12 2 2 3.5-3.6"/></svg><b>Protetores</b><small>Quem atua no resgate e acolhimento.</small></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><b>Pessoas</b><small>Quem precisa encaminhar um animal.</small></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.4"/></svg><b>Segurança</b><small>Perfis identificados e anúncios moderados.</small></li>
-        </ul>
-        <div class="ado-hero-botoes"><a class="btn" href="#grade">Ver animais para adoção</a><a class="btn btn-sec" href="ong.html">Quero anunciar um animal</a></div>
+    centro.innerHTML = `<section class="adoh" aria-labelledby="adoh-t">
+        <div class="adoh-txt"><h1 id="adoh-t">Adoção <span>no Abanô</span></h1><p>Um novo lar começa com uma conexão responsável.</p></div>
+        <img class="adoh-pets" src="imagens/comunidade-trio.webp" width="760" height="585" alt="">
+        <svg class="adoh-cor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.4-7.8 10.4z"/></svg>
       </section>
-      ${filtrosHTML()}<div id="grade" class="grade-ado"><p class="carregando">Carregando os pets…</p></div>`;
+      <nav class="ado-tipos" aria-label="Quem anuncia">
+        <a href="adocao.html?v=pets&tipo=ong">${ICO.casa}<b>ONGs</b></a>
+        <a href="adocao.html?v=pets&tipo=protetor">${SVG_CORACAO}<b>Protetores</b></a>
+        <a href="adocao.html?v=pets&tipo=pessoa">${ICO.pessoa}<b>Pessoas</b></a>
+        <a href="#seguranca">${ICO.escudo}<b>Segurança</b></a>
+      </nav>
+      <section class="ado-cta">
+        <h2>Encontre um pet para adotar</h2>
+        <p>Filtre e conheça animais que esperam por um lar cheio de amor.</p>
+        <a class="btn" href="adocao.html?v=pets">${ICO.busca}<span>Ver pets para adoção</span>${ICO.seta}</a>
+        <a class="btn btn-sec" href="ong.html">${ICO.megafone}<span>Quero anunciar um animal</span></a>
+        <p class="ado-atalhos"><a href="adocao.html?v=pets&fav=1">${SVG_CORACAO}<span>Meus favoritos (<span id="n-favs">${favs.size}</span>)</span></a>${sessao ? `<a href="adocao.html?v=pedidos">${ICO.anun}Meus pedidos de adoção</a>` : ""}</p>
+      </section>
+      <section class="ado-novos" aria-labelledby="novos-t">
+        <div class="ado-sec-topo"><h2 id="novos-t">Esperando um lar</h2><a href="adocao.html?v=pets">Ver todos</a></div>
+        <div class="grade-ado" id="grade-novos"><p class="carregando">Carregando os pets…</p></div>
+      </section>
+      <section class="ado-porque" aria-labelledby="porque-t">
+        <h2 id="porque-t">Por que adotar pelo Abanô?</h2>
+        <ul>
+          <li><span>${ICO.pata}</span><div><b>Conexão confiável</b><small>Anúncios verificados e moderados.</small></div></li>
+          <li><span>${SVG_CORACAO}</span><div><b>Apoio à causa</b><small>Fortaleça ONGs e protetores.</small></div></li>
+          <li><span>${ICO.ciclo}</span><div><b>Adoção responsável</b><small>Questionário, conversa e orientação em todo o processo.</small></div></li>
+        </ul>
+      </section>
+      <div id="seguranca" class="ado-seg">${SEGURANCA}${SELOS_EXPLICA}</div>`;
+    const r = await consulta().limit(4);
+    const g = $("grade-novos"); if (!g) return;
+    const lista = r.error ? [] : (r.data || []).filter((p) => p.org);
+    g.innerHTML = lista.length ? lista.map(cartao).join("") : `<div class="vazio-ado" style="grid-column:1/-1"><h3>Os primeiros pets chegam em breve</h3><p>Volte logo, ou anuncie um animal que precisa de um lar.</p></div>`;
+  }
+
+  // ---------- Busca de pets ----------
+  const FILTROS = [
+    ["especie", "Espécie", "pata", () => A.ESPECIES],
+    ["porte", "Porte", "porte", () => ({ pequeno: "Pequeno", medio: "Médio", grande: "Grande" })],
+    ["idade", "Idade", "idade", () => A.IDADES],
+    ["sexo", "Sexo", "sexo", () => A.SEXOS],
+    ["estado", "Estado", "local", () => Object.fromEntries(A.UFS.map((u) => [u, u]))],
+    ["tipo", "Anunciante", "anun", () => ({ ong: "ONG", protetor: "Protetor", pessoa: "Pessoa física" })]
+  ];
+  const CHAVES = FILTROS.map((f) => f[0]);
+  const ORDENS = { recentes: "Mais recentes", antigos: "Esperando há mais tempo", nome: "Nome (A a Z)" };
+  function consulta() {
+    return sb.from("pets_adocao").select("*, " + ORG).in("status", ["disponivel", "em_processo"]).eq("removido", false)
+      .gt("expira_em", new Date().toISOString()).order("criado_em", { ascending: false });
+  }
+  function telaPets() {
+    const soFavs = q.get("fav") === "1";
+    meta((soFavs ? "Meus favoritos" : "Pets para adoção") + " | Abanô", "Encontre cães, gatos e outros pets para adoção perto de você. Filtre por espécie, porte, idade, sexo e estado.", "adocao.html?v=pets");
+    const pilula = ([k, rot, ico, mapa]) => {
+      const m = mapa(), v = q.get(k) || "";
+      return `<label class="pil${v ? " on" : ""}">${ICO[ico]}<span class="pil-txt" aria-hidden="true">${esc(v ? m[v] || rot : rot)}</span><span class="sr">${rot}</span><select name="${k}"><option value="">${rot}</option>${Object.keys(m).map((x) => `<option value="${esc(x)}"${x === v ? " selected" : ""}>${esc(m[x])}</option>`).join("")}</select></label>`;
+    };
+    centro.innerHTML = `<header class="pets-topo">
+        <a class="pets-voltar" href="adocao.html" data-voltar aria-label="Voltar para a Adoção">${SVG_VOLTAR}</a>
+        <div><h1>${soFavs ? "Meus favoritos" : "Pets para adoção"}</h1><p>${soFavs ? "Os pets que você guardou neste aparelho." : "Encontre seu novo melhor amigo!"}</p></div>
+        <svg class="pets-cor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.4-7.8 10.4z"/></svg>
+      </header>
+      <form class="filtros-ado" id="filtros" role="search" aria-label="Filtrar pets">
+        ${FILTROS.map(pilula).join("")}
+        <button type="button" class="pil pil-fav${soFavs ? " on" : ""}" id="f-fav" aria-pressed="${soFavs}">${SVG_CORACAO}<span>Favoritos</span></button>
+        <button type="button" class="limpar" id="f-limpar">Limpar filtros</button>
+      </form>
+      <div class="pets-barra"><p id="pets-n" aria-live="polite"></p>
+        <label class="ordenar">${ICO.ordenar}<span class="pil-txt" aria-hidden="true">${ORDENS[q.get("ordem")] || ORDENS.recentes}</span><span class="sr">Ordenar por</span><select id="f-ordem">${Object.keys(ORDENS).map((k) => `<option value="${k}"${k === (q.get("ordem") || "recentes") ? " selected" : ""}>${ORDENS[k]}</option>`).join("")}</select></label></div>
+      <div id="grade" class="grade-ado"><p class="carregando">Carregando os pets…</p></div>`;
     const f = $("filtros");
-    f.addEventListener("change", () => {
-      const p = new URLSearchParams();
-      ["especie", "porte", "idade", "sexo", "estado"].forEach((k) => { if (f[k].value) p.set(k, f[k].value); });
-      history.replaceState(null, "", "adocao.html" + (p.toString() ? "?" + p : ""));
-      ["especie", "porte", "idade", "sexo", "estado"].forEach((k) => q.delete(k));
+    const aplicar = () => {
+      const p = new URLSearchParams({ v: "pets" });
+      CHAVES.forEach((k) => { if (f[k].value) p.set(k, f[k].value); });
+      if ($("f-fav").getAttribute("aria-pressed") === "true") p.set("fav", "1");
+      if ($("f-ordem").value !== "recentes") p.set("ordem", $("f-ordem").value);
+      history.replaceState(null, "", "adocao.html?" + p);
+      [...q.keys()].forEach((k) => q.delete(k));
       p.forEach((v, k) => q.set(k, v));
+      document.querySelectorAll("label.pil, label.ordenar").forEach((l) => {
+        const sel = l.querySelector("select");
+        l.classList.toggle("on", l.classList.contains("pil") && !!sel.value);
+        l.querySelector(".pil-txt").textContent = sel.options[sel.selectedIndex].text;
+      });
       buscar();
-    });
-    $("f-limpar").addEventListener("click", () => { f.reset(); [...f.elements].forEach((el) => { if (el.tagName === "SELECT") el.value = ""; }); f.dispatchEvent(new Event("change")); });
+    };
+    f.addEventListener("change", aplicar);
+    $("f-ordem").addEventListener("change", aplicar);
+    $("f-fav").addEventListener("click", function () { const on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on)); this.classList.toggle("on", on); aplicar(); });
+    $("f-limpar").addEventListener("click", () => { CHAVES.forEach((k) => { f[k].value = ""; }); $("f-fav").setAttribute("aria-pressed", "false"); $("f-fav").classList.remove("on"); aplicar(); });
     buscar();
   }
+  let ultimaBusca = 0;
   async function buscar() {
-    const g = $("grade");
+    const g = $("grade"); if (!g) return;
+    const minha = ++ultimaBusca;
     g.innerHTML = '<p class="carregando">Carregando os pets…</p>';
-    let s = sb.from("pets_adocao").select("*, " + ORG).in("status", ["disponivel", "em_processo"]).eq("removido", false)
-      .gt("expira_em", new Date().toISOString()).order("criado_em", { ascending: false }).limit(120);
+    let s = consulta().limit(300);
     ["especie", "porte", "idade", "sexo", "estado"].forEach((k) => { if (q.get(k)) s = s.eq(k, q.get(k)); });
-    const r = await s;
+    const soFavs = q.get("fav") === "1";
+    if (soFavs) s = favs.size ? s.in("id", [...favs]) : null;
+    const r = s ? await s : { data: [] };
+    if (minha !== ultimaBusca) return;
     if (r.error) { g.innerHTML = '<p class="carregando">Não deu para carregar os pets agora. Tente de novo em instantes.</p>'; return; }
-    const lista = (r.data || []).filter((p) => p.org);
-    const filtrando = ["especie", "porte", "idade", "sexo", "estado"].some((k) => q.get(k));
+    let lista = (r.data || []).filter((p) => p.org && (!q.get("tipo") || p.org.tipo === q.get("tipo")));
+    const ordem = q.get("ordem");
+    if (ordem === "antigos") lista.reverse();
+    else if (ordem === "nome") lista.sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    $("pets-n").innerHTML = `<b>${lista.length}</b> ${lista.length === 1 ? "pet encontrado" : "pets encontrados"}`;
+    const filtrando = CHAVES.some((k) => q.get(k));
     g.innerHTML = lista.length ? lista.map(cartao).join("")
-      : `<div class="vazio-ado" style="grid-column:1/-1"><h3>${filtrando ? "Nenhum pet com esses filtros" : "Os primeiros pets chegam em breve"}</h3>
-         <p>${filtrando ? "Tente outro estado ou tire algum filtro." : "Volte logo, ou anuncie um animal que precisa de um lar."}</p></div>`;
+      : soFavs && !filtrando ? `<div class="vazio-ado" style="grid-column:1/-1"><h3>Nenhum favorito ainda</h3><p>Toque no coração de um pet para guardar aqui e achar fácil depois.</p><a class="btn" href="adocao.html?v=pets">Ver pets para adoção</a></div>`
+      : `<div class="vazio-ado" style="grid-column:1/-1"><h3>${filtrando || soFavs ? "Nenhum pet com esses filtros" : "Os primeiros pets chegam em breve"}</h3>
+         <p>${filtrando || soFavs ? "Tente outro estado ou tire algum filtro." : "Volte logo, ou anuncie um animal que precisa de um lar."}</p></div>`;
   }
 
   // ---------- Arte da adoção para o Story do Instagram (1080 x 1920) ----------
@@ -293,7 +409,7 @@
           ${p.status !== "disponivel" ? `<span class="selo-status ${p.status}">${A.STATUS[p.status]}</span>` : ""}
           <h1>${esc(p.nome)}</h1>
           <p class="meta">${esc(descr)}<br>${esc(p.cidade)} / ${esc(p.estado)}</p>
-          <div class="partilha-ado"><button type="button" class="btn" id="btn-story-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>Compartilhar no Story</button><button type="button" class="btn btn-sec" id="btn-compartilhar-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Enviar link</button></div>
+          <div class="partilha-ado"><button type="button" class="btn" id="btn-story-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>Compartilhar no Story</button><button type="button" class="btn btn-sec" id="btn-compartilhar-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Enviar link</button>${botaoFav(p.id, p.nome, true)}</div>
           <ul class="saude">${saude}${conv}</ul>
           ${p.descricao ? `<div class="caixa-ado"><h2>Sobre ${esc(p.nome)}</h2><p>${esc(p.descricao)}</p></div>` : ""}
           ${p.necessidades ? `<div class="caixa-ado"><h2>Necessidades especiais</h2><p>${esc(p.necessidades)}</p></div>` : ""}
@@ -531,6 +647,7 @@
     if (q.get("pet")) return telaPet(q.get("pet"));
     if (q.get("anunciante")) return telaAnunciante(q.get("anunciante"));
     if (q.get("v") === "pedidos") return telaPedidos();
-    return telaLista();
+    if (q.get("v") === "pets" || q.get("fav") === "1" || ["especie", "porte", "idade", "sexo", "estado", "tipo"].some((k) => q.get(k))) return telaPets();
+    return telaInicio();
   })();
 })();
