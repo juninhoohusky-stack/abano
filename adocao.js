@@ -399,38 +399,74 @@
     const conv = [["bom_criancas", "crianças"], ["bom_caes", "cães"], ["bom_gatos", "gatos"]].filter(([k]) => p[k] !== null).map(([k, t]) => `<li class="${p[k] ? "sim" : ""}">${p[k] ? SVG_OK + "Convive com " + t : "Não convive com " + t}</li>`).join("");
     const fotos = p.fotos.filter(fotoOk);
     const podePedir = p.status !== "adotado" && !vencido;
-    centro.innerHTML = `${voltar("adocao.html")}
+    const ICO_P = {
+      partilhar: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.8 6.6-4M8.7 13.2l6.6 4"/></svg>',
+      sobre: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7.5l4.5 4.5v12.5h-12z"/><path d="M14 3.5V8h4.5M9 12h6M9 15.5h6"/></svg>',
+      assumir: SVG_CORACAO,
+      motivo: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="6.5" cy="10" rx="2" ry="2.5"/><ellipse cx="10" cy="6" rx="2" ry="2.5"/><ellipse cx="14" cy="6" rx="2" ry="2.5"/><ellipse cx="17.5" cy="10" rx="2" ry="2.5"/><path d="M12 12c-3 0-5.5 3.3-5.5 5.4 0 1.5 1.3 2.3 2.7 2.3 1.2 0 1.8-.6 2.8-.6s1.6.6 2.8.6c1.4 0 2.7-.8 2.7-2.3 0-2.1-2.5-5.4-5.5-5.4z"/></svg>',
+      saude: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v5a4 4 0 0 0 8 0v-5M6 3.5H4.5M14 3.5h1.5M10 12.5v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="10.5" r="2"/></svg>',
+      necess: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16h.01"/></svg>',
+      pessoa: ICO.pessoa,
+      como: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="17.5" r="1.3"/></svg>',
+      especie: p.especie === "gato" ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8.5L4 4l4.5 3.5h7L20 4l-1 7.5V20"/><path d="M5 20h14M9.5 13h.01M14.5 13h.01M11 16h2"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5 3.5 6.5 6 4.5l2.5 2h7l2.5-2 2.5 2-1.5 3M5 9.5V15a7 7 0 0 0 14 0V9.5"/><path d="M9.5 12.5h.01M14.5 12.5h.01M10.5 16h3"/></svg>'
+    };
+    const ITEM = (cls, ico, titulo, corpo) => `<section class="info-ado ${cls}"><span class="info-ico">${ico}</span><div><h2>${titulo}</h2>${corpo}</div></section>`;
+    const txt = (t) => `<p>${esc(t)}</p>`;
+    const lista = (t) => { const l = String(t).split(/\n|;/).map((x) => x.replace(/^[-•*\s]+/, "").trim()).filter(Boolean); return l.length > 1 ? `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<ul><li>${esc(l[0] || t)}</li></ul>`; };
+    const chips = [["vacinado", "Vacinado"], ["castrado", "Castrado"], ["vermifugado", "Vermifugado"]].map(([k, t]) => `<li class="${p[k] ? "sim" : "nao"}">${p[k] ? '<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>' : ICO.pata}${p[k] ? t : "Não " + t.toLowerCase()}</li>`).join("")
+      + [["bom_criancas", "crianças"], ["bom_caes", "cães"], ["bom_gatos", "gatos"]].filter(([k]) => p[k] !== null && p[k] !== undefined).map(([k, t]) => `<li class="${p[k] ? "sim" : "nao"}">${p[k] ? '<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>' : ICO.pata}${p[k] ? "Convive com " + t : "Não convive com " + t}</li>`).join("");
+    const ondeEsta = [p.regiao ? esc(p.regiao) : "", p.onde_esta === "lar_temporario" ? "Em lar temporário" : p.onde_esta === "comigo" ? "Com quem anuncia" : ""].filter(Boolean).join(" · ");
+    const statusTxt = p.status === "adotado" ? "Adotado" : p.status === "em_processo" ? "Em processo de adoção" : vencido ? "Anúncio vencido" : "Para adoção";
+    const nomeAnun = o.tipo === "pessoa" ? String(o.nome || "").split(" ")[0] : o.nome;
+    centro.innerHTML = `<div class="pet-topo">${voltar("adocao.html")}
+        <div class="pet-topo-acoes">
+          <span class="menu-partilha"><button type="button" class="redondo" id="btn-partilhar" aria-expanded="false" aria-controls="partilha-menu" aria-label="Compartilhar ${esc(p.nome)}">${ICO_P.partilhar}</button>
+            <span class="partilha-menu" id="partilha-menu" hidden><button type="button" id="btn-story-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>Compartilhar no Story</button><button type="button" id="btn-compartilhar-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Enviar link</button></span></span>
+          ${botaoFav(p.id, p.nome)}
+        </div></div>
       <div class="pet-ado">
         <div class="galeria">
-          <div class="principal"><img id="foto-principal" src="${esc(fotos[0] || "")}" alt="Foto de ${esc(p.nome)}"></div>
-          ${fotos.length > 1 ? `<div class="miniaturas">${fotos.map((f, i) => `<button type="button" data-foto="${esc(f)}" aria-label="Ver foto ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}><img src="${esc(f)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+          <div class="carrossel" id="carrossel" tabindex="0" aria-label="Fotos de ${esc(p.nome)}${fotos.length > 1 ? ", deslize para ver mais" : ""}">${fotos.length ? fotos.map((f, i) => `<img src="${esc(f)}" alt="Foto ${i + 1} de ${esc(p.nome)}"${i ? ' loading="lazy"' : ""} decoding="async">`).join("") : `<span class="sem-foto">${ICO.pata}</span>`}</div>
+          ${fotos.length > 1 ? `<div class="pontos" role="tablist">${fotos.map((f, i) => `<button type="button" data-ponto="${i}" aria-label="Foto ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("")}</div>
+            <button type="button" class="seta-foto ant" data-passo="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="seta-foto prox" data-passo="1" aria-label="Próxima foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ""}
         </div>
         <div class="pet-info">
-          ${p.status !== "disponivel" ? `<span class="selo-status ${p.status}">${A.STATUS[p.status]}</span>` : ""}
-          <h1>${esc(p.nome)}</h1>
-          <p class="meta">${esc(descr)}<br>${esc(p.cidade)} / ${esc(p.estado)}</p>
-          <div class="partilha-ado"><button type="button" class="btn" id="btn-story-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>Compartilhar no Story</button><button type="button" class="btn btn-sec" id="btn-compartilhar-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Enviar link</button>${botaoFav(p.id, p.nome, true)}</div>
-          <ul class="saude">${saude}${conv}</ul>
-          ${p.descricao ? `<div class="caixa-ado"><h2>Sobre ${esc(p.nome)}</h2><p>${esc(p.descricao)}</p></div>` : ""}
-          ${p.necessidades ? `<div class="caixa-ado"><h2>Necessidades especiais</h2><p>${esc(p.necessidades)}</p></div>` : ""}
-          ${p.compromissos ? `<div class="caixa-ado assumir"><h2>O que o adotante vai precisar assumir</h2><p>${esc(p.compromissos)}</p></div>` : ""}
-          ${p.motivo ? `<div class="caixa-ado"><h2>Por que está para adoção</h2><p>${esc(p.motivo)}</p></div>` : ""}
-          ${p.saude ? `<div class="caixa-ado"><h2>Saúde que o anunciante conhece</h2><p>${esc(p.saude)}</p></div>` : ""}
-          ${p.onde_esta || p.regiao ? `<p class="meta">${[p.regiao ? esc(p.regiao) + ", " + esc(p.cidade) : "", p.onde_esta === "lar_temporario" ? "Está em lar temporário" : p.onde_esta === "comigo" ? "Está com o anunciante" : ""].filter(Boolean).join(" · ")}</p>` : ""}
-          <a class="caixa-ado anunciante-mini" href="adocao.html?anunciante=${encodeURIComponent(o.id)}"><h2>Quem anuncia</h2><p><b>${esc(o.tipo === "pessoa" ? o.nome.split(" ")[0] : o.nome)}</b> · ${esc(TIPO_ANUNCIANTE[o.tipo] || "")} · ${esc(o.cidade)} / ${esc(o.estado)}</p><p class="selos-linha">${selo(o)}</p><span class="link-anunciante">Ver perfil e histórico de anúncios</span></a>
-          ${SEGURANCA}
-          <div class="cta-ado">
-            ${podePedir ? `<button type="button" class="btn" id="btn-adotar">Quero adotar ${esc(p.nome)}</button><small>Você responde algumas perguntas e quem anuncia avalia. Se aceitar, vocês trocam o WhatsApp.</small>`
-              : `<p class="caixa-ado">${p.status === "adotado" ? esc(p.nome) + " já encontrou uma família!" : "Este anúncio venceu."} <a href="adocao.html">Ver outros pets</a></p>`}
-            <button type="button" class="link-botao" id="btn-denunciar-ado" style="min-height:44px;color:var(--suave)">Denunciar este anúncio</button>
-          </div>
-          ${SELOS_EXPLICA}
+          <div class="pet-nome"><h1>${esc(p.nome)}</h1><span class="selo-para ${esc(p.status)}${vencido ? " vencido" : ""}">${ICO.pata}${statusTxt}</span></div>
+          <p class="pet-dados"><span>${ICO_P.especie}${esc(A.ESPECIES[p.especie] || "")}</span>${p.sexo ? `<i aria-hidden="true">•</i><span>${ICO[p.sexo] || ""}${esc(A.SEXOS[p.sexo])}</span>` : ""}${p.idade ? `<i aria-hidden="true">•</i><span>${ICO.idade}${esc(A.IDADES[p.idade])}</span>` : ""}${p.porte ? `<i aria-hidden="true">•</i><span>${ICO.porte}${esc(A.PORTES[p.porte])}</span>` : ""}</p>
+          <p class="pet-dados"><span>${ICO.local}${esc(p.cidade)} / ${esc(p.estado)}${ondeEsta ? ` <small>· ${ondeEsta}</small>` : ""}</span></p>
+          <ul class="saude">${chips}</ul>
+          <p class="declarado">Saúde e convivência informadas por quem anuncia, não atestadas por veterinário. Na dúvida, pergunte e peça a carteirinha de vacinação.</p>
+
+          ${p.descricao ? ITEM("", ICO_P.sobre, `Sobre ${esc(p.nome)}`, txt(p.descricao)) : ""}
+          ${p.compromissos ? ITEM("assumir", ICO_P.assumir, "O que o adotante vai precisar assumir", lista(p.compromissos)) : ""}
+          ${p.necessidades ? ITEM("", ICO_P.necess, "Necessidades especiais", txt(p.necessidades)) : ""}
+          ${p.motivo ? ITEM("", ICO_P.motivo, "Por que está para adoção", txt(p.motivo)) : ""}
+          ${p.saude ? ITEM("", ICO_P.saude, "Saúde que o anunciante conhece", txt(p.saude)) : ""}
+          <a class="info-ado anunciante" href="adocao.html?anunciante=${encodeURIComponent(o.id)}"><span class="info-ico">${ICO_P.pessoa}</span><div><h2>Quem anuncia</h2><p><b>${esc(nomeAnun)}</b> · ${esc(TIPO_ANUNCIANTE[o.tipo] || "")}<br>${esc(o.cidade)} / ${esc(o.estado)}</p><p class="selos-linha">${o.tipo === "pessoa" ? (o.telefone_confirmado ? `<span class="verificada">${SVG_OK}Telefone confirmado</span>` : "") : selo(o)}</p></div><span class="ver-perfil">Ver perfil e histórico de anúncios</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+          ${podePedir ? ITEM("como", ICO_P.como, "Como funciona a adoção", `<ol><li>Toque em <b>Quero adotar</b> e responda algumas perguntas.</li><li>${esc(nomeAnun)} avalia o seu pedido.</li><li>Se aceitar, vocês trocam o WhatsApp e combinam de se conhecer.</li></ol>`) : `<p class="info-ado fim">${p.status === "adotado" ? esc(p.nome) + " já encontrou uma família! 💛" : "Este anúncio venceu."} <a href="adocao.html?v=pets">Ver outros pets</a></p>`}
+          <details class="info-ado seguranca-v2"><summary><span class="info-ico">${ICO.escudo}</span><div><h2>Adoção com segurança</h2><p>Confira dicas importantes para uma adoção responsável e segura.</p></div><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary>${SEGURANCA}${SELOS_EXPLICA}</details>
+          <button type="button" class="link-botao denunciar-ado" id="btn-denunciar-ado">Denunciar este anúncio</button>
         </div>
-      </div>`;
-    centro.querySelectorAll("[data-foto]").forEach((b) => b.addEventListener("click", () => {
-      $("foto-principal").src = b.dataset.foto;
-      centro.querySelectorAll("[data-foto]").forEach((x) => x.setAttribute("aria-current", x === b ? "true" : "false"));
-    }));
+      </div>
+      ${podePedir ? `<div class="barra-adotar"><button type="button" class="btn" id="btn-adotar">${SVG_CORACAO}Quero adotar ${esc(p.nome)}</button></div>` : ""}`;
+    document.body.classList.toggle("com-barra-adotar", podePedir);
+    // Fotos: deslizar, bolinhas e setas
+    const car = $("carrossel");
+    const pontos = centro.querySelectorAll("[data-ponto]");
+    const fotoAtual = () => Math.round(car.scrollLeft / Math.max(1, car.clientWidth));
+    const irFoto = (i) => car.scrollTo({ left: Math.max(0, Math.min(fotos.length - 1, i)) * car.clientWidth, behavior: "smooth" });
+    if (pontos.length) {
+      car.addEventListener("scroll", () => { const i = fotoAtual(); pontos.forEach((b, k) => b.setAttribute("aria-current", String(k === i))); }, { passive: true });
+      pontos.forEach((b) => b.addEventListener("click", () => irFoto(Number(b.dataset.ponto))));
+      centro.querySelectorAll("[data-passo]").forEach((b) => b.addEventListener("click", () => irFoto(fotoAtual() + Number(b.dataset.passo))));
+      car.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") irFoto(fotoAtual() + 1); if (e.key === "ArrowLeft") irFoto(fotoAtual() - 1); });
+    }
+    // Menu de compartilhar
+    const bp = $("btn-partilhar"), menuP = $("partilha-menu");
+    const fecharMenuP = () => { menuP.hidden = true; bp.setAttribute("aria-expanded", "false"); };
+    bp.addEventListener("click", (e) => { e.stopPropagation(); menuP.hidden = !menuP.hidden; bp.setAttribute("aria-expanded", String(!menuP.hidden)); });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".menu-partilha")) fecharMenuP(); });
+    menuP.addEventListener("click", () => setTimeout(fecharMenuP, 0));
     const ba = $("btn-adotar");
     if (ba) ba.addEventListener("click", async () => {
       if (!exigirConta()) return;
