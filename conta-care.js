@@ -65,9 +65,10 @@
   function desenhar(lista) {
     // Só aparece quando alguma clínica ou serviço pediu para conectar
     secao.hidden = !lista.length;
+    var atalho = document.getElementById("atalho-clinicas");
+    if (atalho) atalho.hidden = !lista.length;
     if (!lista.length) return;
     caixa.innerHTML = lista.map(cartao).join("");
-    if (location.hash === "#clinicas") secao.scrollIntoView({ block: "start" });
   }
 
   function carregar() {

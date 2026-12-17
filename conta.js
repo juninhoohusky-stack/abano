@@ -628,6 +628,7 @@
     }
     function contar(campo, el, max) { el.textContent = campo.value.length + " de " + max; }
     fp.bio.addEventListener("input", function () { contar(fp.bio, $("bio-conta"), 300); });
+    if ($("form-pet")) $("form-pet").personalidade.addEventListener("input", function () { contar(this, $("perso-conta"), 60); });
     // @ único, como no Instagram: confere enquanto a pessoa digita
     var ajudaUsuario = $("p-usuario-ajuda"), textoAjudaUsuario = ajudaUsuario.textContent, timerUsuario = 0, situacaoUsuario = "ok";
     function mostrarSituacaoUsuario(u, sit) {
@@ -840,7 +841,7 @@
       var hojeN = new Date(); fpet.nascimento.max = hojeN.getFullYear() + "-" + String(hojeN.getMonth() + 1).padStart(2, "0") + "-" + String(hojeN.getDate()).padStart(2, "0");
       if (p) {
         fpet.nome.value = p.nome; fpet.especie.value = p.especie; fpet.especie_nome.value = p.especie_nome || ""; fpet.raca.value = p.raca || "";
-        fpet.sexo.value = p.sexo || ""; fpet.personalidade.value = p.personalidade || "";
+        fpet.sexo.value = p.sexo || ""; fpet.personalidade.value = p.personalidade || ""; contar(fpet.personalidade, $("perso-conta"), 60);
         fpet.descricao.value = p.descricao || "";
         fpet.nascimento.value = niverPets[p.id] || "";
       }
@@ -1027,7 +1028,6 @@
         registros = {};
         (r[1].data || []).forEach(function (x) { (registros[x.lembrete] = registros[x.lembrete] || []).push(x.feito_em); });
         desenharRotina();
-        if (location.hash === "#rotina") $("rotina").scrollIntoView({ block: "start" });
       });
       carregarEmailRotina();
     }
@@ -1538,6 +1538,49 @@
         aviso($("aviso-trocar"), "Senha alterada.", true);
       });
     });
+
+    // ---------- Telas da Minha conta: um início enxuto e uma tela por assunto (#perfil, #pets, #rotina…) ----------
+    var TITULOS = { perfil: "Editar perfil", pets: "Meus pets", favoritos: "Favoritos", rotina: "Rotina do pet", adocao: "Adoção", influencer: "Pet Influencer", clinicas: "Clínicas e serviços", config: "Configurações" };
+    var telaAtual = null, veioDoInicio = false;
+    function contarFavoritos() {
+      function n(chave) { try { var a = JSON.parse(localStorage.getItem(chave) || "[]"); return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } }
+      $("fav-n-achadinhos").textContent = n("abano-achadinhos-favoritos");
+      $("fav-n-adocao").textContent = n("abano-ado-favs");
+      var el = $("fav-n-influencers");
+      if (!conta) return;
+      sb.from("influenciador_favoritos").select("perfil", { count: "exact", head: true }).eq("usuario", conta.id).then(function (c) {
+        el.hidden = !!c.error; if (!c.error) el.textContent = c.count || 0;
+      });
+    }
+    function mostrarTela() {
+      var h = location.hash.replace(/^#/, "").replace(/[^a-z-]/g, "");
+      var alvo = (h && painel.querySelector('[data-tela="' + h + '"]')) || painel.querySelector('[data-tela="inicio"]');
+      var nome = alvo.getAttribute("data-tela");
+      if (nome === telaAtual) return;
+      var primeira = telaAtual === null;
+      veioDoInicio = telaAtual === "inicio" && nome !== "inicio";
+      telaAtual = nome;
+      painel.querySelectorAll("[data-tela]").forEach(function (t) { t.hidden = t !== alvo; });
+      document.title = (TITULOS[nome] || "Minha conta") + " | Abanô";
+      if (nome === "favoritos") contarFavoritos();
+      if (primeira && nome === "inicio") return;
+      window.scrollTo(0, 0);
+      if (!primeira) { var t = alvo.querySelector("h1, h2"); if (t) { t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); } }
+    }
+    painel.addEventListener("click", function (e) {
+      var v = e.target.closest(".ct-voltar"); if (!v) return;
+      if (v.id === "ct-voltar-perfil") {
+        // Do início da conta, volta para onde a pessoa estava no site (ou para o perfil dela)
+        var daqui = false; try { daqui = new URL(document.referrer).origin === location.origin && !/\/conta\.html/.test(document.referrer); } catch (er) {}
+        if (daqui && history.length > 1) { e.preventDefault(); history.back(); }
+        return;
+      }
+      e.preventDefault();
+      if (veioDoInicio) history.back();
+      else { history.pushState(null, "", location.pathname + location.search); mostrarTela(); }
+    });
+    window.addEventListener("hashchange", mostrarTela);
+    mostrarTela();
 
     $("btn-sair").addEventListener("click", function () { try { localStorage.removeItem("abano-admin"); } catch (e) {} (window.abanoApp ? window.abanoApp.desligar() : Promise.resolve()).then(function () { return sb.auth.signOut(); }).then(function () { ir("/index.html"); }); });
 

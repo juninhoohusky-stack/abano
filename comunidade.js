@@ -2883,8 +2883,9 @@
       const nv = dataNiver(niver[p.id]);
       return `<li class="pet2${p.doador_sangue === "doador" ? " pet-doador" : ""}">
         <div class="pet2-topo">${avatar(p, "pet2-av")}
-          <div class="pet2-info"><b class="pet2-nome"><span>${esc(p.nome)}</span>${sexo}</b>${raca ? `<small>${esc(raca)}</small>` : ""}${p.personalidade ? `<span class="pet2-tag">${esc(p.personalidade)}</span>` : ""}</div>
+          <div class="pet2-info"><b class="pet2-nome"><span>${esc(p.nome)}</span>${sexo}</b>${raca ? `<small>${esc(raca)}</small>` : ""}</div>
         </div>
+        ${p.personalidade ? `<p class="pet2-tag" title="${esc(p.personalidade)}">${esc(p.personalidade)}</p>` : ""}
         ${nv ? `<p class="pet2-niver">${ICO_PETS.bolo}<span>Aniversário: <b>${esc(nv)}</b></span></p>` : ""}
         ${p.descricao ? `<p class="pet2-desc">${esc(p.descricao)}</p>` : ""}
         ${seloDoador(p)}

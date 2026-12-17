@@ -222,3 +222,82 @@
 .fc input[type=date]::-webkit-datetime-edit{padding:0}
 .pet-form2 .duas > div{min-width:0}
 .pet-form2 #pet-perso{min-height:64px}
+
+/* ---------- Minha conta em telas (17/12/2026): início enxuto, uma tela por assunto, tudo mais delicado ---------- */
+.minha-conta [data-tela]{max-width:600px;margin-inline:auto}
+.minha-conta [data-tela] svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.minha-conta [data-tela] a:focus-visible,.minha-conta [data-tela] button:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+.ct-topo{display:flex;align-items:center;gap:16px;margin:0 0 20px}
+.ct-avatar{position:relative;flex:none;border-radius:50%}
+.ct-avatar .avatar.grande{width:76px;height:76px;font-size:30px;box-shadow:0 0 0 3px var(--superficie),0 8px 20px -12px rgba(209,15,94,.55)}
+.ct-lapis{position:absolute;right:-2px;bottom:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--marca);color:#fff;box-shadow:0 0 0 2px var(--superficie)}
+.minha-conta .ct-lapis svg{width:13px;height:13px;stroke-width:2.2}
+.ct-quem{flex:1;min-width:0}
+.ct-quem h1{margin:0;font-size:1.35rem;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.ct-quem p{margin:2px 0 0;color:var(--suave);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.ct-publico{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:5px 9px 5px 9px;border-radius:var(--raio-pill);background:var(--superficie);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--marca) 28%,transparent);color:var(--marca);font-size:12.5px;font-weight:800;text-decoration:none}
+.ct-publico svg{width:15px;height:15px}
+.minha-conta .ct-publico .ct-seta{width:12px;height:12px;color:var(--marca)}
+.ct-atalhos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.ct-atalhos a{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px 12px;border-radius:16px;background:var(--superficie);color:var(--tinta);font-size:13px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;box-shadow:0 1px 2px rgba(43,22,34,.05),0 6px 16px -12px rgba(43,22,34,.3);transition:transform .15s ease-out}
+.ct-atalhos a:active{transform:scale(.97)}
+.ct-ico{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--marca-clara);color:var(--marca)}
+.minha-conta .ct-ico svg{width:18px;height:18px}
+.ct-atalhos .ct-ico{width:36px;height:36px;border-radius:12px}
+.ct-grupo{margin:0 0 20px}
+.ct-grupo > h2{display:flex;align-items:center;gap:6px;margin:0 0 8px 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.minha-conta .ct-grupo > h2 svg{width:15px;height:15px;color:#E0A100}
+.ct-lista{list-style:none;margin:0;padding:4px;border-radius:16px;background:var(--superficie);box-shadow:0 1px 2px rgba(43,22,34,.05),0 6px 16px -12px rgba(43,22,34,.3)}
+ul.ct-lista.ct-grupo{margin-bottom:20px}
+.ct-lista li{position:relative}
+.ct-lista li + li::before{content:"";position:absolute;top:0;left:54px;right:10px;border-top:1px solid color-mix(in srgb,var(--linha) 75%,transparent)}
+.ct-lista a{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 10px;border-radius:12px;color:var(--tinta);text-decoration:none}
+.ct-lista a:hover{background:color-mix(in srgb,var(--marca) 5%,transparent)}
+.ct-lista a > span:not(.ct-ico):not(.ct-num){flex:1;min-width:0}
+.ct-lista b{display:block;font-size:14.5px;font-weight:800;line-height:1.25}
+.ct-lista small{display:block;margin-top:1px;font-size:12.5px;color:var(--suave);line-height:1.35}
+.minha-conta .ct-seta{flex:none;width:16px;height:16px;color:var(--suave);stroke-width:2.2}
+.ct-admin .ct-ico{background:#FFF4D6;color:#B07800}
+.ct-num{flex:none;display:grid;place-items:center;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--marca-clara);color:var(--marca);font-size:12px;font-weight:900}
+.ct-ajuda{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 20px;padding:14px 96px 14px 14px;min-height:72px;border-radius:16px;background:color-mix(in srgb,#8A5CC7 9%,var(--superficie));color:var(--tinta);text-decoration:none;overflow:hidden}
+.ct-ajuda .ct-ico{background:var(--superficie);color:#6B4AA0}
+.ct-ajuda > span:not(.ct-ico){min-width:0}
+.ct-ajuda b{display:block;font-size:14.5px;font-weight:800}
+.ct-ajuda small{display:block;font-size:12.5px;color:var(--suave);line-height:1.4;overflow-wrap:anywhere}
+.ct-ajuda small u{color:var(--marca);font-weight:800;text-decoration:none}
+.minha-conta .ct-ajuda .sec-arte{position:absolute;right:6px;bottom:-6px;width:84px;height:60px;margin:0;color:var(--marca);stroke-width:2.2;opacity:.9}
+.ct-sair{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:0;border:0;border-radius:var(--raio-pill);background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--marca) 45%,transparent);color:var(--marca);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.ct-sair:hover{background:var(--marca-clara)}
+.minha-conta .ct-sair svg{width:18px;height:18px}
+.ct-voltar{display:inline-flex;align-items:center;gap:2px;margin:0 0 12px -6px;padding:6px 12px 6px 4px;border-radius:var(--raio-pill);color:var(--marca);font-size:14px;font-weight:800;text-decoration:none}
+.ct-voltar:hover{background:var(--marca-clara)}
+.minha-conta .ct-voltar svg{width:18px;height:18px;stroke-width:2.4}
+.ct-cab h2{margin:0;font-size:1.35rem;font-weight:900;line-height:1.15}
+.ct-cab p{margin:4px 0 14px;color:var(--suave);font-size:14px}
+.ct-nota{margin:10px 6px 0;color:var(--suave);font-size:12.5px}
+.ct-perigo{margin:28px 0 0;padding:16px 8px 0;border-top:1px solid var(--linha);text-align:center}
+.ct-perigo p{margin:0 0 6px;color:var(--suave);font-size:12.5px;line-height:1.45}
+.ct-perigo .link-botao{font-size:13px;color:var(--suave);text-decoration:underline}
+.ct-perigo .link-botao:hover{color:var(--perigo,#C62828)}
+[data-tela="config"] .fc + .fc{margin-top:12px}
+[data-tela="config"] .ct-lista{margin-top:12px}
+/* Telas internas: títulos, botões e ícones menores */
+.minha-conta [data-tela] .fc > h2{font-size:1.15rem}
+.minha-conta [data-tela] .sec-cab h2{font-size:1.35rem}
+.minha-conta [data-tela] .sec-cab p{font-size:14px}
+.minha-conta [data-tela] .sec-cab .btn{min-height:38px;padding:0 14px;font-size:14px;box-shadow:none}
+.minha-conta [data-tela] .sec-cab .btn svg{width:17px;height:17px}
+.minha-conta [data-tela] .sec-arte{width:72px;height:52px}
+.minha-conta [data-tela] .card-tit{font-size:1rem}
+.minha-conta [data-tela] .card-tit svg{width:20px;height:20px}
+.minha-conta [data-tela] .btn-salvar{min-height:46px;font-size:15px}
+.minha-conta [data-tela] .fc .ado-links .btn{min-height:40px;font-size:14px}
+@media (max-width:600px){
+  .ct-topo{gap:14px}
+  .ct-avatar .avatar.grande{width:68px;height:68px;font-size:26px}
+  .ct-quem h1{font-size:1.25rem}
+}
+.ct-avatar > a:first-child{display:block;border-radius:50%}
+.ct-lapis{text-decoration:none}
+.minha-conta [data-tela] [tabindex="-1"]:focus{outline:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ct-admin .ct-ico{background:color-mix(in srgb,#E0A100 22%,var(--superficie));color:#FFC94D}}
