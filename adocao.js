@@ -139,7 +139,8 @@
     centro.innerHTML = `<section class="adoh" aria-labelledby="adoh-t">
         <div class="adoh-txt"><h1 id="adoh-t">Adoção <span>no Abanô</span></h1><p>Um novo lar começa com uma conexão responsável.</p></div>
         <img class="adoh-pets" src="imagens/adocao-capa.webp" width="900" height="690" alt="Cachorro e gato sorrindo juntos">
-        <svg class="adoh-cor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.4-7.8 10.4z"/></svg>
+        <svg class="adoh-cor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.2 20.6C7.4 17.2 3.3 13.4 3.6 8.9 3.9 5.6 6.6 3.9 9 4.6c1.6.5 2.6 1.9 3.1 3.4.6-1.7 1.8-3.3 3.8-3.7 2.6-.5 5 1.5 4.8 4.6-.3 4.6-4.9 8.2-8.9 11.5-.9.7-1.9.2-1.4-.6"/></svg>
+        <svg class="adoh-brilho" viewBox="0 0 40 30" aria-hidden="true"><path d="M8 22 3 16M18 14 16.5 5M28 16l5-7"/></svg>
       </section>
       <nav class="ado-tipos" aria-label="Quem anuncia">
         <a href="adocao.html?v=pets&tipo=ong">${ICO.casa}<b>ONGs</b></a>
@@ -196,13 +197,12 @@
       return `<label class="pil${v ? " on" : ""}">${ICO[ico]}<span class="pil-txt" aria-hidden="true">${esc(v ? m[v] || rot : rot)}</span><span class="sr">${rot}</span><select name="${k}"><option value="">${rot}</option>${Object.keys(m).map((x) => `<option value="${esc(x)}"${x === v ? " selected" : ""}>${esc(m[x])}</option>`).join("")}</select></label>`;
     };
     centro.innerHTML = `<header class="pets-topo">
-        <a class="pets-voltar" href="adocao.html" data-voltar aria-label="Voltar para a Adoção">${SVG_VOLTAR}</a>
-        <div><h1>${soFavs ? "Meus favoritos" : "Pets para adoção"}</h1><p>${soFavs ? "Os pets que você guardou neste aparelho." : "Encontre seu novo melhor amigo!"}</p></div>
-        <svg class="pets-cor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.4-7.8 10.4z"/></svg>
+        <a class="pets-voltar" href="adocao.html" data-voltar aria-label="Voltar para a Adoção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4.5M10.5 5.5 4 12l6.5 6.5"/></svg></a>
+        <div><h1>${soFavs ? "Meus favoritos" : "Pets para adoção"}</h1><p>${soFavs ? "Os pets que você guardou." : "Encontre seu novo melhor amigo!"}</p></div>
+        <button type="button" class="pets-fav${soFavs ? " on" : ""}" id="f-fav" aria-pressed="${soFavs}" aria-label="Ver só meus favoritos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.2 20.6C7.4 17.2 3.3 13.4 3.6 8.9 3.9 5.6 6.6 3.9 9 4.6c1.6.5 2.6 1.9 3.1 3.4.6-1.7 1.8-3.3 3.8-3.7 2.6-.5 5 1.5 4.8 4.6-.3 4.6-4.9 8.2-8.9 11.5-.9.7-1.9.2-1.4-.6"/></svg><b id="n-favs">${favs.size}</b></button>
       </header>
       <form class="filtros-ado" id="filtros" role="search" aria-label="Filtrar pets">
         ${FILTROS.map(pilula).join("")}
-        <button type="button" class="pil pil-fav${soFavs ? " on" : ""}" id="f-fav" aria-pressed="${soFavs}">${SVG_CORACAO}<span>Favoritos</span></button>
         <button type="button" class="limpar" id="f-limpar">Limpar filtros</button>
       </form>
       <div class="pets-barra"><p id="pets-n" aria-live="polite"></p>
@@ -226,7 +226,7 @@
     };
     f.addEventListener("change", aplicar);
     $("f-ordem").addEventListener("change", aplicar);
-    $("f-fav").addEventListener("click", function () { const on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on)); this.classList.toggle("on", on); aplicar(); });
+    $("f-fav").addEventListener("click", function () { const on = this.getAttribute("aria-pressed") !== "true"; this.setAttribute("aria-pressed", String(on)); this.classList.toggle("on", on); document.querySelector(".pets-topo h1").textContent = on ? "Meus favoritos" : "Pets para adoção"; document.querySelector(".pets-topo p").textContent = on ? "Os pets que você guardou." : "Encontre seu novo melhor amigo!"; aplicar(); });
     $("f-limpar").addEventListener("click", () => { CHAVES.forEach((k) => { f[k].value = ""; }); $("f-fav").setAttribute("aria-pressed", "false"); $("f-fav").classList.remove("on"); aplicar(); });
     buscar();
   }

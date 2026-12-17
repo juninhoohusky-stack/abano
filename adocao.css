@@ -375,3 +375,55 @@
 /* Capa com a foto do cachorro e do gato (dez/2026) */
 .adoh-pets{right:-1%;bottom:-2%;height:108%;max-width:60%}
 @media (max-width:480px){.adoh-pets{height:104%;max-width:58%;right:-3%;bottom:-2%}}
+
+/* ===== Ajustes de proporção (dez/2026, 2ª rodada) ===== */
+/* Capa: bichos maiores, risquinhos perto da orelha e coração desenhado */
+.adoh{min-height:clamp(210px,40vw,320px)}
+.adoh-txt{max-width:46%}
+.adoh-pets{right:-4%;bottom:-24%;height:136%;max-width:70%}
+.adoh-cor{right:14px;top:12px;width:38px;height:38px;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(10deg);opacity:1}
+.adoh-brilho{position:absolute;z-index:2;left:47%;top:7%;width:34px;height:26px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+@media (max-width:480px){
+  .adoh{min-height:200px}
+  .adoh-txt{max-width:48%}
+  .adoh h1{font-size:30px}
+  .adoh-pets{right:-8%;bottom:-26%;height:140%;max-width:74%}
+  .adoh-brilho{left:44%;top:6%;width:28px;height:22px}
+}
+/* Botões da chamada mais estreitos */
+.ado-cta{gap:var(--e-2)}
+.ado-cta .btn{min-height:48px;font-size:var(--t-base);padding:0 var(--e-5)}
+.ado-cta .btn svg{width:22px;height:22px}
+/* Por que adotar: título e descrição juntinhos, ícone preenchendo o quadrado */
+.ado-porque ul{gap:var(--e-3)}
+.ado-porque li{gap:12px}
+.ado-porque li > span{width:50px;height:50px;border-radius:14px}
+.ado-porque li svg{width:32px;height:32px}
+.ado-porque b{font-size:var(--t-base);line-height:1.2}
+.ado-porque small{display:block;line-height:1.25;margin-top:1px}
+/* Busca: topo menor, seta no canto, coração de favoritos */
+.pets-topo{align-items:center;gap:var(--e-2);margin-left:-8px}
+.pets-voltar{width:36px;height:36px;margin:0;justify-content:start}
+.pets-voltar svg{width:24px;height:24px;stroke-width:2.2}
+.pets-topo h1{font-size:clamp(22px,3vw,30px)}
+.pets-topo p{margin-top:2px;font-size:var(--t-sm)}
+.pets-fav{position:relative;margin-left:auto;flex:none;display:grid;place-items:center;width:52px;height:52px;border:0;background:none;color:var(--marca);cursor:pointer}
+.pets-fav svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transform:rotate(10deg)}
+.pets-fav.on svg{fill:color-mix(in srgb,var(--marca) 22%,transparent)}
+.pets-fav b{position:absolute;right:0;top:2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--marca);color:#fff;font-size:12px;line-height:20px;text-align:center}
+/* Filtros compactos */
+.filtros-ado{gap:6px}
+.pil{min-height:38px;padding:0 10px;gap:5px;font-size:14px}
+.pil > svg{width:17px;height:17px}
+.pil-txt{padding-right:14px;background-size:10px}
+.filtros-ado .limpar{min-height:38px;font-size:14px}
+@media (max-width:480px){.pil{padding:0 9px;font-size:13.5px}}
+.adoh-pets{bottom:-44%;height:168%;max-width:none;right:-6%}
+@media (max-width:480px){.adoh-pets{bottom:-46%;height:172%;right:-12%}.adoh-brilho{left:40%;top:5%}}
+/* Enquadramento final da capa: metade direita, cabeças grandes, cortando embaixo e na lateral */
+.adoh-pets,.adoh-pets[src]{top:6%;bottom:auto;right:0;width:56%;height:118%;max-width:none;object-fit:cover;object-position:38% 0}
+@media (max-width:480px){.adoh-pets,.adoh-pets[src]{top:8%;right:0;width:58%;height:112%;max-width:none;object-position:40% 0}.adoh-brilho{left:42%;top:6%}}
+.adoh-pets,.adoh-pets[src]{object-position:72% 0}
+@media (max-width:480px){.adoh-pets,.adoh-pets[src]{width:60%;object-position:74% 0}}
+.adoh-pets{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 16%);mask-image:linear-gradient(to right,transparent 0,#000 16%)}
+.adoh-brilho{left:40%;top:4%}
