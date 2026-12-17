@@ -1729,10 +1729,12 @@
   // A música é a prévia oficial de 30 segundos da Apple Music (busca aberta do iTunes): nenhum áudio fica guardado no Abanô.
   const stories = (() => {
     const SEL_ST = "id,autor,foto_url,texto,texto_y,musica_titulo,musica_artista,musica_capa,musica_previa,musica_link,total_vistos,criado_em,expira_em,perfil:perfis!stories_autor_fkey(id,usuario,nome,foto_url)";
-    const SEL_ST2 = SEL_ST.replace("total_vistos,", "total_vistos,total_curtidas,link_url,");   // curtidas e link (burburinho_curtidas_link.sql)
+    const SEL_ST2 = SEL_ST.replace("total_vistos,", "total_vistos,total_curtidas,link_url,link_area,");   // curtidas e link (burburinho_curtidas_link.sql)
     const RE_LINK_ST = /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}([/?#]\S*)?$/i;
     const ICO_CORACAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/></svg>';
     const ICO_LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
+    // Lugar do link na foto (o link é desenhado na imagem e esse pedaço fica clicável)
+    const areaOk = (a) => a && typeof a === "object" && ["x", "y", "w", "h"].every((k) => typeof a[k] === "number" && a[k] >= 0 && a[k] <= 1.5);
     const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "Abrir link"; } };
     const RE_PREVIA = /^https:\/\/audio-ssl\.itunes\.apple\.com\//, RE_CAPA = /^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//, RE_LINK_M = /^https:\/\/music\.apple\.com\//;
     const fotoOk = (u) => typeof u === "string" && u.indexOf(PASTA_FOTOS) === 0;
@@ -1899,7 +1901,10 @@
         const temLink = !!(s.link_url && RE_LINK_ST.test(s.link_url));
         linkSt.hidden = !temLink;
         d.querySelector(".st-palco").classList.toggle("st-meu", !!meu);
-        if (temLink) { linkSt.href = s.link_url; linkSt.innerHTML = `${ICO_LINK}<span>${esc(dominio(s.link_url))}</span>`; linkSt.setAttribute("aria-label", "Abrir o link: " + dominio(s.link_url)); }
+        const area = temLink && areaOk(s.link_area) ? s.link_area : null;
+        linkSt.classList.toggle("st-link-area", !!area);
+        linkArea = area; linkSt.style.cssText = ""; posicionarLink(); requestAnimationFrame(posicionarLink);
+        if (temLink) { linkSt.href = s.link_url; linkSt.innerHTML = area ? `<span class="sr">${esc(dominio(s.link_url))}</span>` : `${ICO_LINK}<span>${esc(dominio(s.link_url))}</span>`; linkSt.setAttribute("aria-label", "Abrir o link: " + dominio(s.link_url)); }
         // Curtir: só no burburinho dos outros
         curtirBtn.hidden = !!meu || !temCurtidas;
         desenharCurtir(s);
@@ -1923,6 +1928,17 @@
         }
         raf = requestAnimationFrame(passo);
       }
+      // A foto aparece inteira (object-fit: contain), às vezes com faixas: a área do link segue a foto de verdade
+      let linkArea = null;
+      function posicionarLink() {
+        if (!linkArea) return;
+        const pw = img.clientWidth, ph = img.clientHeight, nw = img.naturalWidth || 1080, nh = img.naturalHeight || 1920;
+        if (!pw || !ph) return;
+        const e = Math.min(pw / nw, ph / nh), w = nw * e, h = nh * e, x0 = img.offsetLeft + (pw - w) / 2, y0 = img.offsetTop + (ph - h) / 2;
+        linkSt.style.cssText = `left:${x0 + linkArea.x * w}px;top:${y0 + linkArea.y * h}px;width:${linkArea.w * w}px;height:${linkArea.h * h}px;transform:translate(-50%,-50%) rotate(${Number(linkArea.r) || 0}rad)`;
+      }
+      img.addEventListener("load", posicionarLink);
+      window.addEventListener("resize", posicionarLink);
       function desenharCurtir(s) {
         const on = curtidos.has(s.id);
         curtirBtn.classList.toggle("on", on);
@@ -2101,12 +2117,16 @@
             let url;
             try { url = await C.enviarFoto(est.eu.id, "story", blob); }
             catch (e) { return e.message || "Não deu para enviar a foto. Tente de novo."; }
-            const r = await sb.from("stories").insert({
+            const dados = {
               autor: est.eu.id, foto_url: url, texto: null,
               musica_titulo: m ? m.titulo : null, musica_artista: m ? m.artista : null, musica_capa: m ? m.capa : null,
               musica_previa: m ? m.previa : null, musica_link: m ? m.link : null,
-              ...(extra && extra.link ? { link_url: extra.link } : {})
-            });
+              ...(extra && extra.link ? { link_url: extra.link } : {}),
+              ...(extra && extra.link && extra.area ? { link_area: extra.area } : {})
+            };
+            let r = await sb.from("stories").insert(dados);
+            // Banco ainda sem o lugar do link: publica mesmo assim (o link vira o botão de baixo)
+            if (r.error && dados.link_area && /link_area/.test(r.error.message || "")) { delete dados.link_area; r = await sb.from("stories").insert(dados); }
             if (r.error) { C.apagarFoto(url); return /10 stories/.test(r.error.message || "") ? "Você já postou 10 burburinhos hoje. Espere alguns deixarem de aparecer para postar mais." : erroMsg(r.error); }
             toast("Burburinho publicado! Ele fica no ar por 24 horas.");
             await carregar();

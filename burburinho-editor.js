@@ -5,7 +5,7 @@
    música, ajustes, filtros, grade de 2 a 6 fotos e camadas.
    Ao publicar, o que está na tela vira UMA imagem (1080 x 1920),
    que é a que vai para a Comunidade. Nada fica guardado (sem rascunho).
-   Uso: window.abanoBurburinho.abrir({ aoPublicar: async (blob, musica, { link }) => mensagemDeErroOuNada })
+   Uso: window.abanoBurburinho.abrir({ aoPublicar: async (blob, musica, { link, area }) => mensagemDeErroOuNada })
    ========================================================= */
 (function () {
   "use strict";
@@ -241,7 +241,7 @@
     var doc = docVazio();
     var hist = [], pos = -1;
     var sel = null, editando = null, painel = null, publicando = false;
-    var musica = null, ouvir = new Audio(), link = null;
+    var musica = null, ouvir = new Audio();
     var cache = new Map();          // desenho pronto de cada texto/figurinha
 
     function docVazio() {
@@ -259,7 +259,6 @@
         '<div class="bbe-guia bbe-guia-v" hidden></div><div class="bbe-guia bbe-guia-h" hidden></div>' +
         '<div class="bbe-sel" hidden><button type="button" class="bbe-h bbe-h-x" aria-label="Tirar"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button><span class="bbe-h bbe-h-gira" aria-label="Girar" role="button"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></svg></span><span class="bbe-h bbe-h-tam" aria-label="Aumentar ou diminuir" role="button"><svg viewBox="0 0 24 24"><path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/></svg></span></div>' +
         '<div class="bbe-musica-chip" hidden></div>' +
-        '<button type="button" class="bbe-link-chip" hidden></button>' +
         '<div class="bbe-inicio">' +
           '<label class="bbe-escolher"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple class="bbe-arq-inicio">' +
             '<span class="bbe-escolher-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 8"/></svg></span>' +
@@ -432,7 +431,7 @@
     function tamItem(it) { var dz = desenhoItem(it, 1, false, paramsDe(doc)); return dz ? { w: dz.w, h: dz.h } : { w: 100, h: 100 }; }
     function desenhoItem(it, res, final, p) {
       res = Math.round(res * 2) / 2 || 0.5;
-      var chave = it.id + "|" + res + "|" + (it.tipo === "texto" ? JSON.stringify(it.texto) : it.tipo === "foto" ? chaveAjuste() + (final ? "F" : "") : it.fig || it.emoji);
+      var chave = it.id + "|" + res + "|" + (it.tipo === "texto" ? JSON.stringify(it.texto) : it.tipo === "foto" ? chaveAjuste() + (final ? "F" : "") : it.tipo === "link" ? it.url : it.fig || it.emoji);
       if (cache.has(chave)) return cache.get(chave);
       var dz = null;
       if (it.tipo === "texto") dz = desenharTexto(it.texto, res);
@@ -445,7 +444,8 @@
         cx.font = (t * res) + "px \"Apple Color Emoji\",\"Segoe UI Emoji\",\"Noto Color Emoji\",sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
         cx.fillText(it.emoji, ce.width / 2, ce.height / 2 + t * res * 0.06);
         dz = { c: ce, w: t * 1.2, h: t * 1.2 };
-      } else if (it.tipo === "foto") {
+      } else if (it.tipo === "link") dz = desenharLink(it.url, res);
+      else if (it.tipo === "foto") {
         var f = fotos.get(it.foto); if (!f) return null;
         var fonte = final ? tratar(f.orig, p) : fotoPrevia(f);
         var max = 640, e2 = max / Math.max(f.w, f.h), w = f.w * e2, h = f.h * e2, borda = 14;
@@ -458,6 +458,30 @@
       }
       if (dz) { if (cache.size > 200) cache.clear(); cache.set(chave, dz); }
       return dz;
+    }
+    // Link: um botão branco com o ícone de corrente e o nome do site (vira parte da imagem;
+    // ao assistir, o mesmo lugar fica clicável)
+    function desenharLink(url, res) {
+      var nome = dominioDe(url), tam = 46, med = novoCanvas(10, 10).getContext("2d");
+      var fonte = "800 " + tam + "px Nunito, system-ui, sans-serif";
+      med.font = fonte;
+      while (nome.length > 4 && med.measureText(nome).width > 620) nome = nome.slice(0, -2);
+      if (nome !== dominioDe(url)) nome = nome.replace(/.$/, "…");
+      var ico = 50, gap = 16, px = 34, h = 104, w = px + ico + gap + med.measureText(nome).width + px;
+      var c = novoCanvas(w * res, (h + 16) * res), cx = c.getContext("2d");
+      cx.scale(res, res);
+      cx.shadowColor = "rgba(0,0,0,.28)"; cx.shadowBlur = 18; cx.shadowOffsetY = 6;
+      cx.fillStyle = "#FFFFFF"; rrect(cx, 0, 4, w, h, h / 2); cx.fill();
+      cx.shadowColor = "transparent";
+      // ícone de corrente
+      cx.save(); cx.translate(px, 4 + (h - ico) / 2); cx.scale(ico / 24, ico / 24);
+      cx.strokeStyle = "#D10F5E"; cx.lineWidth = 2.4; cx.lineCap = "round"; cx.lineJoin = "round";
+      cx.stroke(new Path2D("M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"));
+      cx.stroke(new Path2D("M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"));
+      cx.restore();
+      cx.font = fonte; cx.fillStyle = "#2B1622"; cx.textBaseline = "middle";
+      cx.fillText(nome, px + ico + gap, 4 + h / 2 + 2);
+      return { c: c, w: w, h: h + 16 };
     }
     function quebrar(cx, txt, max) {
       var linhas = [];
@@ -599,6 +623,7 @@
       if (!g) return;
       if (moveu) salvar();
       else if (g.tipo === "item" && g.jaSel && g.obj.tipo === "texto" && Date.now() - tocouEm < 400) editarTexto(g.obj);
+      else if (g.tipo === "item" && g.jaSel && g.obj.tipo === "link" && Date.now() - tocouEm < 400) { abrirPainel("link"); return; }
       else if (g.tipo !== "item" && !moveu) { sel = null; }
       pedirDesenho(); atualizarPainel();
     }
@@ -836,7 +861,7 @@
     });
     function painelCamadas(p) {
       var lista = doc.itens.slice().reverse();
-      var nome = function (it) { return it.tipo === "texto" ? "Texto: " + it.texto.t.split("\n")[0].slice(0, 24) : it.tipo === "fig" ? "Figurinha" : it.tipo === "emoji" ? "Emoji " + it.emoji : "Foto"; };
+      var nome = function (it) { return it.tipo === "texto" ? "Texto: " + it.texto.t.split("\n")[0].slice(0, 24) : it.tipo === "fig" ? "Figurinha" : it.tipo === "emoji" ? "Emoji " + it.emoji : it.tipo === "link" ? "Link: " + dominioDe(it.url) : "Foto"; };
       var fotosPorCima = doc.itens.filter(function (i) { return i.tipo === "foto"; }).length;
       p.innerHTML = '<div class="bbe-sub">Camadas <small>(a de cima fica na frente)</small></div>' +
         (lista.length ? '<ul class="bbe-camadas">' + lista.map(function (it) {
@@ -881,38 +906,42 @@
     }
     $(".bbe-musica-chip").addEventListener("click", function () { abrirPainel("musica"); });
 
-    // ---------- Link: vira um botão com o nome do site em cima da foto (não entra na imagem) ----------
+    // ---------- Link: um item como a figurinha (arrastar, aumentar, diminuir e girar) ----------
     var RE_LINK = /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}([/?#]\S*)?$/i;
     function dominioDe(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
+    function itemLink() { return doc.itens.find(function (i) { return i.tipo === "link"; }) || null; }
     function painelLink(p) {
+      var it = itemLink();
       p.innerHTML = '<div class="bbe-link">' +
-        '<label class="bbe-link-rot" for="bbe-link-campo">Coloque um link no seu burburinho</label>' +
+        '<label class="bbe-link-rot" for="bbe-link-campo">' + (it ? "Trocar o link" : "Coloque um link no seu burburinho") + '</label>' +
         '<div class="bbe-link-linha"><input id="bbe-link-campo" class="bbe-link-campo" type="url" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500" placeholder="ex.: abano.com.br/eventos" enterkeyhint="done">' +
         '<button type="button" class="bbe-link-usar">Usar</button></div>' +
-        (link ? '<button type="button" class="bbe-link-tirar">Tirar o link</button>' : "") +
-        '<p class="bbe-dica">Ele aparece como um botão com o nome do site, embaixo do burburinho.</p></div>';
+        (it ? '<button type="button" class="bbe-link-tirar">Tirar o link</button>' : "") +
+        '<p class="bbe-dica">' + (it ? "Arraste o link para onde quiser. Use dois dedos ou o canto da moldura para aumentar, diminuir e girar." : "Vira um botão com o nome do site. Depois é só arrastar para onde quiser.") + '</p></div>';
       var campo = p.querySelector(".bbe-link-campo");
-      campo.value = link || "";
+      campo.value = it ? it.url : "";
       function usar() {
-        var v = campo.value.trim();
-        if (!v) { link = null; chipLink(); abrirPainel(null); return; }
+        var v = campo.value.trim(), atual = itemLink();
+        if (!v) { if (atual) tirarItem(atual.id); abrirPainel(null); return; }
         if (!/^https?:\/\//i.test(v)) v = "https://" + v;
         if (!RE_LINK.test(v) || v.length > 500) { avisar("Esse link não parece certo. Confira o endereço (ex.: abano.com.br)."); campo.focus(); return; }
-        link = v; avisar(""); chipLink(); abrirPainel(null);
+        avisar("");
+        if (atual) { atual.url = v; sel = atual.id; }
+        else { var novo = { id: uid(), tipo: "link", url: v, x: W / 2, y: H * 0.74, s: 1, r: 0 }; doc.itens.push(novo); sel = novo.id; }
+        salvar(); abrirPainel(null); atualizarTudo();
       }
       p.querySelector(".bbe-link-usar").addEventListener("click", usar);
       campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); usar(); } });
       var tirar = p.querySelector(".bbe-link-tirar");
-      if (tirar) tirar.addEventListener("click", function () { link = null; chipLink(); abrirPainel(null); });
-      setTimeout(function () { campo.focus(); }, 50);
+      if (tirar) tirar.addEventListener("click", function () { var a = itemLink(); if (a) tirarItem(a.id); abrirPainel(null); });
+      if (!it) setTimeout(function () { campo.focus(); }, 50);
     }
-    function chipLink() {
-      var c = $(".bbe-link-chip");
-      c.hidden = !link;
-      d.querySelector('.bbe-f[data-f="link"]').classList.toggle("tem", !!link);
-      if (link) { c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>' + esc(dominioDe(link)) + "</span>"; c.setAttribute("aria-label", "Link: " + dominioDe(link) + ". Toque para trocar"); }
+    // Onde o link ficou, em frações da tela (0 a 1), para deixar esse lugar clicável ao assistir
+    function areaLink() {
+      var it = itemLink(); if (!it) return null;
+      var t = tamItem(it), r4 = function (v) { return Math.round(v * 10000) / 10000; };
+      return { x: r4(it.x / W), y: r4(it.y / H), w: r4(t.w * it.s / W), h: r4(t.h * it.s / H), r: r4(it.r) };
     }
-    $(".bbe-link-chip").addEventListener("click", function () { abrirPainel("link"); });
 
     // ---------- Avisos, fechar e publicar ----------
     function avisar(t) { var a = $(".bbe-aviso"); a.textContent = t || ""; a.hidden = !t; clearTimeout(a._t); if (t) a._t = setTimeout(function () { a.hidden = true; }, 6000); }
@@ -921,6 +950,7 @@
       $(".bbe-inicio").hidden = !vazio; $(".bbe-flut").hidden = vazio;
       $(".bbe-publicar").disabled = vazio || publicando;
       d.classList.toggle("bbe-vazio", vazio);
+      var bl = d.querySelector('.bbe-f[data-f="link"]'); if (bl) bl.classList.toggle("tem", !!itemLink());
       atualizarPainel(); pedirDesenho();
     }
     function fechar(forcar) {
@@ -947,7 +977,8 @@
         cache.clear(); compor(cx, true, 1); cache.clear();
         var blob = await new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.92); });
         if (!blob) throw new Error("Não deu para montar a imagem. Tente de novo.");
-        var erro = opcoes.aoPublicar ? await opcoes.aoPublicar(blob, musica, { link: link }) : null;
+        var li = itemLink();
+        var erro = opcoes.aoPublicar ? await opcoes.aoPublicar(blob, musica, li ? { link: li.url, area: areaLink() } : {}) : null;
         if (erro) { avisar(erro); return; }
         fechar(true);
       } catch (err) { avisar(err.message || "Não deu para publicar. Tente de novo."); }

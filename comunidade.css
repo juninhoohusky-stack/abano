@@ -1972,3 +1972,7 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .st-curtiu{flex:none;display:grid;place-items:center;color:#FF3B6B}
 .st-curtiu svg{width:18px;height:18px;fill:currentColor;stroke:currentColor;stroke-width:1.5}
 @media (prefers-reduced-motion:reduce){.st-curtir.pulo svg{animation:none}}
+/* Link arrastado pela pessoa: já está desenhado na foto; aqui só o lugar dele fica clicável */
+.st-link.st-link-area{bottom:auto;max-width:none;padding:0;border-radius:999px;background:transparent;box-shadow:none;transition:background-color .15s}
+.st-link.st-link-area:active{background:rgba(255,255,255,.18)}
+.st-meu .st-link.st-link-area{bottom:auto}

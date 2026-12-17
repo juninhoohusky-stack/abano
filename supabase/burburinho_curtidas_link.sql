@@ -10,8 +10,14 @@ alter table public.stories add column if not exists link_url text;
 alter table public.stories drop constraint if exists stories_link_check;
 alter table public.stories add constraint stories_link_check
   check (link_url is null or (link_url ~* '^https?://[a-z0-9.-]+\.[a-z]{2,}([/?#][^[:space:]]*)?$' and char_length(link_url) <= 500)) not valid;
+-- Onde o link ficou na tela (o link pode ser arrastado, aumentado e girado no editor):
+-- {"x","y"} = centro, {"w","h"} = tamanho, em frações da tela (0 a 1), e {"r"} = giro
+alter table public.stories add column if not exists link_area jsonb;
+alter table public.stories drop constraint if exists stories_link_area_check;
+alter table public.stories add constraint stories_link_area_check
+  check (link_area is null or (jsonb_typeof(link_area) = 'object' and length(link_area::text) <= 200)) not valid;
 -- A tabela libera gravação coluna por coluna: o link precisa entrar na lista
-grant insert (link_url) on public.stories to authenticated;
+grant insert (link_url, link_area) on public.stories to authenticated;
 
 -- ---------- 2. Curtidas ----------
 create table if not exists public.story_curtidas (
@@ -62,6 +68,8 @@ select 'coluna das curtidas' as item,
        case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'stories' and column_name = 'total_curtidas') then 'ok' else 'FALTA' end as status
 union all select 'coluna do link',
        case when has_column_privilege('authenticated', 'public.stories', 'link_url', 'INSERT') then 'ok' else 'FALTA' end
+union all select 'lugar do link',
+       case when has_column_privilege('authenticated', 'public.stories', 'link_area', 'INSERT') then 'ok' else 'FALTA' end
 union all select 'tabela de curtidas',
        case when has_table_privilege('authenticated', 'public.story_curtidas', 'DELETE') then 'ok' else 'FALTA' end
 union all select 'contador de curtidas',
