@@ -220,3 +220,19 @@
 .bbe-musica-so .bbe-painel{flex:1;max-height:none;padding:14px}
 @media (min-width:700px) and (min-height:640px){.bbe-musica-so{height:min(640px,90vh)}}
 @media (prefers-reduced-motion:reduce){.bbef-grade{transition:none}}
+
+/* Link do burburinho: prévia do botão que aparece embaixo, logo acima do desfazer e das camadas */
+.bbe-link-chip{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;gap:6px;max-width:72%;padding:8px 13px 8px 10px;border:0;border-radius:999px;background:#fff;color:#2B1622;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.bbe-link-chip[hidden]{display:none}
+.bbe-link-chip svg{flex:none;width:16px;height:16px;fill:none;stroke:#D10F5E;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bbe-link-chip span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bbe-f.tem{color:#FFD43B}
+.bbe-link{display:flex;flex-direction:column;gap:8px;padding:2px 2px 4px}
+.bbe-link-rot{color:#fff;font-size:.85rem;font-weight:800}
+.bbe-link-linha{display:flex;gap:8px}
+.bbe-link-campo{flex:1;min-width:0;height:42px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:16px}
+.bbe-link-campo::placeholder{color:rgba(255,255,255,.5)}
+.bbe-link-campo:focus{outline:2px solid #FFD43B;outline-offset:1px}
+.bbe-link-usar{flex:none;height:42px;padding:0 18px;border:0;border-radius:999px;background:#D10F5E;color:#fff;font:inherit;font-size:.9rem;font-weight:800;cursor:pointer}
+.bbe-link-tirar{align-self:center;padding:6px 10px;border:0;background:none;color:rgba(255,255,255,.8);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;cursor:pointer}
+.bbe-link .bbe-dica{margin:0 4px}

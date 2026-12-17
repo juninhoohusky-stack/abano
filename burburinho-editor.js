@@ -5,7 +5,7 @@
    música, ajustes, filtros, grade de 2 a 6 fotos e camadas.
    Ao publicar, o que está na tela vira UMA imagem (1080 x 1920),
    que é a que vai para a Comunidade. Nada fica guardado (sem rascunho).
-   Uso: window.abanoBurburinho.abrir({ aoPublicar: async (blob, musica) => mensagemDeErroOuNada })
+   Uso: window.abanoBurburinho.abrir({ aoPublicar: async (blob, musica, { link }) => mensagemDeErroOuNada })
    ========================================================= */
 (function () {
   "use strict";
@@ -241,7 +241,7 @@
     var doc = docVazio();
     var hist = [], pos = -1;
     var sel = null, editando = null, painel = null, publicando = false;
-    var musica = null, ouvir = new Audio();
+    var musica = null, ouvir = new Audio(), link = null;
     var cache = new Map();          // desenho pronto de cada texto/figurinha
 
     function docVazio() {
@@ -259,6 +259,7 @@
         '<div class="bbe-guia bbe-guia-v" hidden></div><div class="bbe-guia bbe-guia-h" hidden></div>' +
         '<div class="bbe-sel" hidden><button type="button" class="bbe-h bbe-h-x" aria-label="Tirar"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button><span class="bbe-h bbe-h-gira" aria-label="Girar" role="button"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></svg></span><span class="bbe-h bbe-h-tam" aria-label="Aumentar ou diminuir" role="button"><svg viewBox="0 0 24 24"><path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/></svg></span></div>' +
         '<div class="bbe-musica-chip" hidden></div>' +
+        '<button type="button" class="bbe-link-chip" hidden></button>' +
         '<div class="bbe-inicio">' +
           '<label class="bbe-escolher"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple class="bbe-arq-inicio">' +
             '<span class="bbe-escolher-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 17-5-5-8 8"/></svg></span>' +
@@ -275,6 +276,7 @@
           botaoFerr("texto", "Texto", '<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>') +
           botaoFerr("figurinha", "Figurinha", '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.5 4.5 0 0 0 7 0"/><path d="M9.2 9.8h.01M14.8 9.8h.01"/>') +
           botaoFerr("musica", "Música", '<path d="M9 18.5V6l11-2.5V16"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>') +
+          botaoFerr("link", "Link", '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>') +
           botaoFerr("ajustar", "Ajustar", '<path d="M4 7h10M18 7h2M4 17h4M12 17h8M4 12h3M11 12h9"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/><circle cx="9" cy="12" r="2"/>') +
           botaoFerr("filtros", "Filtros", '<circle cx="9" cy="10" r="5"/><circle cx="15" cy="10" r="5"/><circle cx="12" cy="15" r="5"/>') +
           botaoFerr("grade", "Grade", '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>') +
@@ -726,6 +728,7 @@
       if (!temConteudo()) { p.innerHTML = ""; return; }
       if (painel === "texto") return painelTexto(p);
       if (painel === "figurinha") return painelFigurinha(p);
+      if (painel === "link") return painelLink(p);
       if (painel === "musica") return painelMusica(p);
       if (painel === "ajustar") return painelAjustar(p);
       if (painel === "filtros") return painelFiltros(p);
@@ -878,6 +881,39 @@
     }
     $(".bbe-musica-chip").addEventListener("click", function () { abrirPainel("musica"); });
 
+    // ---------- Link: vira um botão com o nome do site em cima da foto (não entra na imagem) ----------
+    var RE_LINK = /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}([/?#]\S*)?$/i;
+    function dominioDe(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
+    function painelLink(p) {
+      p.innerHTML = '<div class="bbe-link">' +
+        '<label class="bbe-link-rot" for="bbe-link-campo">Coloque um link no seu burburinho</label>' +
+        '<div class="bbe-link-linha"><input id="bbe-link-campo" class="bbe-link-campo" type="url" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="500" placeholder="ex.: abano.com.br/eventos" enterkeyhint="done">' +
+        '<button type="button" class="bbe-link-usar">Usar</button></div>' +
+        (link ? '<button type="button" class="bbe-link-tirar">Tirar o link</button>' : "") +
+        '<p class="bbe-dica">Ele aparece como um botão com o nome do site, embaixo do burburinho.</p></div>';
+      var campo = p.querySelector(".bbe-link-campo");
+      campo.value = link || "";
+      function usar() {
+        var v = campo.value.trim();
+        if (!v) { link = null; chipLink(); abrirPainel(null); return; }
+        if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+        if (!RE_LINK.test(v) || v.length > 500) { avisar("Esse link não parece certo. Confira o endereço (ex.: abano.com.br)."); campo.focus(); return; }
+        link = v; avisar(""); chipLink(); abrirPainel(null);
+      }
+      p.querySelector(".bbe-link-usar").addEventListener("click", usar);
+      campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); usar(); } });
+      var tirar = p.querySelector(".bbe-link-tirar");
+      if (tirar) tirar.addEventListener("click", function () { link = null; chipLink(); abrirPainel(null); });
+      setTimeout(function () { campo.focus(); }, 50);
+    }
+    function chipLink() {
+      var c = $(".bbe-link-chip");
+      c.hidden = !link;
+      d.querySelector('.bbe-f[data-f="link"]').classList.toggle("tem", !!link);
+      if (link) { c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>' + esc(dominioDe(link)) + "</span>"; c.setAttribute("aria-label", "Link: " + dominioDe(link) + ". Toque para trocar"); }
+    }
+    $(".bbe-link-chip").addEventListener("click", function () { abrirPainel("link"); });
+
     // ---------- Avisos, fechar e publicar ----------
     function avisar(t) { var a = $(".bbe-aviso"); a.textContent = t || ""; a.hidden = !t; clearTimeout(a._t); if (t) a._t = setTimeout(function () { a.hidden = true; }, 6000); }
     function atualizarTudo() {
@@ -911,7 +947,7 @@
         cache.clear(); compor(cx, true, 1); cache.clear();
         var blob = await new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.92); });
         if (!blob) throw new Error("Não deu para montar a imagem. Tente de novo.");
-        var erro = opcoes.aoPublicar ? await opcoes.aoPublicar(blob, musica) : null;
+        var erro = opcoes.aoPublicar ? await opcoes.aoPublicar(blob, musica, { link: link }) : null;
         if (erro) { avisar(erro); return; }
         fechar(true);
       } catch (err) { avisar(err.message || "Não deu para publicar. Tente de novo."); }

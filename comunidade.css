@@ -1952,3 +1952,23 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .perfil-link:hover{text-decoration-color:var(--marca)}
 .perfil-link svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .perfil-link .menu-num{position:static;margin-left:2px;box-shadow:none}
+
+/* Burburinho: curtir (coração) e link (botão com o site) */
+.st-curtir{position:absolute;right:12px;bottom:22px;z-index:3;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.st-curtir svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.st-curtir.on{color:#FF3B6B}
+.st-curtir.on svg{fill:currentColor}
+.st-curtir.pulo svg{animation:st-pulo .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes st-pulo{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.st-curtir:focus-visible,.st-link:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.st-link{position:absolute;left:50%;bottom:26px;z-index:3;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;max-width:58%;padding:8px 14px 8px 11px;border-radius:999px;background:#fff;color:#2B1622;font-size:13.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.st-link svg{flex:none;width:17px;height:17px;fill:none;stroke:#D10F5E;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.st-link span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-meu .st-link{bottom:84px}
+.st-n-curtidas{display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:0 6px;color:#fff;font-size:var(--t-sm);font-weight:800}
+.st-n-curtidas svg{width:18px;height:18px;fill:#FF3B6B;stroke:#FF3B6B}
+.st-quem-viu a{position:relative}
+.st-quem-viu a > span{flex:1;min-width:0}
+.st-curtiu{flex:none;display:grid;place-items:center;color:#FF3B6B}
+.st-curtiu svg{width:18px;height:18px;fill:currentColor;stroke:currentColor;stroke-width:1.5}
+@media (prefers-reduced-motion:reduce){.st-curtir.pulo svg{animation:none}}

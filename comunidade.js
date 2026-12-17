@@ -111,7 +111,7 @@
     try { localStorage.setItem(CHAVE_ACAO, JSON.stringify({ acao: acao, url: aqui(), ts: Date.now() })); } catch (e) {}
   }
   const TITULOS_LOGIN = {
-    curtir: "Gostou dessa publicação?", comentar: "Quer participar da conversa?", salvar: "Quer guardar essa publicação?",
+    curtir: "Gostou dessa publicação?", curtir_burburinho: "Gostou desse burburinho?", comentar: "Quer participar da conversa?", salvar: "Quer guardar essa publicação?",
     votar: "Quer votar nessa enquete?", publicar: "Quer compartilhar com a comunidade?", participar: "Quer participar desse clube?",
     seguir: "Quer acompanhar esse tutor?", denunciar: "Viu algo errado?", bloquear: "Quer bloquear alguém?", salvos: "Quer ver suas publicações salvas?", perfil: "Quer montar seu perfil?",
     membros: "Quer conhecer os membros do clube?", convidar: "Quer chamar amigos para o clube?", mensagem: "Quer conversar com esse tutor?", mensagens: "Quer ver suas conversas?"
@@ -1729,6 +1729,11 @@
   // A música é a prévia oficial de 30 segundos da Apple Music (busca aberta do iTunes): nenhum áudio fica guardado no Abanô.
   const stories = (() => {
     const SEL_ST = "id,autor,foto_url,texto,texto_y,musica_titulo,musica_artista,musica_capa,musica_previa,musica_link,total_vistos,criado_em,expira_em,perfil:perfis!stories_autor_fkey(id,usuario,nome,foto_url)";
+    const SEL_ST2 = SEL_ST.replace("total_vistos,", "total_vistos,total_curtidas,link_url,");   // curtidas e link (burburinho_curtidas_link.sql)
+    const RE_LINK_ST = /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}([/?#]\S*)?$/i;
+    const ICO_CORACAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/></svg>';
+    const ICO_LINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
+    const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "Abrir link"; } };
     const RE_PREVIA = /^https:\/\/audio-ssl\.itunes\.apple\.com\//, RE_CAPA = /^https:\/\/is[0-9]+-ssl\.mzstatic\.com\//, RE_LINK_M = /^https:\/\/music\.apple\.com\//;
     const fotoOk = (u) => typeof u === "string" && u.indexOf(PASTA_FOTOS) === 0;
     const primeiroNome = (p) => String(p.nome || p.usuario || "").trim().split(/\s+/)[0];
@@ -1736,16 +1741,24 @@
     const ICO_MUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>';
     const ICO_NOTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5V16"/><circle cx="6.5" cy="18.5" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg>';
     const ICO_OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-    let grupos = [], vistos = new Set();
+    let grupos = [], vistos = new Set(), curtidos = new Set(), temCurtidas = true;
 
     async function carregar() {
-      const r = await sb.from("stories").select(SEL_ST).gt("expira_em", new Date().toISOString()).order("criado_em").limit(300);
+      const agora = new Date().toISOString();
+      let r = await sb.from("stories").select(SEL_ST2).gt("expira_em", agora).order("criado_em").limit(300);
+      temCurtidas = !r.error;
+      if (r.error) r = await sb.from("stories").select(SEL_ST).gt("expira_em", agora).order("criado_em").limit(300);
       if (r.error) { grupos = []; return; }
       const lista = (r.data || []).filter((s) => fotoOk(s.foto_url) && s.perfil && !est.bloqueados.has(s.autor));
       vistos = new Set();
       if (est.eu && lista.length) {
         const v = await sb.from("story_vistos").select("story").eq("usuario", est.eu.id).in("story", lista.map((s) => s.id));
         (v.data || []).forEach((x) => vistos.add(x.story));
+        curtidos = new Set();
+        if (temCurtidas) {
+          const c = await sb.from("story_curtidas").select("story").eq("usuario", est.eu.id).in("story", lista.map((s) => s.id));
+          (c.data || []).forEach((x) => curtidos.add(x.story));
+        }
       }
       const mapa = new Map();
       lista.forEach((s) => { if (!mapa.has(s.autor)) mapa.set(s.autor, { perfil: s.perfil, itens: [] }); mapa.get(s.autor).itens.push(s); });
@@ -1819,13 +1832,16 @@
           </div>
           <p class="st-texto"></p>
           <a class="st-musica" target="_blank" rel="noopener" hidden></a>
-          <div class="st-rodape" hidden><button type="button" class="st-vistos">${ICO_OLHO}<span></span></button><button type="button" class="st-apagar">Apagar burburinho</button></div>
+          <a class="st-link" target="_blank" rel="noopener nofollow ugc" hidden></a>
+          <button type="button" class="st-curtir" aria-pressed="false" aria-label="Curtir" hidden>${ICO_CORACAO}</button>
+          <div class="st-rodape" hidden><button type="button" class="st-vistos">${ICO_OLHO}<span></span></button><span class="st-n-curtidas" hidden>${ICO_CORACAO}<span></span></span><button type="button" class="st-apagar">Apagar burburinho</button></div>
           <div class="st-painel" hidden><div class="st-painel-cab"><h2></h2><button type="button" class="st-btn st-painel-fechar" aria-label="Fechar">&times;</button></div><div class="st-painel-corpo"></div></div>
         </div>`;
       document.body.appendChild(d);
       const $ = (s) => d.querySelector(s);
       const img = $(".st-foto"), fundo = $(".st-fundo"), barras = $(".st-barras"), quem = $(".st-quem"), texto = $(".st-texto"),
-        musica = $(".st-musica"), somBtn = $(".st-som"), rodape = $(".st-rodape"), painel = $(".st-painel");
+        musica = $(".st-musica"), somBtn = $(".st-som"), rodape = $(".st-rodape"), painel = $(".st-painel"),
+        linkSt = $(".st-link"), curtirBtn = $(".st-curtir");
       const som = new Audio();
       som.preload = "auto";
       let mudo = false;
@@ -1876,6 +1892,17 @@
         const meu = est.eu && s.autor === est.eu.id;
         rodape.hidden = !meu;
         if (meu) rodape.querySelector(".st-vistos span").textContent = s.total_vistos ? `Visto por ${num(s.total_vistos)}` : "Ninguém viu ainda";
+        const nc = rodape.querySelector(".st-n-curtidas");
+        nc.hidden = !meu || !s.total_curtidas;
+        if (meu && s.total_curtidas) { nc.lastChild.textContent = num(s.total_curtidas); nc.setAttribute("aria-label", s.total_curtidas === 1 ? "1 curtida" : num(s.total_curtidas) + " curtidas"); }
+        // Link do burburinho: botão com o endereço do site, em cima da foto
+        const temLink = !!(s.link_url && RE_LINK_ST.test(s.link_url));
+        linkSt.hidden = !temLink;
+        d.querySelector(".st-palco").classList.toggle("st-meu", !!meu);
+        if (temLink) { linkSt.href = s.link_url; linkSt.innerHTML = `${ICO_LINK}<span>${esc(dominio(s.link_url))}</span>`; linkSt.setAttribute("aria-label", "Abrir o link: " + dominio(s.link_url)); }
+        // Curtir: só no burburinho dos outros
+        curtirBtn.hidden = !!meu || !temCurtidas;
+        desenharCurtir(s);
         painel.hidden = true;
         dur = temMusica ? 15000 : 7000;
         gasto = 0; ini = performance.now(); pausado = false;
@@ -1895,6 +1922,27 @@
           if (feito >= 1) { proximo(); return; }
         }
         raf = requestAnimationFrame(passo);
+      }
+      function desenharCurtir(s) {
+        const on = curtidos.has(s.id);
+        curtirBtn.classList.toggle("on", on);
+        curtirBtn.setAttribute("aria-pressed", String(on));
+        curtirBtn.setAttribute("aria-label", on ? "Descurtir" : "Curtir");
+      }
+      async function curtir() {
+        const s = atual(); if (!s) return;
+        if (!exigir({ tipo: "curtir_burburinho" })) return;
+        const on = !curtidos.has(s.id);
+        if (on) curtidos.add(s.id); else curtidos.delete(s.id);
+        desenharCurtir(s);
+        if (on) { curtirBtn.classList.remove("pulo"); void curtirBtn.offsetWidth; curtirBtn.classList.add("pulo"); }
+        const r = on ? await sb.from("story_curtidas").insert({ story: s.id, usuario: est.eu.id })
+          : await sb.from("story_curtidas").delete().eq("story", s.id).eq("usuario", est.eu.id);
+        if (r.error && !(on && r.error.code === "23505")) {
+          if (on) curtidos.delete(s.id); else curtidos.add(s.id);
+          if (atual() === s) desenharCurtir(s);
+          toast(erroMsg(r.error));
+        }
       }
       function pausar(sim) {
         if (sim === pausado) return;
@@ -1947,10 +1995,18 @@
         const corpo = painel.querySelector(".st-painel-corpo");
         corpo.innerHTML = '<p class="carregando">Carregando…</p>';
         painel.hidden = false;
-        const r = await sb.from("story_vistos").select("visto_em, perfil:perfis!story_vistos_usuario_fkey(usuario,nome,foto_url)").eq("story", s.id).neq("usuario", s.autor).order("visto_em", { ascending: false }).limit(300);
+        const r = await sb.from("story_vistos").select("usuario, visto_em, perfil:perfis!story_vistos_usuario_fkey(usuario,nome,foto_url)").eq("story", s.id).neq("usuario", s.autor).order("visto_em", { ascending: false }).limit(300);
         const lista = (r.data || []).filter((x) => x.perfil);
+        const quemCurtiu = new Set();
+        if (temCurtidas && s.total_curtidas) {
+          const c = await sb.from("story_curtidas").select("usuario").eq("story", s.id).limit(1000);
+          (c.data || []).forEach((x) => quemCurtiu.add(x.usuario));
+        }
+        if (s.total_curtidas) painel.querySelector("h2").textContent = `Quem viu · ${s.total_curtidas === 1 ? "1 curtida" : num(s.total_curtidas) + " curtidas"}`;
+        // Quem curtiu aparece primeiro
+        lista.sort((a, b) => quemCurtiu.has(b.usuario) - quemCurtiu.has(a.usuario));
         corpo.innerHTML = lista.length
-          ? `<ul class="st-quem-viu">${lista.map((x) => `<li><a href="${linkPerfil(x.perfil.usuario)}">${avatar(x.perfil)}<span><b>${esc(x.perfil.nome)}</b><small>@${esc(x.perfil.usuario)} · ${tempo(x.visto_em)}</small></span></a></li>`).join("")}</ul>`
+          ? `<ul class="st-quem-viu">${lista.map((x) => `<li><a href="${linkPerfil(x.perfil.usuario)}">${avatar(x.perfil)}<span><b>${esc(x.perfil.nome)}</b><small>@${esc(x.perfil.usuario)} · ${tempo(x.visto_em)}</small></span>${quemCurtiu.has(x.usuario) ? `<i class="st-curtiu" aria-label="Curtiu">${ICO_CORACAO}</i>` : ""}</a></li>`).join("")}</ul>`
           : '<p class="st-ninguem">Ninguém viu este story ainda. Quando alguém ver, aparece aqui.</p>';
       }
       async function apagar() {
@@ -1997,6 +2053,8 @@
       $(".st-mais-op").addEventListener("click", opcoes);
       $(".st-vistos").addEventListener("click", verQuemViu);
       $(".st-apagar").addEventListener("click", apagar);
+      curtirBtn.addEventListener("click", curtir);
+      linkSt.addEventListener("click", () => pausar(true));
       $(".st-painel-fechar").addEventListener("click", () => { painel.hidden = true; pausar(false); });
       somBtn.addEventListener("click", () => {
         mudo = !mudo;
@@ -2038,7 +2096,7 @@
       abrir() {
         if (!window.abanoBurburinho) { toast("O editor ainda está carregando. Tente de novo em instantes."); return; }
         window.abanoBurburinho.abrir({
-          aoPublicar: async (blob, m) => {
+          aoPublicar: async (blob, m, extra) => {
             if (!est.eu) return "Entre na sua conta para publicar.";
             let url;
             try { url = await C.enviarFoto(est.eu.id, "story", blob); }
@@ -2046,7 +2104,8 @@
             const r = await sb.from("stories").insert({
               autor: est.eu.id, foto_url: url, texto: null,
               musica_titulo: m ? m.titulo : null, musica_artista: m ? m.artista : null, musica_capa: m ? m.capa : null,
-              musica_previa: m ? m.previa : null, musica_link: m ? m.link : null
+              musica_previa: m ? m.previa : null, musica_link: m ? m.link : null,
+              ...(extra && extra.link ? { link_url: extra.link } : {})
             });
             if (r.error) { C.apagarFoto(url); return /10 stories/.test(r.error.message || "") ? "Você já postou 10 burburinhos hoje. Espere alguns deixarem de aparecer para postar mais." : erroMsg(r.error); }
             toast("Burburinho publicado! Ele fica no ar por 24 horas.");
