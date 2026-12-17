@@ -138,7 +138,7 @@
     meta("Adoção de cães, gatos e outros pets | Abanô", "Adote um cão, gato ou outro pet de ONGs, protetores e tutores, com anúncios revisados pelo Abanô. Veja fotos, saúde e temperamento e peça para adotar.", "adocao.html");
     centro.innerHTML = `<section class="adoh" aria-labelledby="adoh-t">
         <div class="adoh-txt"><h1 id="adoh-t">Adoção <span>no Abanô</span></h1><p>Um novo lar começa com uma conexão responsável.</p></div>
-        <img class="adoh-pets" src="imagens/comunidade-trio.webp" width="760" height="585" alt="">
+        <img class="adoh-pets" src="imagens/adocao-capa.webp" width="900" height="690" alt="Cachorro e gato sorrindo juntos">
         <svg class="adoh-cor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.8-4.7-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.7-7.8 10.4-7.8 10.4z"/></svg>
       </section>
       <nav class="ado-tipos" aria-label="Quem anuncia">

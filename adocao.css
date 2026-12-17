@@ -371,3 +371,7 @@
   .ado-cta > h2,.ado-cta > p{grid-column:1/-1}
   .ado-tipos a{min-height:110px;font-size:var(--t-base)}
 }
+
+/* Capa com a foto do cachorro e do gato (dez/2026) */
+.adoh-pets{right:-1%;bottom:-2%;height:108%;max-width:60%}
+@media (max-width:480px){.adoh-pets{height:104%;max-width:58%;right:-3%;bottom:-2%}}
