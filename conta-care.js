@@ -63,9 +63,10 @@
   }
 
   function desenhar(lista) {
-    secao.hidden = false;
-    caixa.innerHTML = lista.length ? lista.map(cartao).join("")
-      : '<p class="care-vazio">Nenhum pedido por enquanto. Quando uma clínica ou serviço pedir para conectar seus pets, o pedido aparece aqui e no sininho.</p>';
+    // Só aparece quando alguma clínica ou serviço pediu para conectar
+    secao.hidden = !lista.length;
+    if (!lista.length) return;
+    caixa.innerHTML = lista.map(cartao).join("");
     if (location.hash === "#clinicas") secao.scrollIntoView({ block: "start" });
   }
 

@@ -1942,3 +1942,10 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .aud-cheio{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:currentColor;opacity:.75}
 .aud-tempo{flex:none;font-size:var(--t-xs);font-weight:700;font-variant-numeric:tabular-nums;opacity:.85}
 @media (prefers-reduced-motion:reduce){.aud-cheio{transition:none}}
+
+/* Meu perfil: atalhos pequenos (link com ícone, sem borda) */
+.perfil-v2 .perfil-botoes:has(.perfil-link){flex-wrap:wrap;gap:6px 16px;align-items:center}
+.perfil-link{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:800;color:var(--marca);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--marca) 40%,transparent);white-space:nowrap}
+.perfil-link:hover{text-decoration-color:var(--marca)}
+.perfil-link svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.perfil-link .menu-num{position:static;margin-left:2px;box-shadow:none}

@@ -11,7 +11,7 @@
   // O perfil oficial do Abanô é neutro: nunca entra no ranking nem no mural de destaques.
   const PERFIS_OFICIAIS = new Set(["abano"]);
   const destaquesSemOficial = async (clube, limite) => {
-    const r = await sb.rpc("membros_destaque", { p_dias: 30, p_clube: clube, p_limite: limite + PERFIS_OFICIAIS.size });
+    const r = await sb.rpc("membros_destaque", { p_dias: 10, p_clube: clube, p_limite: limite + PERFIS_OFICIAIS.size });
     if (r.error || !r.data) return r;
     return { ...r, data: r.data.filter((m) => !PERFIS_OFICIAIS.has(m.usuario)).slice(0, limite) };
   };
@@ -2822,7 +2822,7 @@
     const clubesAtuais = new Set((clubes.data || []).map((x) => x.clube));
     const fundados = fund && !fund.error && fund.data ? fund.data.filter((x) => x.clubes && clubesAtuais.has(x.clubes.id)) : [];
     const posDestaque = dest && !dest.error && dest.data ? dest.data.findIndex((m) => m.id === u.id) : -1;
-    const seloDestaque = posDestaque >= 0 ? `<a class="selo-destaque" href="comunidade/?v=destaques">${ICONE.estrela}<span>Membro destaque · ${posDestaque + 1}º do mês</span></a>` : "";
+    const seloDestaque = posDestaque >= 0 ? `<a class="selo-destaque" href="comunidade/?v=destaques">${ICONE.estrela}<span>Membro destaque · ${posDestaque + 1}º lugar</span></a>` : "";
     const seloFundador = fundados.length ? `<a class="selo-fundador-ouro" href="${linkClube(fundados[0].clubes.id)}" title="Um dos 100 primeiros membros de ${esc(fundados.map((x) => x.clubes.nome).join(", "))}">${MEDALHA}<span>Membro fundador</span></a>` : "";
     const numsFundador = fundados.map((x) => `<a class="selo-fundador" href="${linkClube(x.clubes.id)}" title="Fundador nº ${x.numero} do clube ${esc(x.clubes.nome)}">${PATA}<span>${esc(x.clubes.nome)} nº ${x.numero}</span></a>`).join("");
     const sigo = est.seguindo.has(u.id);
@@ -2833,7 +2833,7 @@
       pedidosNovos = pn.count || 0;
     }
     const seloOrg = org && org.tipo !== "pessoa" ? `<a class="selo-ong" href="adocao.html" title="${esc(org.nome)}: verificada pela equipe do Abanô">${ICONE.verificado}<span>${org.tipo === "ong" ? "ONG verificada" : "Protetor verificado"}</span></a>` : "";
-    const botoesEu = `<div class="perfil-botoes">${org ? `<a class="btn" href="ong.html#pedidos">Pedidos de adoção${pedidosNovos ? ` <b class="menu-num">${pedidosNovos > 99 ? "99+" : pedidosNovos}</b>` : ""}</a>` : ""}<a class="btn btn-sec" href="conta.html">Editar perfil</a><a class="btn btn-sec" href="influencers.html?v=cadastro">Sou Pet Influencer</a></div>`;
+    const botoesEu = `<div class="perfil-botoes">${org ? `<a class="perfil-link" href="ong.html#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Pedidos de adoção${pedidosNovos ? ` <b class="menu-num">${pedidosNovos > 99 ? "99+" : pedidosNovos}</b>` : ""}</a>` : ""}<a class="perfil-link" href="conta.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Editar perfil</a><a class="perfil-link" href="influencers.html?v=cadastro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8z"/></svg>Sou Pet Influencer</a></div>`;
     const local = [u.cidade, u.estado].filter(Boolean).join(" / ");
     const listaPets = pets.data || [], listaClubes = (clubes.data || []).filter((x) => x.clubes);
     const doadorFamilia = listaPets.some((p) => p.doador_sangue) ? (listaPets.some((p) => p.doador_sangue === "doador") ? "Família doadora de sangue" : "Família que quer doar sangue") : "";
@@ -2843,7 +2843,7 @@
     // Conquistas: só o que a pessoa já ganhou de verdade
     const conquistas = [
       ...fundados.map((x) => ({ ico: MEDALHA, cls: "ouro", t: "Membro fundador · " + x.clubes.nome, d: `Um dos 100 primeiros do clube. Número ${x.numero}.`, href: linkClube(x.clubes.id) })),
-      posDestaque >= 0 ? { ico: ICONE.estrela, cls: "destaque", t: "Membro destaque", d: `${posDestaque + 1}º do mês na Comunidade.`, href: "comunidade/?v=destaques" } : null,
+      posDestaque >= 0 ? { ico: ICONE.estrela, cls: "destaque", t: "Membro destaque", d: `${posDestaque + 1}º lugar na Comunidade nos últimos 10 dias.`, href: "comunidade/?v=destaques" } : null,
       doadorFamilia ? { ico: GOTA, cls: "sangue", t: doadorFamilia, d: "Ajuda a salvar a vida de outros pets.", href: "doador-de-sangue.html" } : null,
       org && org.tipo !== "pessoa" ? { ico: ICONE.verificado, cls: "ong", t: org.tipo === "ong" ? "ONG verificada" : "Protetor verificado", d: "Verificado pela equipe do Abanô.", href: "adocao.html" } : null
     ].filter(Boolean);
@@ -3709,7 +3709,7 @@
       <li><b>Responda perguntas</b> de outros tutores com a sua experiência</li>
       <li><b>Comente e incentive</b> as publicações da comunidade</li>
       <li><b>Receba curtidas</b> pelo que você compartilha</li></ul>
-    <p class="destaque-nota">O ranking soma a participação dos últimos 30 dias e é atualizado o tempo todo. Coloque seu Instagram em <a href="conta.html">Minha conta</a> para ele aparecer embaixo da sua foto no mural.</p>`;
+    <p class="destaque-nota">O ranking soma a participação dos últimos 10 dias e é atualizado o tempo todo. Coloque seu Instagram em <a href="conta.html">Minha conta</a> para ele aparecer embaixo da sua foto no mural.</p>`;
   function cartaoDestaque(m, i) {
     const local = [m.cidade, m.estado].filter(Boolean).join(" / ");
     const numeros = [[m.publicacoes, "publicação", "publicações"], [m.respostas, "resposta", "respostas"], [m.comentarios, "comentário", "comentários"]]
@@ -3723,7 +3723,7 @@
   }
   async function telaDestaques() {
     definirMeta("Membros destaque | Comunidade Abanô", "Os tutores que mais participam da Comunidade Abanô: publicam, respondem, comentam e ajudam outros tutores.", "comunidade/?v=destaques");
-    centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo destaque-topo"><span class="destaque-ico" aria-hidden="true">${ICONE.estrela}</span><h1>Membros destaque</h1><p>Os tutores que mais participaram da Comunidade nos últimos 30 dias: publicando, respondendo, comentando e ajudando outros tutores.</p></header>
+    centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo destaque-topo"><span class="destaque-ico" aria-hidden="true">${ICONE.estrela}</span><h1>Membros destaque</h1><p>Os tutores que mais participaram da Comunidade nos últimos 10 dias: publicando, respondendo, comentando e ajudando outros tutores.</p></header>
       <ol class="mural-destaques" id="mural"><li class="carregando">Carregando…</li></ol>
       <section class="caixa-destaque"><h2>Como virar destaque</h2>${COMO_DESTAQUE}</section>`;
     const r = await destaquesSemOficial(null, 5);
@@ -3865,7 +3865,7 @@
     const caixa = document.createElement("section");
     caixa.className = "lado-caixa lado-destaques"; caixa.id = "lado-destaques";
     caixa.innerHTML = `<h2>${ICONE.estrela}Membros destaque</h2><ul class="lado-lista">${r.data.map((m, i) => `<li><a href="${linkPerfil(m.usuario)}" class="lado-pessoa">${avatar(m)}<span><b>${i + 1}º ${esc(m.nome)}</b>${m.instagram ? `<small>@${esc(m.instagram)}</small>` : `<small>@${esc(m.usuario)}</small>`}</span><svg class="lado-coroa c${i + 1}" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 7.6 11 12 4.5l4.4 6.5L21 7.5l-1.8 9H4.8zM5 18h14v2H5z"/></svg></a></li>`).join("")}</ul><a class="ver-todos" href="comunidade/?v=destaques">Ver o mural</a>`;
-    const ref = document.getElementById("lado-perdidos") || lado.querySelector(".lado-pesquisa");
+    const ref = document.getElementById("lado-perdidos") || lado.querySelector(".vitrine-ach");
     lado.insertBefore(caixa, ref ? ref.nextSibling : lado.firstChild);
   }
 
@@ -3883,8 +3883,8 @@
     caixa.innerHTML = `<h2>Pets desaparecidos${uf ? " em " + esc(uf) : ""}</h2><ul class="lado-alertas">${r.data.slice(0, 3).map((x) =>
       `<li><a href="perdidos.html?a=${esc(x.id)}">${String(x.foto_url || "").indexOf(pasta) === 0 ? `<img src="${esc(x.foto_url)}" alt="" loading="lazy">` : "<span></span>"}<span><b>${esc(x.nome || (x.tipo === "encontrado" ? "Procura-se o dono" : "Pet"))}</b><small><em class="${x.tipo}">${x.tipo === "perdido" ? "Perdido" : "Procura o dono"}</em> · ${esc(x.bairro)}, ${esc(x.cidade)}</small></span></a></li>`).join("")}</ul>
       <a class="ver-todos" href="perdidos.html">Ver todos os alertas</a>`;
-    const pesquisa = lado.querySelector(".lado-pesquisa");
-    lado.insertBefore(caixa, pesquisa ? pesquisa.nextSibling : lado.firstChild);
+    const ach = lado.querySelector(".vitrine-ach");
+    lado.insertBefore(caixa, ach ? ach.nextSibling : lado.firstChild);
   }
 
   function marcarMenu() {
