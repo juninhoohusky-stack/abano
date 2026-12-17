@@ -2886,7 +2886,7 @@
           <div class="pet2-info"><b class="pet2-nome"><span>${esc(p.nome)}</span>${sexo}</b>${raca ? `<small>${esc(raca)}</small>` : ""}</div>
         </div>
         ${p.personalidade ? `<p class="pet2-tag" title="${esc(p.personalidade)}">${esc(p.personalidade)}</p>` : ""}
-        ${nv ? `<p class="pet2-niver">${ICO_PETS.bolo}<span>Aniversário: <b>${esc(nv)}</b></span></p>` : ""}
+        ${nv ? `<p class="pet2-niver" title="Aniversário">${ICO_PETS.bolo}<span><span class="sr">Aniversário: </span><b>${esc(nv)}</b></span></p>` : ""}
         ${p.descricao ? `<p class="pet2-desc">${esc(p.descricao)}</p>` : ""}
         ${seloDoador(p)}
         ${ehEu && p.id ? `<div class="pet2-ferr">${["caderneta", "card", "rg", "certidao", "diario"].map((t) => `<a href="${linkPet(t, p.id)}" title="${NOME_FERR[t]}" aria-label="${NOME_FERR[t]} de ${esc(p.nome)}">${ICO_PETS[t]}</a>`).join("")}</div>` : ""}
