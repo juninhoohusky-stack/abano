@@ -221,3 +221,20 @@
 .moderacao{margin-top:4px;font-size:var(--t-sm);font-weight:700;line-height:1.4}
 .moderacao.pendente{color:var(--acento)}
 .moderacao.recusado{color:var(--perigo)}
+
+/* Compartilhar o pet: logo abaixo do nome */
+.partilha-ado{display:flex;flex-wrap:wrap;gap:var(--e-2);margin:calc(var(--e-5) * -1 + var(--e-2)) 0 var(--e-5)}
+.partilha-ado .btn{flex:1 1 180px;min-height:48px;padding:0 var(--e-4);font-size:var(--t-ui, 15px);gap:8px}
+.partilha-ado svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Janela da arte para o Story (igual à da Comunidade) */
+.story-dialogo{margin:auto;inset:0;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:var(--e-4);border:0;border-radius:var(--raio-md);background:var(--superficie);color:var(--tinta);box-shadow:var(--sombra-alta);overflow:auto}
+.story-dialogo::backdrop{background:rgba(20,10,16,.6)}
+.story-topo{display:flex;align-items:center;justify-content:space-between;gap:var(--e-3);margin-bottom:var(--e-3)}
+.story-topo h2{margin:0;font-size:var(--t-lg)}
+.story-fechar{width:44px;height:44px;border:0;border-radius:50%;background:var(--fundo);color:var(--tinta);font-size:28px;line-height:1;cursor:pointer}
+.story-previa{position:relative;display:grid;place-items:center;aspect-ratio:9 / 16;max-height:min(56dvh,560px);margin:0 auto;border-radius:var(--raio-sm);background:linear-gradient(135deg,#D10F5E,#F0457F 55%,#FF8A1E);overflow:hidden}
+.story-previa img{width:100%;height:100%;object-fit:contain;display:block}
+.story-carregando{margin:0;color:#fff;font-weight:800}
+.story-dica{margin:var(--e-3) 0 0;font-size:var(--t-sm);color:var(--suave);line-height:1.5}
+.story-acoes{display:grid;gap:var(--e-2);margin-top:var(--e-3)}
+.story-acoes .btn{width:100%}

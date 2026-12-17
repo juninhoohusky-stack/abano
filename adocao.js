@@ -138,6 +138,133 @@
          <p>${filtrando ? "Tente outro estado ou tire algum filtro." : "Volte logo, ou anuncie um animal que precisa de um lar."}</p></div>`;
   }
 
+  // ---------- Arte da adoção para o Story do Instagram (1080 x 1920) ----------
+  const storyAdo = (() => {
+    const W = 1080, H = 1920, TINTA = "#2B1622", SUAVE = "#6B5462", MAG = "#D10F5E";
+    const F = (peso, tam) => `${peso} ${tam}px Nunito, "Segoe UI", Roboto, Arial, sans-serif`;
+    let dlg, atual = null;
+    const carregar = (src) => new Promise((ok) => {
+      if (!src) return ok(null);
+      const i = new Image(); i.crossOrigin = "anonymous";
+      i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src;
+    });
+    function caminho(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    function cobrir(c, img, x, y, w, h, r) {
+      c.save(); caminho(c, x, y, w, h, r); c.clip();
+      const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+      c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); c.restore();
+    }
+    function cortar(c, t, larg) { t = String(t || ""); if (c.measureText(t).width <= larg) return t; while (t && c.measureText(t + "…").width > larg) t = t.slice(0, -1); return t.trim() + "…"; }
+    const urlPet = (p) => "https://abano.com.br/adocao.html?pet=" + encodeURIComponent(p.id);
+    async function gerar(p, descr) {
+      await Promise.all([document.fonts.load(F(900, 40)), document.fonts.load(F(700, 40))]).catch(() => {});
+      const fotos = (p.fotos || []).filter(fotoOk);
+      const [logo, foto] = await Promise.all([carregar("icone-192.png"), carregar(fotos[0])]);
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const c = cv.getContext("2d");
+      const g = c.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#D10F5E"); g.addColorStop(.55, "#F0457F"); g.addColorStop(1, "#FF8A1E");
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = "rgba(255,255,255,.08)";
+      [[930, 200, 260], [120, 1700, 300], [980, 1500, 140]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+      // Marca
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(130, 150, 54, 0, Math.PI * 2); c.fill();
+      if (logo) { c.save(); caminho(c, 80, 100, 100, 100, 26); c.clip(); c.drawImage(logo, 80, 100, 100, 100); c.restore(); }
+      c.textBaseline = "middle"; c.fillStyle = "#fff";
+      c.font = F(900, 66); c.fillText("abanô", 202, 142);
+      c.font = F(700, 30); c.globalAlpha = .9; c.fillText("Adoção responsável", 204, 196); c.globalAlpha = 1;
+      // Faixa de chamada
+      const adotado = p.status === "adotado";
+      const chamada = adotado ? "Encontrei uma família!" : "Procuro uma família";
+      c.font = F(900, 50); const cw = c.measureText(chamada).width + 96;
+      c.fillStyle = "#fff"; caminho(c, (W - cw) / 2, 268, cw, 96, 48); c.fill();
+      c.fillStyle = MAG; c.textAlign = "center"; c.fillText(chamada, W / 2, 318); c.textAlign = "left";
+      // Cartão com foto, nome e dados
+      const X = 80, CW = 920, PAD = 40, IW = CW - PAD * 2, Y = 410, FH = 760;
+      const chips = [["vacinado", "Vacinado"], ["castrado", "Castrado"], ["vermifugado", "Vermifugado"]].filter(([k]) => p[k]).map((x) => x[1]);
+      const h = PAD + FH + 36 + 84 + 52 + 48 + (chips.length ? 92 : 0) + PAD - 8;
+      c.save(); c.shadowColor = "rgba(60,0,30,.35)"; c.shadowBlur = 60; c.shadowOffsetY = 24;
+      c.fillStyle = "#fff"; caminho(c, X, Y, CW, h, 48); c.fill(); c.restore();
+      let y = Y + PAD;
+      if (foto) cobrir(c, foto, X + PAD, y, IW, FH, 30);
+      else { c.fillStyle = "#FCE3EC"; caminho(c, X + PAD, y, IW, FH, 30); c.fill(); }
+      y += FH + 36;
+      c.fillStyle = TINTA; c.font = F(900, 80); c.textBaseline = "alphabetic";
+      c.fillText(cortar(c, p.nome, IW), X + PAD, y + 66); y += 84;
+      c.fillStyle = SUAVE; c.font = F(700, 36);
+      c.fillText(cortar(c, descr, IW), X + PAD, y + 38); y += 52;
+      c.fillStyle = MAG; c.font = F(800, 36);
+      c.fillText(cortar(c, "📍 " + p.cidade + " / " + p.estado, IW), X + PAD, y + 38); y += 48;
+      if (chips.length) {
+        y += 22; let x = X + PAD; c.font = F(800, 30); c.textBaseline = "middle";
+        chips.forEach((t) => {
+          const tw = c.measureText("✓ " + t).width + 44;
+          c.fillStyle = "#E7F6EC"; caminho(c, x, y, tw, 58, 29); c.fill();
+          c.fillStyle = "#1B7A3E"; c.fillText("✓ " + t, x + 22, y + 30); x += tw + 14;
+        });
+      }
+      // Rodapé (espaço livre acima para o sticker de link)
+      c.textBaseline = "middle"; c.textAlign = "center"; c.fillStyle = "#fff";
+      c.font = F(900, 46); c.fillText(adotado ? "Conheça outros pets no Abanô" : "Me adota pelo Abanô", W / 2, 1730);
+      c.font = F(700, 32); c.globalAlpha = .92; c.fillText("abano.com.br/adocao", W / 2, 1790); c.globalAlpha = 1;
+      c.textAlign = "left";
+      return new Promise((ok) => cv.toBlob((b) => ok(b), "image/png"));
+    }
+    function montar() {
+      dlg = document.createElement("dialog");
+      dlg.className = "story-dialogo";
+      dlg.setAttribute("aria-labelledby", "story-ado-titulo");
+      dlg.innerHTML = `<div class="story-topo"><h2 id="story-ado-titulo">Compartilhar no Story</h2><button type="button" class="story-fechar" aria-label="Fechar">&times;</button></div>
+        <div class="story-previa"><img alt="Arte do pet para adoção no Story"><p class="story-carregando">Preparando a arte…</p></div>
+        <p class="story-dica">No Instagram, toque em <b>Story</b>. Depois use o <b>sticker de link</b> e cole o link do pet: ele já fica copiado.</p>
+        <div class="story-acoes"><button type="button" class="btn" data-s="partilhar">Compartilhar no Story</button><button type="button" class="btn btn-sec" data-s="baixar">Baixar imagem</button></div>`;
+      document.body.appendChild(dlg);
+      dlg.querySelector(".story-fechar").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      dlg.querySelector('[data-s="partilhar"]').addEventListener("click", partilhar);
+      dlg.querySelector('[data-s="baixar"]').addEventListener("click", baixar);
+    }
+    function copiar() { try { navigator.clipboard.writeText(urlPet(atual.p)).catch(() => {}); } catch (e) {} }
+    async function partilhar() {
+      if (!atual || !atual.arquivo) return;
+      copiar();
+      const dados = { files: [atual.arquivo] };
+      if (navigator.canShare && navigator.canShare(dados)) {
+        try { await navigator.share(dados); toast("Link copiado! No Story, use o sticker de link e cole."); } catch (e) {}
+        return;
+      }
+      baixar(true);
+    }
+    function baixar(semCopiar) {
+      if (!atual || !atual.arquivo) return;
+      if (semCopiar !== true) copiar();
+      const a = document.createElement("a");
+      a.href = atual.url; a.download = atual.arquivo.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast("Imagem baixada e link copiado! Poste no Story e use o sticker de link.");
+    }
+    async function abrir(p, descr) {
+      if (!dlg) montar();
+      if (atual && atual.url) URL.revokeObjectURL(atual.url);
+      const eu = atual = { p };
+      const img = dlg.querySelector(".story-previa img"), car = dlg.querySelector(".story-carregando");
+      img.hidden = true; car.hidden = false; car.textContent = "Preparando a arte…";
+      dlg.querySelectorAll(".story-acoes .btn").forEach((b) => { b.disabled = true; });
+      dlg.showModal();
+      const blob = await gerar(p, descr).catch(() => null);
+      if (atual !== eu) return;
+      if (!blob) { car.textContent = "Não deu para preparar a arte agora. Tente de novo."; return; }
+      eu.arquivo = new File([blob], "abano-adocao-" + String(p.nome || "pet").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-") + ".png", { type: "image/png" });
+      eu.url = URL.createObjectURL(blob);
+      img.src = eu.url; img.hidden = false; car.hidden = true;
+      dlg.querySelectorAll(".story-acoes .btn").forEach((b) => { b.disabled = false; });
+    }
+    return { abrir, gerar };
+  })();
+
   // ---------- Página do pet ----------
   async function telaPet(id) {
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
@@ -166,6 +293,7 @@
           ${p.status !== "disponivel" ? `<span class="selo-status ${p.status}">${A.STATUS[p.status]}</span>` : ""}
           <h1>${esc(p.nome)}</h1>
           <p class="meta">${esc(descr)}<br>${esc(p.cidade)} / ${esc(p.estado)}</p>
+          <div class="partilha-ado"><button type="button" class="btn" id="btn-story-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>Compartilhar no Story</button><button type="button" class="btn btn-sec" id="btn-compartilhar-ado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Enviar link</button></div>
           <ul class="saude">${saude}${conv}</ul>
           ${p.descricao ? `<div class="caixa-ado"><h2>Sobre ${esc(p.nome)}</h2><p>${esc(p.descricao)}</p></div>` : ""}
           ${p.necessidades ? `<div class="caixa-ado"><h2>Necessidades especiais</h2><p>${esc(p.necessidades)}</p></div>` : ""}
@@ -178,7 +306,6 @@
           <div class="cta-ado">
             ${podePedir ? `<button type="button" class="btn" id="btn-adotar">Quero adotar ${esc(p.nome)}</button><small>Você responde algumas perguntas e quem anuncia avalia. Se aceitar, vocês trocam o WhatsApp.</small>`
               : `<p class="caixa-ado">${p.status === "adotado" ? esc(p.nome) + " já encontrou uma família!" : "Este anúncio venceu."} <a href="adocao.html">Ver outros pets</a></p>`}
-            <button type="button" class="link-botao" id="btn-compartilhar-ado" style="min-height:44px">Compartilhar</button>
             <button type="button" class="link-botao" id="btn-denunciar-ado" style="min-height:44px;color:var(--suave)">Denunciar este anúncio</button>
           </div>
           ${SELOS_EXPLICA}
@@ -198,6 +325,7 @@
       if (!(await C.garantirEmail(eu))) return;   // confirma o e-mail só agora, na hora de adotar
       abrirQuestionario(p);
     });
+    $("btn-story-ado").addEventListener("click", () => storyAdo.abrir(p, descr));
     $("btn-compartilhar-ado").addEventListener("click", async () => {
       const url = "https://abano.com.br/adocao.html?pet=" + encodeURIComponent(p.id);
       if (navigator.share) { try { await navigator.share({ title: p.nome + " para adoção", url: url }); } catch (e) {} return; }
