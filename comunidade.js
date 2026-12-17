@@ -2369,7 +2369,8 @@
     const filhas = respostas.get(c.id) || [];
     const n = Math.max(total || 0, filhas.length);
     const verMais = mais ? `<li class="c-ver-mais"><button type="button" class="link-botao" data-ver-resp="${esc(c.id)}">Ver ${mais > 1 ? "mais " + mais + " respostas" : "mais 1 resposta"}</button></li>` : "";
-    return itemComentario(c, p, false, { fio: pilulaFio(c.id, n, true), lista: `<ol class="c-respostas" data-respostas="${esc(c.id)}">${verMais}${filhas.map((r) => itemComentario(r, p, true)).join("")}</ol>` });
+    // As respostas começam recolhidas: só abrem ao tocar em "X respostas", ao responder ou vindo de um aviso
+    return itemComentario(c, p, false, { fio: pilulaFio(c.id, n, false), lista: `<ol class="c-respostas" data-respostas="${esc(c.id)}"${n ? " hidden" : ""}>${verMais}${filhas.map((r) => itemComentario(r, p, true)).join("")}</ol>` });
   }
   // Atualiza a pílula depois de responder ou apagar uma resposta
   function atualizarFio(liRaiz) {
@@ -2429,6 +2430,7 @@
     if (!li) return;
     const raiz = li.closest(".c-respostas") ? li.closest(".c-respostas").closest(".comentario") : li;
     const lista = raiz.querySelector(":scope > .c-corpo > .c-respostas"); if (lista) lista.hidden = false;
+    const pil = raiz.querySelector(":scope > .c-corpo > .c-fio"); if (pil) pil.setAttribute("aria-expanded", "true");
     setTimeout(() => { li.scrollIntoView({ block: "center" }); li.classList.add("c-destaque"); setTimeout(() => li.classList.remove("c-destaque"), 2600); }, 120);
   }
   const postDaLista = (el) => { const l = el.closest("[data-lista-c]"); return l ? est.posts.get(l.dataset.listaC) : null; };
