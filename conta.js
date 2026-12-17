@@ -919,7 +919,8 @@
         }
         // Se o banco ainda não tem os campos de doação, salva o resto do pet mesmo assim
         return salvar(dados).then(function (r) {
-          if (r.error && /especie_nome/.test(r.error.message || "")) {   // falta rodar o pets_especie_escrita.sql
+          // falta rodar o pets_especie_escrita.sql (coluna ou permissão dela): tenta de novo sem a espécie escrita
+          if (r.error && "especie_nome" in dados && (/especie_nome/.test(r.error.message || "") || (r.error.code === "42501" && !dados.especie_nome))) {
             delete dados.especie_nome;
             return salvar(dados).then(function (r2) {
               if (r2.error && /doador_sangue|tipo_sanguineo/.test(r2.error.message || "")) { delete dados.doador_sangue; delete dados.tipo_sanguineo; return salvar(dados); }
