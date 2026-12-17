@@ -33,7 +33,7 @@
 <script src="app.js?v=20261202p" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
 <script src="lista.js?v=20261130" defer></script>
-<script src="conta.js?v=20261216f" defer></script>
+<script src="conta.js?v=20261217a" defer></script>
 <script src="conta-care.js?v=20261216a" defer></script>
 <style>
   .pagina-conta{padding:var(--e-12) 0 var(--e-14)}
@@ -681,8 +681,17 @@
         <h2 id="titulo-excluir">Excluir conta</h2>
         <button type="button" class="fechar" id="fechar-excluir" aria-label="Fechar">&times;</button>
       </div>
-      <p class="sub">Isso apaga para sempre seu perfil, seus pets, suas fotos e a inscrição nas novidades. Para confirmar, digite <b>EXCLUIR</b>.</p>
-      <label class="rot" for="x-confirmar">Confirmação</label>
+      <p class="sub">Isso apaga para sempre seu perfil, seus pets, suas fotos e a inscrição nas novidades.</p>
+      <div id="x-bloco-senha" hidden>
+        <label class="rot" for="x-senha">Sua senha</label>
+        <input id="x-senha" name="senha" type="password" autocomplete="current-password">
+        <div class="captcha" id="captcha-excluir" hidden></div>
+      </div>
+      <div id="x-bloco-google" class="x-google" hidden>
+        <p class="sub" id="x-google-txt">Por segurança, entre de novo com o Google para confirmar que é você.</p>
+        <button type="button" class="btn btn-sec" id="x-google">Confirmar com o Google</button>
+      </div>
+      <label class="rot" for="x-confirmar">Para confirmar, digite <b>EXCLUIR</b></label>
       <input id="x-confirmar" name="confirmar" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <p class="aviso-conta" id="aviso-excluir" role="alert" hidden></p>
       <button type="submit" class="btn btn-perigo">Excluir minha conta</button>

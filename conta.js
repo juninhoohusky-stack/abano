@@ -1540,29 +1540,94 @@
 
     $("btn-sair").addEventListener("click", function () { try { localStorage.removeItem("abano-admin"); } catch (e) {} (window.abanoApp ? window.abanoApp.desligar() : Promise.resolve()).then(function () { return sb.auth.signOut(); }).then(function () { ir("/index.html"); }); });
 
+    // Excluir conta: antes, a pessoa prova que é ela.
+    // Com senha: digita a senha. Só Google: entra de novo pelo Google (vale por 10 minutos).
     var dExcluir = $("dialogo-excluir"), fx = $("form-excluir");
-    $("btn-excluir").addEventListener("click", function () { fx.reset(); aviso($("aviso-excluir"), ""); dExcluir.showModal(); fx.confirmar.focus(); });
+    var JANELA_LOGIN = 10 * 60 * 1000, xUser = null;
+    function temSenha(u) { return !!(u && ((u.identities || []).some(function (i) { return i.provider === "email"; }) || ((u.app_metadata || {}).providers || []).indexOf("email") > -1)); }
+    function temGoogle(u) { return !!(u && ((u.identities || []).some(function (i) { return i.provider === "google"; }) || ((u.app_metadata || {}).providers || []).indexOf("google") > -1)); }
+    function loginRecente(u) { var t = u && u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : 0; return t && Date.now() - t < JANELA_LOGIN; }
+    function abrirExcluir() {
+      fx.reset(); aviso($("aviso-excluir"), "");
+      sb.auth.getUser().then(function (r) {
+        xUser = r.data && r.data.user;
+        var senha = temSenha(xUser), voltou = false;
+        try { voltou = sessionStorage.getItem("abano-excluir") === (xUser && xUser.id); } catch (e) {}
+        var googleOk = !senha && loginRecente(xUser) && voltou;
+        $("x-bloco-senha").hidden = !senha;
+        $("x-bloco-google").hidden = senha;
+        $("x-google").hidden = googleOk;
+        $("x-google-txt").textContent = googleOk ? "Pronto, você confirmou com o Google. Agora é só digitar EXCLUIR." : "Por segurança, entre de novo com o Google para confirmar que é você.";
+        if (senha && widgets["captcha-excluir"] == null) prepararCaptcha("captcha-excluir"); else if (senha) renovarCaptcha("captcha-excluir");
+        dExcluir.showModal();
+        (senha ? fx.senha : googleOk ? fx.confirmar : $("x-google")).focus();
+      });
+    }
+    $("btn-excluir").addEventListener("click", abrirExcluir);
     $("fechar-excluir").addEventListener("click", function () { dExcluir.close(); });
+    $("x-google").addEventListener("click", function () {
+      if (!xUser) return;
+      try { sessionStorage.setItem("abano-excluir", xUser.id); } catch (e) {}
+      this.disabled = true;
+      var b = this;
+      sb.auth.signInWithOAuth({
+        provider: "google",
+        // "login": o Google pede a senha de novo, mesmo já estando conectado
+        options: { redirectTo: location.origin + "/entrar.html?volta=" + encodeURIComponent("/conta.html?excluir=1"), queryParams: { prompt: "login" } }
+      }).then(function (r) { if (r.error) { b.disabled = false; aviso($("aviso-excluir"), traduzir(r.error)); } });
+    });
+    // Voltou do Google para excluir: confere se é a mesma conta e reabre a janela
+    if (busca.get("excluir") === "1") {
+      history.replaceState(null, "", location.pathname + location.hash);
+      sb.auth.getUser().then(function (r) {
+        var u = r.data && r.data.user, antes = null;
+        try { antes = sessionStorage.getItem("abano-excluir"); } catch (e) {}
+        if (!u || !antes) return;
+        if (antes !== u.id) { try { sessionStorage.removeItem("abano-excluir"); } catch (e) {} alert("Você entrou com outra conta do Google. Para excluir, entre com a mesma conta que usa no Abanô."); return; }
+        abrirExcluir();
+      });
+    }
+    function confirmarIdentidade() {
+      if (!xUser) return Promise.reject({ nosso: true, message: "Entre na sua conta de novo." });
+      if (temSenha(xUser)) {
+        if (!fx.senha.value) return Promise.reject({ nosso: true, message: "Digite sua senha.", campo: fx.senha });
+        var tk = tokenCaptcha("captcha-excluir");
+        if (tk === "") return Promise.reject({ nosso: true, message: MSG_CAPTCHA });
+        return sb.auth.signInWithPassword({ email: xUser.email, password: fx.senha.value, options: { captchaToken: tk } }).then(function (r) {
+          if (r.error) { renovarCaptcha("captcha-excluir"); var c = r.error.code === "invalid_credentials" || /invalid login/i.test(r.error.message || ""); throw c ? { nosso: true, message: "Senha incorreta.", campo: fx.senha } : { nosso: true, message: erroCaptcha(r.error) }; }
+          if (!r.data.user || r.data.user.id !== xUser.id) throw { nosso: true, message: "Não deu para confirmar. Tente de novo." };
+        });
+      }
+      var voltou = false;
+      try { voltou = sessionStorage.getItem("abano-excluir") === xUser.id; } catch (e) {}
+      if (!(voltou && loginRecente(xUser))) return Promise.reject({ nosso: true, message: temGoogle(xUser) ? "Toque em Confirmar com o Google antes." : "Entre de novo na sua conta para excluir." });
+      return Promise.resolve();
+    }
     fx.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (temSenha(xUser) && !fx.senha.value) { aviso($("aviso-excluir"), "Digite sua senha."); fx.senha.focus(); return; }
       if (fx.confirmar.value.trim().toUpperCase() !== "EXCLUIR") { aviso($("aviso-excluir"), "Digite EXCLUIR para confirmar."); fx.confirmar.focus(); return; }
       var botao = fx.querySelector("button[type=submit]");
       ocupado(botao, true, "Excluindo…");
-      // 1) apaga as fotos da pasta da conta; 2) apaga conta, perfil, pets e inscrição
-      sb.storage.from("fotos").list(conta.id, { limit: 1000 }).then(function (r) {
+      // 0) confirma que é a pessoa; 1) apaga as fotos da pasta da conta; 2) apaga conta, perfil, pets e inscrição
+      confirmarIdentidade().then(function () {
+        return sb.storage.from("fotos").list(conta.id, { limit: 1000 });
+      }).then(function (r) {
         var nomes = (r.data || []).map(function (o) { return conta.id + "/" + o.name; });
         return nomes.length ? sb.storage.from("fotos").remove(nomes) : null;
       }).then(function () {
         return sb.rpc("excluir_minha_conta");
       }).then(function (r) {
         if (r && r.error) throw r.error;
+        try { sessionStorage.removeItem("abano-excluir"); } catch (e) {}
         if (window.abanoApp) window.abanoApp.desligar();
         return sb.auth.signOut({ scope: "local" });
       }).then(function () {
         ir("/index.html");
       }).catch(function (err) {
         ocupado(botao, false);
-        aviso($("aviso-excluir"), traduzir(err));
+        aviso($("aviso-excluir"), err && err.nosso ? err.message : traduzir(err));
+        if (err && err.campo) err.campo.focus();
       });
     });
   }
