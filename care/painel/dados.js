@@ -185,6 +185,10 @@
       },
       contasDoCliente: function (cliente) { return r(care.from("cobrancas").select("*, clientes(id, nome, whatsapp), pacientes(id, nome)").eq("cliente", cliente).order("criado_em", { ascending: false })); },
       abrirConta: function (empresa, unidade, cliente) { return r(care.rpc("abrir_conta", { p_empresa: empresa, p_unidade: unidade, p_cliente: cliente })); },
+      // Relatórios (sql/014_relatorios.sql)
+      relatorio: function (empresa, unidade, de, ate, antesDe, antesAte) { return r(care.rpc("relatorio", { p_empresa: empresa, p_unidade: unidade || null, p_de: de, p_ate: ate, p_antes_de: antesDe, p_antes_ate: antesAte })); },
+      relatorioLista: function (empresa, unidade, de, ate, qual) { return r(care.rpc("relatorio_lista", { p_empresa: empresa, p_unidade: unidade || null, p_de: de, p_ate: ate, p_qual: qual })); },
+      registrarRelatorio: function (empresa) { return r(care.rpc("registrar_exportacao", { p_empresa: empresa, p_tipo: "relatorio" })); },
       // Estoque (sql/013_estoque.sql): o banco calcula o saldo e confere o acesso
       estoque: function (empresa, unidade) { return r(care.rpc("estoque", { p_empresa: empresa, p_unidade: unidade })); },
       produto: function (id, unidade) { return r(care.rpc("produto", { p_produto: id, p_unidade: unidade })); },
@@ -538,8 +542,8 @@
       var n = 0, d = function (x) { return diaDe(new Date(Date.now() + x * 864e5)); };
       var po = function (nome, cat, un, venda, custo, min, marca, entradas, saidas, mais) {
         n++; var p = Object.assign({ id: "demo-prod-" + n, empresa: e, nome: nome, categoria: cat, codigo: null, marca: marca, fornecedor: "Distribuidora Pet Sul", local: null, unidade: un, preco_venda: venda, custo: custo, estoque_min: min, ativo: true }, mais || {}); b.produtos.push(p);
-        entradas.forEach(function (x, i) { b.movimentos.push({ id: p.id + "-e" + i, empresa: e, unidade: u.id, produto: p.id, quantidade: x[0], motivo: i ? "compra" : "inicial", lote: x[1] || null, validade: x[2] ? d(x[2]) : null, observacao: null, custo: custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: new Date(Date.now() - (60 - i * 25) * 864e5).toISOString() }); });
-        saidas.forEach(function (x, i) { var l = x[2] == null ? {} : entradas[x[2]]; b.movimentos.push({ id: p.id + "-s" + i, empresa: e, unidade: u.id, produto: p.id, quantidade: -x[0], motivo: x[1], lote: l[1] || null, validade: l[2] ? d(l[2]) : null, observacao: null, custo: custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: new Date(Date.now() - (20 - i * 6) * 864e5).toISOString() }); });
+        entradas.forEach(function (x, i) { b.movimentos.push({ id: p.id + "-e" + i, empresa: e, unidade: u.id, produto: p.id, quantidade: x[0], motivo: i ? "compra" : "inicial", lote: x[1] || null, validade: x[2] ? d(x[2]) : null, observacao: null, custo: custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: new Date(Date.now() - (60 - i * 50) * 864e5).toISOString() }); });
+        saidas.forEach(function (x, i) { var l = x[2] == null ? {} : entradas[x[2]]; b.movimentos.push({ id: p.id + "-s" + i, empresa: e, unidade: u.id, produto: p.id, quantidade: -x[0], motivo: x[1], lote: l[1] || null, validade: l[2] ? d(l[2]) : null, observacao: null, custo: custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: new Date(Date.now() - (8 - i * 6) * 864e5).toISOString() }); });
       };
       po("Vacina V10", "vacina", "dose", 95, 38, 5, "Vanguard", [[10, "VG2210", 18], [10, "VG2304", 240]], [[7, "uso_interno", 0]], { local: "Geladeira 1" });
       po("Vacina antirrábica", "vacina", "dose", 80, 22, 8, "Defensor", [[12, "DF118", 150]], [[9, "uso_interno", 0]], { local: "Geladeira 1" });
@@ -549,7 +553,7 @@
       po("Colírio lubrificante", "medicamento", "frasco", 39.9, 18, 2, null, [[4, "CL05", -6]], [[2, "venda", 0]]);
       po("Seringa 3 ml", "material", "un", null, 0.45, 100, null, [[300]], [[230, "uso_interno"]]);
       po("Gaze estéril", "material", "pacote", null, 1.2, 20, null, [[60]], [[18, "uso_interno"]]);
-      po("Shampoo hipoalergênico", "higiene", "frasco", 54.9, 27, 3, null, [[8, null, 500]], [[3, "venda", 0]], { codigo: "7890000000024" });
+      po("Shampoo hipoalergênico", "higiene", "frasco", 54.9, 27, 3, null, [[8, null, 500]], [[2, "venda", 0], [1, "perda", 0]], { codigo: "7890000000024" });
       po("Colar elizabetano M", "acessorio", "un", 35, 14, 2, null, [[3]], [[3, "venda"]]);
     }
     function contaPara(b, cid, acao) {
@@ -571,7 +575,106 @@
       if (l.pago_em && l.pago_em > hojeDia()) throw erro("A data do pagamento não pode ser no futuro.");
       if (!l.pago_em && !l.vencimento) throw erro("Informe o vencimento.");
     }
+    // ----- Relatórios: mesmas definições de sql/014_relatorios.sql -----
+    function relVisitas(b, e, un, de, ate) {
+      var dentro = function (x, em) { return x.empresa === e && (!un || x.unidade === un) && diaDe(em) >= de && diaDe(em) <= ate; }, min = function (x, y) { return x && y ? (new Date(y) - new Date(x)) / 60000 : null; };
+      return b.agendamentos.filter(function (a) { return ["concluido", "faltou", "cancelado"].indexOf(a.status) > -1 && dentro(a, a.inicio); }).map(function (a) {
+        var s = b.servicos.filter(function (x) { return x.id === a.servico; })[0], f = a.status === "concluido";
+        return { dia: diaDe(a.inicio), em: a.inicio, unidade: a.unidade, paciente: a.paciente, profissional: a.profissional || null, servico: s ? s.nome : null, tipo: null, situacao: a.status, espera: f ? min(a.chegada_em, a.atendimento_em) : null, duracao: f ? min(a.atendimento_em, a.concluido_em) : null };
+      }).concat(b.atendimentos.filter(function (t) { return !t.agendamento && t.tipo !== "adendo" && t.assinado_em && !t.cancelado_em && dentro(t, t.realizado_em); }).map(function (t) {
+        return { dia: diaDe(t.realizado_em), em: t.realizado_em, unidade: t.unidade, paciente: t.paciente, profissional: t.profissional || null, servico: null, tipo: t.tipo, situacao: "concluido", espera: null, duracao: null };
+      }));
+    }
+    function relContas(b, e, un, de, ate) {
+      return b.cobrancas.filter(function (c) { return c.empresa === e && (!un || c.unidade === un) && ["a_receber", "parcial", "paga"].indexOf(c.status) > -1 && c.fechada_em && diaDe(c.fechada_em) >= de && diaDe(c.fechada_em) <= ate; }).map(function (c) {
+        var t = b.atendimentos.filter(function (x) { return x.id === c.atendimento; })[0], a = b.agendamentos.filter(function (x) { return x.id === c.agendamento; })[0];
+        return Object.assign({}, c, { profissional: (t && t.profissional) || (a && a.profissional) || null });
+      });
+    }
+    function relAcesso(b, e) {
+      var q = membro(b, e), n = function (m) { return PERM.nivel(q, m); };
+      return { dinheiro: n("financeiro") > 0, movimento: n("agenda") > 0 && (n("financeiro") > 0 || PERM.funcoes(q).some(function (f) { return ["dono", "admin", "gerente"].indexOf(f) > -1; })), estoque: n("estoque") > 1 || (n("estoque") > 0 && n("financeiro") > 0) };
+    }
+    function relFeitas(v) { return v.filter(function (x) { return x.situacao === "concluido"; }); }
+    function relClientes(b, v) { var o = {}; relFeitas(v).forEach(function (x) { var c = um(b.pacientes, x.paciente).cliente; if (!o[c] || o[c] < x.em) o[c] = x.em; }); return o; }
+    function relVespera(d) { var x = new Date(d + "T12:00:00"); x.setDate(x.getDate() - 1); return diaDe(x); }
+    function relVoltaram(b, e, un, de, ate) { var agora1 = relClientes(b, relVisitas(b, e, un, de, ate)), antes = relClientes(b, relVisitas(b, e, null, "2000-01-01", relVespera(de))); Object.keys(agora1).forEach(function (k) { if (!antes[k]) delete agora1[k]; }); return agora1; }
+    function relSumidos(b, e) {
+      var ult = relClientes(b, relVisitas(b, e, null, "2000-01-01", hojeDia())), x = new Date(); x.setDate(x.getDate() - 180); var corte = diaDe(x), ontem = new Date(Date.now() - 864e5).toISOString();
+      Object.keys(ult).forEach(function (k) {
+        var pets = b.pacientes.filter(function (p) { return p.cliente === k; });
+        if (diaDe(ult[k]) > corte || !pets.some(function (p) { return !p.obito_em; }) || b.agendamentos.some(function (a) { return pets.some(function (p) { return p.id === a.paciente; }) && ["agendado", "confirmado", "chegou", "em_atendimento"].indexOf(a.status) > -1 && a.inicio >= ontem; })) delete ult[k];
+      });
+      return ult;
+    }
+    function relNovos(b, e, de, ate) { return b.clientes.filter(function (c) { return c.empresa === e && diaDe(c.criado_em) >= de && diaDe(c.criado_em) <= ate; }); }
+    function relMeio(l) { l = l.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }); var n = l.length; return n ? Math.round(n % 2 ? l[(n - 1) / 2] : (l[n / 2 - 1] + l[n / 2]) / 2) : null; }
+    function relGrupo(l, chave, soma) { var o = {}, r = []; l.forEach(function (x) { var k = JSON.stringify(chave(x)); if (!o[k]) { o[k] = Object.assign({}, chave(x)); r.push(o[k]); } soma(o[k], x); }); return r; }
+    function relConta(o) { o.n = (o.n || 0) + 1; }
+    function relSoma(l, k) { return cent(l.reduce(function (s, x) { return s + (x[k] || 0); }, 0)); }
+    // O caixa é o mesmo da tela Financeiro; aqui aceita todas as unidades
+    function relCaixa(b, e, un, de, ate) {
+      var h = hojeDia(), da = function (x) { return x.empresa === e && (!un || x.unidade === un); }, no = function (d) { return d >= de && d <= ate; }, entrou = 0, saiu = 0, cat = {};
+      b.conta_pagamentos.forEach(function (p) { if (!da(um(b.cobrancas, p.conta))) return; if (no(diaDe(p.recebido_em))) entrou += p.valor; if (p.estornado_em && no(diaDe(p.estornado_em))) entrou -= p.valor; });
+      b.lancamentos.forEach(function (l) { if (!da(l) || !l.pago_em || l.cancelado_em || !no(l.pago_em)) return; if (l.tipo === "receita") entrou += l.valor; else { saiu += l.valor; var k = l.categoria || "outras"; cat[k] = cent((cat[k] || 0) + l.valor); } });
+      var ab = b.cobrancas.filter(function (c) { return da(c) && (c.status === "a_receber" || c.status === "parcial"); }).map(function (c) { return { falta: c.total - c.pago, v: c.vencimento }; });
+      return { entrou: cent(entrou), saiu: cent(saiu), categorias: cat, a_receber: relSoma(ab, "falta"), a_receber_vencido: relSoma(ab.filter(function (x) { return x.v && x.v < h; }), "falta") };
+    }
+    function relNumeros(b, e, un, de, ate, ac) {
+      var r = {};
+      if (ac.dinheiro) { var c = relContas(b, e, un, de, ate), x = relCaixa(b, e, un, de, ate); Object.assign(r, { faturado: relSoma(c, "total"), contas: c.length, descontos: relSoma(c, "desconto"), entrou: x.entrou, saiu: x.saiu }); }
+      if (ac.movimento) {
+        var v = relVisitas(b, e, un, de, ate), q = function (s) { return v.filter(function (y) { return y.situacao === s; }).length; };
+        Object.assign(r, { realizados: q("concluido"), faltas: q("faltou"), cancelados: q("cancelado"), espera: relMeio(v.map(function (y) { return y.espera; })), duracao: relMeio(v.map(function (y) { return y.duracao; })), atendidos: Object.keys(relClientes(b, v)).length, voltaram: Object.keys(relVoltaram(b, e, un, de, ate)).length, novos: relNovos(b, e, de, ate).length });
+      }
+      return r;
+    }
+    function relMeses(ate, l, dia, valor) {
+      var r = [], a = +ate.slice(0, 4), m = +ate.slice(5, 7); for (var i = 11; i >= 0; i--) { var x = new Date(a, m - 1 - i, 1, 12), k = diaDe(x).slice(0, 7); r.push({ mes: k, valor: cent(l.reduce(function (s, y) { return s + (dia(y).slice(0, 7) === k ? valor(y) : 0); }, 0)) }); }
+      return r;
+    }
     var CONTA = {
+      relatorio: function (e, un, de, ate, antesDe, antesAte) {
+        return ver(function (b) {
+          var ac = relAcesso(b, e), h12 = new Date(+ate.slice(0, 4), +ate.slice(5, 7) - 12, 1, 12); h12 = diaDe(h12); if (!ac.dinheiro && !ac.movimento && !ac.estoque) throw erro(NEGA);
+          var r = { numeros: relNumeros(b, e, un, de, ate, ac) }, porN = function (x, y) { return y.n - x.n; }; if (antesDe) r.antes = relNumeros(b, e, un, antesDe, antesAte, ac);
+          if (ac.dinheiro) {
+            var c = relContas(b, e, un, de, ate), cx = relCaixa(b, e, un, de, ate), itens = []; c.forEach(function (x) { b.conta_itens.forEach(function (i) { if (i.conta === x.id && !i.retirado_em) itens.push(i); }); });
+            r.dinheiro = { a_receber: cx.a_receber, a_receber_vencido: cx.a_receber_vencido, categorias: cx.categorias, meses: relMeses(ate, relContas(b, e, un, h12, ate), function (x) { return diaDe(x.fechada_em); }, function (x) { return x.total; }),
+              itens: relGrupo(itens, function (i) { var s = b.servicos.filter(function (x) { return x.id === i.servico; })[0], p = b.produtos.filter(function (x) { return x.id === i.produto; })[0]; return { nome: s ? s.nome : p ? p.nome : i.descricao, tipo: s ? "servico" : p ? "produto" : "outro" }; }, function (o, i) { o.quantidade = cent((o.quantidade || 0) + i.quantidade); o.valor = cent((o.valor || 0) + i.quantidade * (i.preco || 0)); }).sort(function (x, y) { return y.valor - x.valor; }),
+              profissionais: relGrupo(c, function (x) { return { id: x.profissional }; }, function (o, x) { o.contas = (o.contas || 0) + 1; o.valor = cent((o.valor || 0) + x.total); }), unidades: relGrupo(c, function (x) { return { id: x.unidade }; }, function (o, x) { o.valor = cent((o.valor || 0) + x.total); }) };
+          }
+          if (ac.movimento) {
+            var v = relVisitas(b, e, un, de, ate), f = relFeitas(v);
+            r.movimento = { meses: relMeses(ate, relFeitas(relVisitas(b, e, un, h12, ate)), function (x) { return x.dia; }, function () { return 1; }), servicos: relGrupo(f, function (x) { return { nome: x.servico, tipo: x.tipo }; }, relConta).sort(porN),
+              especies: relGrupo(f, function (x) { return { especie: um(b.pacientes, x.paciente).especie }; }, relConta).sort(porN), semana: relGrupo(f, function (x) { return { d: new Date(x.dia + "T12:00:00").getDay() || 7 }; }, relConta),
+              profissionais: relGrupo(v.filter(function (x) { return x.situacao !== "cancelado"; }), function (x) { return { id: x.profissional }; }, function (o, x) { o.n = (o.n || 0) + (x.situacao === "concluido" ? 1 : 0); o.faltas = (o.faltas || 0) + (x.situacao === "faltou" ? 1 : 0); }), unidades: relGrupo(f, function (x) { return { id: x.unidade }; }, relConta),
+              sumidos: Object.keys(relSumidos(b, e)).length, animais: relGrupo(b.pacientes.filter(function (p) { return p.empresa === e && !p.obito_em; }), function (p) { return { especie: p.especie }; }, relConta).sort(porN) };
+          }
+          if (ac.estoque) {
+            var q = membro(b, e), custo = PERM.nivel(q, "estoque") > 1 || PERM.nivel(q, "financeiro") > 0;
+            var mv = b.movimentos.filter(function (m) { return m.empresa === e && (!un || m.unidade === un) && diaDe(m.criado_em) >= de && diaDe(m.criado_em) <= ate && !desfeito(b, m); });
+            var saidas = function (motivos) { return relGrupo(mv.filter(function (m) { return m.quantidade < 0 && motivos.indexOf(m.motivo) > -1; }), function (m) { var p = um(b.produtos, m.produto); return { id: p.id, nome: p.nome, unidade: p.unidade }; }, function (o, m) { o.quantidade = cent((o.quantidade || 0) - m.quantidade); var cu = m.custo == null ? um(b.produtos, m.produto).custo : m.custo; if (custo) o.custo = cu == null ? o.custo || null : cent((o.custo || 0) - m.quantidade * cu); }).sort(porNome); };
+            r.estoque = { usados: saidas(["venda", "uso_clinico", "uso_interno"]), perdas: saidas(["perda", "vencido"]) };
+            if (custo) r.estoque.compras = relGrupo(mv.filter(function (m) { return m.motivo === "compra"; }), function (m) { return { nome: um(b.produtos, m.produto).fornecedor }; }, function (o, m) { o.valor = cent((o.valor || 0) + m.quantidade * (m.custo || 0)); o.sem_custo = (o.sem_custo || 0) + (m.custo == null ? 1 : 0); }).sort(function (x, y) { return y.valor - x.valor; });
+          }
+          return r;
+        });
+      },
+      relatorioLista: function (e, un, de, ate, qual) {
+        return ver(function (b) {
+          var ac = relAcesso(b, e), l; if (!ac[qual === "faturado" ? "dinheiro" : "movimento"]) throw erro(NEGA);
+          var visita = { realizados: "concluido", faltas: "faltou", cancelados: "cancelado" }[qual];
+          if (qual === "faturado") l = relContas(b, e, un, de, ate).map(function (c) { return { tela: "conta", id: c.id, animal: c.paciente ? um(b.pacientes, c.paciente).nome : null, tutor: um(b.clientes, c.cliente).nome, em: c.fechada_em, valor: c.total, status: c.status }; });
+          else if (visita) l = relVisitas(b, e, un, de, ate).filter(function (v) { return v.situacao === visita; }).map(function (v) { var p = um(b.pacientes, v.paciente); return { tela: "paciente", id: p.id, animal: p.nome, tutor: um(b.clientes, p.cliente).nome, em: v.em, servico: v.servico, tipo: v.tipo, profissional: v.profissional }; });
+          else {
+            var o = {}; if (qual === "novos") relNovos(b, e, de, ate).forEach(function (c) { o[c.id] = c.criado_em; }); else o = qual === "sumidos" ? relSumidos(b, e) : qual === "voltaram" ? relVoltaram(b, e, un, de, ate) : relClientes(b, relVisitas(b, e, un, de, ate));
+            l = Object.keys(o).map(function (k) { return { tela: "cliente", id: k, tutor: um(b.clientes, k).nome, em: o[k], animal: b.pacientes.filter(function (p) { return p.cliente === k && !p.obito_em; }).map(function (p) { return p.nome; }).sort().join(", ") }; });
+          }
+          return { quantos: l.length, linhas: l.sort(function (x, y) { return y.em.localeCompare(x.em); }).slice(0, 300) };
+        });
+      },
+      registrarRelatorio: function (e) { return fazer(function (b) { if (!PERM.acao(membro(b, e), "exportar")) throw erro("Você não tem permissão para exportar os dados."); anotar(b, e, "empresas", e, "EXPORTACAO", "relatorio"); }); },
       estoque: function (empresa, un) { return ver(function (b) { if (!PERM.nivel(membro(b, empresa), "estoque")) throw erro(NEGA); return b.produtos.filter(function (p) { return p.empresa === empresa; }).sort(porNome).map(function (p) { return prodJson(b, p, un); }); }); },
       produto: function (pid, un) {
         return ver(function (b) {

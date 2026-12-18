@@ -335,7 +335,7 @@
     var html = grupo("Dia a dia", link("inicio", "casa", "Início") + (ve("agenda") ? link("agenda", "agenda", "Agenda") + link("fila", "fila", "Fila") : "") + (clinico() ? link("atendimentos", "prontuario", "Atendimentos") : "") + (podeLembrar() ? link("lembretes", "sino", "Lembretes") : "") +
         BREVE[seg].map(function (b) { return '<a class="breve" aria-disabled="true" tabindex="-1"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + b[1] + '"/></svg>' + b[0] + '<span class="tag">Em breve</span></a>'; }).join("")) +
       grupo("Cadastros", ve("cadastros") ? link("clientes", "pessoas", "Clientes") + link("pacientes", "pata", clin ? "Pacientes" : "Pets") + link("conexao", "conexao", "Conexão Abanô") : "") +
-      grupo("Gestão", (veContas() ? link("contas", "recibo", "Contas") : "") + (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + (ve("estoque") ? link("estoque", "estoque", "Estoque") : "") + link("servicos", "relatorio", "Serviços")) +
+      grupo("Gestão", (veContas() ? link("contas", "recibo", "Contas") : "") + (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + (ve("estoque") ? link("estoque", "estoque", "Estoque") : "") + (veRelatorio() ? link("relatorios", "relatorio", "Relatórios") : "") + link("servicos", "grade", "Serviços")) +
       grupo("Administração", link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") + link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? (estado.assinatura ? link("plano", "recibo", "Plano") : "") + link("historico", "relogio", "Histórico") : ""));
     $("menu-itens").innerHTML = html;
     marcarMenu(); contarFila(); montarNovo();
@@ -389,7 +389,7 @@
   });
 
   var TELAS = { inicio: telaInicio, equipe: telaEquipe, membro: telaMembro, funcionario: telaFuncionario, historico: telaHistorico, plano: telaPlano, unidades: telaUnidades, clinica: telaClinica,
-    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, estoque: telaEstoque, produto: telaProduto, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
+    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, estoque: telaEstoque, produto: telaProduto, relatorios: telaRelatorios, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
   var MENU_DE = { produto: "estoque", conta: "contas", cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos", membro: "equipe", funcionario: "equipe" };
   // Área de cada tela (o prontuário tem aviso próprio)
   var AREA = { estoque: ["estoque", "Estoque"], produto: ["estoque", "Produto"], financeiro: ["financeiro", "Financeiro"], agenda: ["agenda", "Agenda"], fila: ["agenda", "Fila"], clientes: ["cadastros", "Clientes"], cliente: ["cadastros", "Cliente"], pacientes: ["cadastros", "Pacientes"], paciente: ["cadastros", "Paciente"], conexao: ["cadastros", "Conexão Abanô"] };
@@ -1011,7 +1011,7 @@
   function fraseHist(h) {
     var c = h.campos || {}, de = h.resumo ? " <b>" + esc(h.resumo) + "</b>" : "", verbo = { INSERT: "criou", UPDATE: "alterou", DELETE: "apagou" }[h.acao] || h.acao;
     if (h.acao === "LEITURA") return "abriu o prontuário de" + de;
-    if (h.acao === "EXPORTACAO") return "exportou " + ({ clientes: "clientes e pacientes", agenda: "a agenda", vacinas: "vacinas e exames", prontuarios: "os prontuários" }[h.resumo] || "dados");
+    if (h.acao === "EXPORTACAO") return "exportou " + ({ clientes: "clientes e pacientes", agenda: "a agenda", vacinas: "vacinas e exames", prontuarios: "os prontuários", relatorio: "um relatório" }[h.resumo] || "dados");
     if (h.tabela === "atendimentos" && "assinado_em" in c) return "assinou o atendimento de" + de;
     if (h.tabela === "atendimentos" && "cancelado_em" in c) return "cancelou o atendimento de" + de;
     if (h.tabela === "agendamentos" && c.status) {
@@ -2305,6 +2305,160 @@
         ocupado(b, true); D.usarProduto(a.id, { produto: p.id, quantidade: q, cobrar: cobrar }).then(function () { if (cobrar) contaNoAtendimento(a); return de(); }).catch(function (e) { ocupado(b, false); aviso(msg, "erro", esc(traduzir(e))); });
       });
     }).catch(function () {});
+  }
+
+  // ---------- Relatórios ----------
+  // Quem vê o quê: mesma regra de care._rel_acesso (sql/014_relatorios.sql)
+  function acessoRel() {
+    var gerencia = PERM.funcoes(meuAcesso()).some(function (f) { return ["dono", "admin", "gerente"].indexOf(f) > -1; }), mov = ve("agenda") && (ve("financeiro") || gerencia);
+    return { dinheiro: ve("financeiro"), atendimentos: mov, clientes: mov, estoque: PERM.nivel(meuAcesso(), "estoque") > 1 || (ve("estoque") && ve("financeiro")) };
+  }
+  function veRelatorio() { var a = acessoRel(); return a.dinheiro || a.atendimentos || a.estoque; }
+  var ABAS_REL = { dinheiro: "Dinheiro", atendimentos: "Atendimentos", clientes: "Clientes", estoque: "Estoque" }, vistaRel = { dia: dia(new Date()), modo: "mes", todas: false };
+  var SEMANA = ["", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+  function nomeMes(d, jeito) { var s = d.toLocaleDateString("pt-BR", { month: jeito || "long" }).replace(".", ""); return s; }
+  // O período da tela e o anterior, do mesmo tamanho: no mês em andamento compara só até o dia de hoje
+  function periodoRel() {
+    var v = vistaRel, h = dia(new Date()), ano = v.modo === "ano", A = v.dia.getFullYear(), M = v.dia.getMonth();
+    var de = ano ? new Date(A, 0, 1) : new Date(A, M, 1), fim = ano ? new Date(A, 11, 31) : new Date(A, M + 1, 0), aberto = fim >= h, ate = aberto ? h : fim;
+    var aDe = ano ? new Date(A - 1, 0, 1) : new Date(A, M - 1, 1), aFim = ano ? new Date(A - 1, 11, 31) : new Date(A, M, 0);
+    var aAte = !aberto ? aFim : ano ? new Date(A - 1, ate.getMonth(), Math.min(ate.getDate(), new Date(A - 1, ate.getMonth() + 1, 0).getDate())) : new Date(aDe.getFullYear(), aDe.getMonth(), Math.min(ate.getDate(), aFim.getDate()));
+    var curto = function (d) { return d.getDate() + " de " + nomeMes(d); }, nome = ano ? String(A) : nomeMes(de) + " de " + A;
+    return { de: de, ate: ate, aDe: aDe, aAte: aAte, aberto: aberto, ano: ano, nome: nome.charAt(0).toUpperCase() + nome.slice(1),
+      antes: ano ? (aberto ? "1 de janeiro a " + curto(aAte) + " de " + (A - 1) : String(A - 1)) : aberto && aAte < aFim ? "1 a " + curto(aAte) : nomeMes(aDe) + (aDe.getFullYear() !== A ? " de " + aDe.getFullYear() : "") };
+  }
+  function curtoDinheiro(v) { return v >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: v >= 10000 ? 0 : 1 }) + " mil" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 0 }); }
+  function telaRelatorios(t, aba) {
+    var ac = acessoRel(), abas = Object.keys(ABAS_REL).filter(function (k) { return ac[k]; });
+    if (!abas.length) { semAcesso(t, "Relatórios"); return; }
+    if (!estado.unidade) { falhou(t, "Relatórios", { message: "Nenhuma unidade ativa." }); return; }
+    if (abas.indexOf(aba) < 0) aba = abas[0];
+    var v = vistaRel, emp = estado.empresa.id, varias = estado.unidades.length > 1, baixa = PERM.acao(meuAcesso(), "exportar");
+    if (!varias) v.todas = false;
+    var botao = function (attr, val, rot, sim) { return '<button type="button" data-' + attr + '="' + val + '" aria-pressed="' + sim + '">' + rot + "</button>"; };
+    t.innerHTML = cabeca(estado.empresa.nome, "Relatórios", baixa ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" id="re-baixar" disabled>Baixar planilha</button>' : "") +
+      '<div class="fin-topo"><nav class="segmento rolavel" aria-label="Assunto">' + abas.map(function (k) { return '<a href="#relatorios/' + k + '"' + (k === aba ? ' aria-current="true"' : "") + ">" + ABAS_REL[k] + "</a>"; }).join("") + "</nav>" +
+      '<div class="fin-data"><div class="segmento" role="group" aria-label="Período">' + botao("modo", "mes", "Mês", v.modo === "mes") + botao("modo", "ano", "Ano", v.modo === "ano") + '</div><button class="seta" type="button" data-passo="-1" aria-label="Anterior">' + icone("seta-dir") + '</button><b id="re-periodo" aria-live="polite"></b><button class="seta" type="button" data-passo="1" aria-label="Próximo">' + icone("seta-dir") + "</button></div></div>" +
+      (varias ? '<div class="segmento rolavel re-unidade" role="group" aria-label="Unidade">' + botao("todas", "0", esc(estado.unidade.nome), !v.todas) + botao("todas", "1", "Todas as unidades", v.todas) + "</div>" : "") +
+      '<div class="mensagem" id="re-msg" role="status"></div><div id="re-corpo" class="pilha"></div>';
+    var corpo = $("re-corpo"), vez = 0, planilhaDe = null;
+    var marcar = function (attr, b) { t.querySelectorAll("[data-" + attr + "]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); };
+    t.querySelectorAll("[data-modo]").forEach(function (b) { b.addEventListener("click", function () { v.modo = b.dataset.modo; marcar("modo", b); carregar(); }); });
+    t.querySelectorAll("[data-todas]").forEach(function (b) { b.addEventListener("click", function () { v.todas = b.dataset.todas === "1"; marcar("todas", b); carregar(); }); });
+    t.querySelectorAll("[data-passo]").forEach(function (b) { b.addEventListener("click", function () { var n = Number(b.dataset.passo); v.dia = v.modo === "ano" ? new Date(v.dia.getFullYear() + n, Math.min(v.dia.getMonth(), 11), 1) : new Date(v.dia.getFullYear(), v.dia.getMonth() + n, 1); carregar(); }); });
+    if (baixa) $("re-baixar").addEventListener("click", function () {
+      var b = $("re-baixar"), p = planilhaDe; if (!p) return; ocupado(b, true, "Preparando…");
+      D.registrarRelatorio(emp).then(function () { planilha(nomeArquivo("relatorio-" + aba + "-" + p.quando, "csv"), ["Parte", "Item", "Quantidade", "Valor (R$)"], p.linhas); aviso($("re-msg"), "sucesso", "Planilha baixada."); })
+        .catch(function (e) { aviso($("re-msg"), "erro", esc(traduzir(e))); }).then(function () { if (b.isConnected) ocupado(b, false); });
+    });
+    carregar();
+
+    function carregar() {
+      if (dia(v.dia) > new Date()) v.dia = dia(new Date());
+      var minha = ++vez, p = periodoRel(), un = v.todas ? null : estado.unidade.id; planilhaDe = null;
+      $("re-periodo").textContent = p.nome; t.querySelector('[data-passo="1"]').disabled = p.aberto; if (baixa) $("re-baixar").disabled = true; aviso($("re-msg"), "", "");
+      if (!corpo.firstChild) corpo.innerHTML = '<p class="carregando" role="status">Carregando…</p>'; else corpo.setAttribute("aria-busy", "true");
+      D.relatorio(emp, un, isoDia(p.de), isoDia(p.ate), isoDia(p.aDe), isoDia(p.aAte)).then(function (x) {
+        if (minha !== vez || !corpo.isConnected) return;
+        corpo.removeAttribute("aria-busy"); desenhar(x, p, un); if (baixa) $("re-baixar").disabled = !planilhaDe.linhas.length;
+      }).catch(function (e) {
+        if (minha !== vez || !corpo.isConnected) return; corpo.removeAttribute("aria-busy");
+        corpo.innerHTML = semEstoqueAinda(e) ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>Os relatórios estão sendo ligados. Tente de novo daqui a pouco.</span></div>" : '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>";
+      });
+    }
+
+    function desenhar(x, p, un) {
+      var n = x.numeros, a = x.antes || {}, saida = [], reais = function (y) { return (y < 0 ? "− " : "") + dinheiro(Math.abs(y)); }, cru = function (y) { return y == null ? "" : Number(y).toFixed(2).replace(".", ","); }, inteiro = function (y) { return numeroTxt(y); };
+      var guardarLinha = function (parte, item, q, val) { saida.push([parte, item, q == null ? "" : String(q).replace(".", ","), val == null ? "" : cru(val)]); };
+      // abre: lista por trás do número · #tela: leva para lá · vazio: só mostra
+      var kpi = function (rot, valor, fmt, antes, abre, sub, cl) {
+        var dentro = "<span><small>" + rot + '</small><strong class="' + (cl || "") + '">' + (valor == null ? "—" : fmt(valor)) + "</strong><em>" + (sub || (antes == null ? "" : "antes: " + fmt(antes))) + "</em></span>";
+        guardarLinha("Resumo", rot, fmt === reais ? null : valor == null ? "" : valor, fmt === reais ? valor : null);
+        return !abre || !valor ? '<div class="kpi sem-icone parado">' + dentro + "</div>" : abre === "caixa" ? '<button class="kpi sem-icone" type="button" data-caixa>' + dentro + "</button>" : '<button class="kpi sem-icone" type="button" data-ver="' + abre + '" aria-expanded="false" aria-controls="re-lista">' + dentro + "</button>";
+      };
+      var kpis = function (l) { return '<div><div class="kpis' + (l.length === 3 ? " quantos-3" : "") + '">' + l.join("") + '</div><p class="re-nota">“Antes” é ' + esc(p.antes) + '.</p></div><section class="cc-cartao" id="re-lista" hidden></section>'; };
+      // Linhas com uma barra fina embaixo: uma cor só, o número sempre escrito
+      var barras = function (titulo, l, fmt, vazio, o) {
+        o = o || {}; var max = l.reduce(function (m, y) { return Math.max(m, y.valor || 0); }, 0), corta = l.length > 9 ? 8 : l.length;
+        l.forEach(function (y) { guardarLinha(titulo, y.nome, y.quantidade != null ? y.quantidade : fmt === reais ? null : y.valor, fmt === reais ? y.valor : null); });
+        if (o.desconto) guardarLinha(titulo, "Descontos", null, -o.desconto);
+        return '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>' + titulo + "</h2></div>" + (o.nota ? '<p class="apoio re-sob">' + o.nota + "</p>" : "") + (l.length ? '<ul class="linhas re-barras">' + l.map(function (y, i) {
+          var d = '<span class="linha-info">' + esc(y.nome) + (y.sub ? "<small>" + esc(y.sub) + "</small>" : "") + '</span><b class="valor">' + (y.txt || (y.valor == null ? "—" : fmt(y.valor))) + "</b>" + (y.valor != null ? '<i class="re-barra" aria-hidden="true"><i style="width:' + (max ? Math.max(1, Math.round(y.valor / max * 100)) : 0) + '%"></i></i>' : "");
+          return "<li" + (i >= corta ? " hidden" : "") + ">" + (y.href ? '<a class="linha-link" href="' + y.href + '">' + d + "</a>" : d) + "</li>";
+        }).join("") + (o.desconto ? '<li><span class="linha-info">Descontos</span><b class="valor">− ' + dinheiro(o.desconto) + "</b></li>" : "") + "</ul>" + (corta < l.length ? '<button class="cc-link botao-link re-mais" type="button">Ver todos (' + l.length + ")</button>" : "") : '<p class="apoio">' + vazio + "</p>") + "</section>";
+      };
+      // Colunas por mês. Tocar num mês abre o relatório dele
+      var meses = function (titulo, l, fmt, curto) {
+        var max = l.reduce(function (m, y) { return Math.max(m, y.valor); }, 0), todos = p.ano ? l.filter(function (y) { return y.mes.slice(0, 4) === String(p.de.getFullYear()); }) : l.slice(-6);
+        max = todos.reduce(function (m, y) { return Math.max(m, y.valor); }, 0);
+        todos.forEach(function (y) { guardarLinha(titulo, y.mes.slice(5) + "/" + y.mes.slice(0, 4), fmt === reais ? null : y.valor, fmt === reais ? y.valor : null); });
+        return '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>' + titulo + "</h2></div>" + (max ? '<ol class="re-meses' + (todos.length > 7 ? " muitos" : "") + '">' + todos.map(function (y) {
+          var d = deIsoDia(y.mes + "-01"), atual = !p.ano && y.mes === isoDia(p.de).slice(0, 7), rot = nomeMes(d) + " de " + d.getFullYear() + ": " + fmt(y.valor) + (y.mes === hojeIso().slice(0, 7) ? " até agora" : "");
+          return '<li><button type="button" data-mes="' + y.mes + '" title="' + esc(rot) + '" aria-label="' + esc(rot) + '"' + (atual ? ' aria-current="true"' : "") + "><em>" + (y.valor ? curto(y.valor) : "") + '</em><i style="height:' + Math.round(y.valor / max * 100) + '%"></i><span>' + nomeMes(d, "short") + "</span></button></li>";
+        }).join("") + "</ol>" : '<p class="apoio">Ainda não há nada para mostrar por mês.</p>') + "</section>";
+      };
+      var duas = function (esq, dir) { return '<div class="conta-grade"><div class="pilha">' + esq + '</div><div class="pilha">' + dir + "</div></div>"; };
+      var pessoa = function (id) { return id ? nomeProfissional(id) || "Quem já saiu da equipe" : "Sem profissional"; }, unidade = function (id) { return (estado.unidades.filter(function (u) { return u.id === id; })[0] || {}).nome || "Outra unidade"; };
+      // Ordem alfabética: quantidade não mede a qualidade de ninguém
+      var alfa = function (l) { return l.sort(function (y, z) { return y.nome.localeCompare(z.nome, "pt-BR"); }); }, maior = function (y, z) { return z.valor - y.valor; };
+      var notaGente = "Em ordem alfabética. Casos difíceis levam mais tempo, então compare com cuidado.", html;
+
+      if (aba === "dinheiro") {
+        var m = x.dinheiro, res = n.entrou - n.saiu, vai = !p.ano && !v.todas ? "caixa" : "";
+        html = kpis([kpi("Faturado", n.faturado, reais, a.faturado, "faturado"), kpi("Valor médio por conta", n.contas ? n.faturado / n.contas : null, reais, a.contas ? a.faturado / a.contas : null, "faturado", n.contas ? null : "nenhuma conta fechada"), kpi("Entrou", n.entrou, reais, a.entrou, vai), kpi("Saiu", n.saiu, reais, a.saiu, vai)]) +
+          '<p class="fin-res">Resultado: <b class="' + (res < 0 ? "muito" : "") + '">' + reais(res) + "</b> <small>entrou menos saiu. Faturado é o que foi fechado em conta, pago ou não.</small></p>" +
+          duas(meses("Faturado por mês", m.meses, reais, curtoDinheiro) + barras("O que mais trouxe dinheiro", m.itens.map(function (i) { return { nome: i.nome, sub: inteiro(i.quantidade) + (i.tipo === "produto" ? " do estoque" : i.quantidade === 1 ? " vez" : " vezes"), quantidade: i.quantidade, valor: i.valor }; }), reais, "Nenhuma conta fechada neste período.", { desconto: n.descontos }),
+            (m.a_receber ? '<section class="cc-cartao"><ul class="linhas"><li><a class="linha-link" href="#contas/receber"><span class="linha-info">Falta receber hoje<small>' + (m.a_receber_vencido ? dinheiro(m.a_receber_vencido) + " já venceu" : "nada vencido") + '</small></span><b class="valor ' + (m.a_receber_vencido ? "medio" : "") + '">' + dinheiro(m.a_receber) + "</b>" + icone("seta-dir") + "</a></li></ul></section>" : "") +
+            (v.todas ? barras("Por unidade", m.unidades.map(function (u) { return { nome: unidade(u.id), valor: u.valor }; }).sort(maior), reais, "Nenhuma conta fechada neste período.") : "") +
+            barras("Por profissional", alfa(m.profissionais.map(function (g) { return { nome: pessoa(g.id), sub: plural(g.contas, "conta", "contas"), quantidade: g.contas, valor: g.valor }; })), reais, "Nenhuma conta fechada neste período.", { nota: notaGente }) +
+            barras("Com o que saiu", Object.keys(m.categorias).map(function (k) { return { nome: CATEG_DESPESA[k] || k, valor: m.categorias[k] }; }).sort(maior), reais, "Nenhuma despesa paga neste período."));
+      } else if (aba === "atendimentos") {
+        var mo = x.movimento, marcados = n.realizados + n.faltas, min = function (y) { return y < 60 ? inteiro(y) + " min" : Math.floor(y / 60) + " h " + (y % 60 ? y % 60 + " min" : ""); };
+        html = kpis([kpi("Realizados", n.realizados, inteiro, a.realizados, "realizados"), kpi("Faltas", n.faltas, inteiro, a.faltas, "faltas", n.faltas ? Math.round(n.faltas / marcados * 100) + "% dos que eram esperados · antes: " + a.faltas : null, n.faltas / marcados >= 0.2 ? "medio" : ""), kpi("Cancelados", n.cancelados, inteiro, a.cancelados, "cancelados"), kpi("Tempo de espera", n.espera, min, a.espera, "")]) +
+          (n.duracao != null ? '<p class="fin-res">Um atendimento leva perto de <b>' + min(n.duracao) + "</b> <small>Nos dois tempos, metade foi mais rápida e metade mais demorada.</small></p>" : "") +
+          duas(meses("Atendimentos por mês", mo.meses, inteiro, inteiro) + barras("O que foi feito", mo.servicos.map(function (s) { return { nome: s.nome || TIPOS_ATEND[s.tipo] || "Sem serviço definido", sub: s.tipo ? "sem horário na agenda" : "", valor: s.n }; }), inteiro, "Nenhum atendimento neste período."),
+            (v.todas ? barras("Por unidade", mo.unidades.map(function (u) { return { nome: unidade(u.id), valor: u.n }; }).sort(maior), inteiro, "Nenhum atendimento neste período.") : "") +
+            barras("Por profissional", alfa(mo.profissionais.map(function (g) { return { nome: pessoa(g.id), sub: g.faltas ? plural(g.faltas, "falta", "faltas") + " de clientes" : "", valor: g.n }; })), inteiro, "Nenhum atendimento neste período.", { nota: notaGente }) +
+            barras("Dias da semana", mo.semana.length ? [1, 2, 3, 4, 5, 6, 7].map(function (d) { return { nome: SEMANA[d], valor: (mo.semana.filter(function (y) { return y.d === d; })[0] || { n: 0 }).n }; }).filter(function (y, i) { return i < 5 || y.valor; }) : [], inteiro, "Nenhum atendimento neste período.") +
+            barras("Espécies atendidas", mo.especies.map(function (s) { return { nome: ESPECIES[s.especie] || s.especie, valor: s.n }; }), inteiro, "Nenhum atendimento neste período."));
+      } else if (aba === "clientes") {
+        var mc = x.movimento, total = mc.animais.reduce(function (s, y) { return s + y.n; }, 0);
+        html = kpis([kpi("Clientes novos", n.novos, inteiro, a.novos, "novos"), kpi("Clientes atendidos", n.atendidos, inteiro, a.atendidos, "atendidos"), kpi("Já tinham vindo antes", n.voltaram, inteiro, a.voltaram, "voltaram"), kpi("Sumidos", mc.sumidos, inteiro, null, "sumidos", "não vêm há 6 meses", mc.sumidos ? "medio" : "")]) +
+          (v.todas || !varias ? "" : '<p class="apoio">Clientes novos, sumidos e animais contam a empresa toda, porque o cadastro é um só.</p>') +
+          duas(barras("Animais cadastrados", mc.animais.map(function (s) { return { nome: ESPECIES[s.especie] || s.especie, valor: s.n }; }), inteiro, "Nenhum animal cadastrado.", { nota: total ? plural(total, "animal", "animais") + " no total" : "" }),
+            '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>Trazer de volta</h2></div><ul class="linhas"><li>' + (mc.sumidos ? '<button class="linha-link re-abre" type="button" data-ver="sumidos"><span class="linha-info">Ver quem sumiu<small>sem visita há 6 meses e sem horário marcado</small></span><b class="valor">' + mc.sumidos + "</b>" + icone("seta-dir") + "</button>" : '<span class="linha-info">Ninguém sumiu<small>todos vieram nos últimos 6 meses ou têm horário marcado</small></span>') + "</li>" +
+            (podeLembrar() ? '<li><a class="linha-link" href="#lembretes"><span class="linha-info">Vacinas e retornos<small>quem está na hora de chamar</small></span>' + icone("seta-dir") + "</a></li>" : "") + "</ul></section>");
+      } else {
+        var es = x.estoque, comCusto = !!es.compras, soma = function (l, k) { return l.reduce(function (s, y) { return s + (y[k] || 0); }, 0); };
+        var prod = function (l) { return l.map(function (y) { return { nome: y.nome, sub: comCusto ? qtdTxt(y.quantidade, y.unidade) : "", quantidade: y.quantidade, valor: comCusto ? y.custo : null, txt: comCusto ? (y.custo == null ? "sem custo" : "") : esc(qtdTxt(y.quantidade, y.unidade)), href: "#produto/" + esc(y.id) }; }).sort(function (y, z) { return (z.valor || 0) - (y.valor || 0); }); };
+        html = (comCusto ? '<div class="kpis quantos-3">' + [kpi("Comprado", soma(es.compras, "valor"), reais, null, "", "entradas por compra"), kpi("Usado e vendido", soma(es.usados, "custo"), reais, null, "", "pelo custo"), kpi("Perdido", soma(es.perdas, "custo"), reais, null, "", "quebra e vencidos, pelo custo", soma(es.perdas, "custo") ? "medio" : "")].join("") + "</div>" : "") +
+          duas(barras("Usado e vendido", prod(es.usados), reais, "Nada saiu do estoque neste período."),
+            barras("Perdas", prod(es.perdas), reais, "Nenhuma perda neste período.") + (comCusto ? barras("Compras por fornecedor", es.compras.map(function (y) { return { nome: y.nome || "Sem fornecedor", sub: y.sem_custo ? plural(y.sem_custo, "entrada sem custo", "entradas sem custo") : "", valor: y.valor }; }), reais, "Nenhuma compra neste período.") : "") +
+            '<section class="cc-cartao"><ul class="linhas"><li><a class="linha-link" href="#estoque/acabando"><span class="linha-info">Produtos acabando hoje</span>' + icone("seta-dir") + '</a></li><li><a class="linha-link" href="#estoque/validade"><span class="linha-info">Vencidos ou vencendo</span>' + icone("seta-dir") + "</a></li></ul></section>");
+      }
+      corpo.innerHTML = html; planilhaDe = { linhas: saida, quando: isoDia(p.de).slice(0, p.ano ? 4 : 7) };
+      corpo.querySelectorAll(".re-mais").forEach(function (b) { b.addEventListener("click", function () { b.parentNode.querySelectorAll("li[hidden]").forEach(function (l) { l.hidden = false; }); b.remove(); }); });
+      corpo.querySelectorAll("[data-mes]").forEach(function (b) { b.addEventListener("click", function () { v.dia = deIsoDia(b.dataset.mes + "-01"); v.modo = "mes"; marcar("modo", t.querySelector('[data-modo="mes"]')); carregar(); }); });
+      corpo.querySelectorAll("[data-caixa]").forEach(function (b) { b.addEventListener("click", function () { vistaCaixa.modo = "mes"; vistaCaixa.dia = p.de; location.hash = "financeiro"; }); });
+      corpo.querySelectorAll("[data-ver]").forEach(function (b) { b.addEventListener("click", function () { abrirLista(b.dataset.ver, p, un); }); });
+    }
+
+    var TITULOS = { faturado: "Contas fechadas", realizados: "Atendimentos realizados", faltas: "Quem faltou", cancelados: "Cancelados", atendidos: "Clientes atendidos", voltaram: "Já tinham vindo antes", novos: "Clientes novos", sumidos: "Sem visita há 6 meses" };
+    function abrirLista(qual, p, un) {
+      var cx = $("re-lista"), era = !cx.hidden && cx.dataset.qual === qual;
+      var marca = function (k) { corpo.querySelectorAll(".kpi[data-ver]").forEach(function (b) { b.setAttribute("aria-expanded", String(b.dataset.ver === k)); }); };
+      if (era) { cx.hidden = true; cx.dataset.qual = ""; marca(""); return; }
+      cx.hidden = false; cx.dataset.qual = qual; marca(qual); cx.innerHTML = '<p class="carregando" role="status">Carregando…</p>';
+      D.relatorioLista(emp, un, isoDia(p.de), isoDia(p.ate), qual).then(function (r) {
+        if (!cx.isConnected || cx.dataset.qual !== qual) return;
+        cx.innerHTML = '<div class="cc-cartao-topo"><h2 tabindex="-1">' + TITULOS[qual] + " (" + r.quantos + ')</h2><button class="cc-link botao-link" type="button">Fechar</button></div><ul class="linhas">' + r.linhas.map(function (l) {
+          var sub = l.tela === "conta" ? [data(l.em), (STATUS_CONTA[l.status] || [""])[0]] : l.tela === "paciente" ? [dataHora(l.em), l.servico || TIPOS_ATEND[l.tipo], l.profissional ? nomeProfissional(l.profissional) : ""] : [l.animal, (qual === "novos" ? "cadastro em " : "última visita em ") + data(l.em)];
+          return '<li><a class="linha-link" href="#' + l.tela + "/" + esc(l.id) + '"><span class="linha-info"><b>' + esc(l.tela === "cliente" ? l.tutor : [l.animal, l.tutor].filter(Boolean).join(" · ")) + "</b><small>" + esc(sub.filter(Boolean).join(" · ")) + "</small></span>" + (l.valor != null ? '<b class="valor">' + dinheiro(l.valor) + "</b>" : "") + icone("seta-dir") + "</a></li>";
+        }).join("") + "</ul>" + (r.quantos > r.linhas.length ? '<p class="apoio">Mostrando os 300 mais recentes.</p>' : "");
+        cx.querySelector("button").addEventListener("click", function () { cx.hidden = true; cx.dataset.qual = ""; marca(""); });
+        cx.querySelector("h2").focus({ preventScroll: true }); cx.scrollIntoView({ block: "nearest" });
+      }).catch(function (e) { if (cx.isConnected) { cx.innerHTML = '<div class="mensagem"></div>'; aviso(cx.firstChild, "erro", esc(traduzir(e))); } });
+    }
   }
 
   // Tela: Agenda
