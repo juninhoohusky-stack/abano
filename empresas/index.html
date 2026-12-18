@@ -86,6 +86,11 @@
   .plano{padding:var(--e-5);border-radius:var(--raio-md);background:rgba(255,255,255,.06);border:1px solid rgba(191,224,242,.16)}
   .plano b{display:block;font-size:var(--t-xl);font-weight:800;font-family:"Manrope",sans-serif;color:#fff}
   .plano p{font-size:var(--t-sm);line-height:1.45;margin-top:var(--e-1);color:#C9DBE7}
+  .plano strong{display:block;margin-top:var(--e-1);font-size:var(--t-lg);font-weight:800;color:#fff;white-space:nowrap}
+  .plano strong small{font-size:var(--t-sm);font-weight:400;color:#C9DBE7}
+  .modulos .vem{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:var(--raio-pill);background:rgba(191,224,242,.18);color:#fff;font-size:var(--t-xs);font-style:normal;font-weight:700}
+  .nota-planos a{color:#fff;font-weight:700}
+  .care-form .form-bloco>p a{color:var(--c-marinho);font-weight:700}
   .nota-planos{font-size:var(--t-sm);margin-top:var(--e-3);color:#C9DBE7}
 
   .care-form{background:#fff;color:var(--c-marinho);border-radius:var(--raio);padding:var(--e-8);box-shadow:0 18px 40px rgba(10,24,40,.35)}
@@ -251,14 +256,15 @@
       <div class="care">
         <div class="care-topo">
           <h2 class="care-nome" id="care-titulo"><img src="care/img/logo-escuro.svg" alt="Abanô Care" width="320" height="59"></h2>
-          <span class="selo-breve">Em breve</span>
+          <span class="selo-breve">Já disponível</span>
         </div>
-        <p class="care-lead">Sistema de gestão para clínicas veterinárias, conectado aos tutores do Abanô. Agenda, prontuário, vacinas, financeiro e estoque num lugar só. Começa pelas clínicas e depois chega a hospitais, pet shops, banho e tosa, adestradores e hospedagens.</p>
-        <p class="care-mais"><a href="care/" class="btn btn-care">Ver a página do Abanô Care</a> <a href="care/painel/" class="btn btn-care-contorno">Entrar no painel</a></p>
+        <p class="care-lead">Sistema de gestão para clínicas veterinárias, conectado aos tutores do Abanô. Agenda, prontuário, vacinas e financeiro num lugar só. O painel completo é para clínicas e hospitais. Pet shops, banho e tosa, adestradores e hospedagens já podem usar a agenda, os clientes, os serviços e a equipe.</p>
+        <p class="care-mais"><a href="care/entrar/?modo=criar" class="btn btn-care">Começar teste grátis</a> <a href="care/" class="btn btn-care-contorno">Conhecer o sistema</a></p>
+        <p class="nota-planos">15 dias grátis, sem cartão. Já tem conta? <a href="care/painel/">Entrar no painel</a></p>
 
         <div class="care-grade">
           <div>
-            <h3>O que vem no sistema</h3>
+            <h3>O que tem no sistema</h3>
             <ul class="modulos">
               <li class="destaque"><b>Conexão Abanô</b><span>O cadastro da clínica se liga à conta que o tutor já tem no Abanô, com autorização dele.</span></li>
               <li><b>Agenda</b><span>Consultas, retornos e procedimentos</span></li>
@@ -267,9 +273,9 @@
               <li><b>Vacinas</b><span>Aplicações e lembretes de reforço</span></li>
               <li><b>Exames</b><span>Pedidos e resultados</span></li>
               <li><b>Financeiro</b><span>Receitas, despesas e pagamentos</span></li>
-              <li><b>Estoque</b><span>Produtos e medicamentos</span></li>
+              <li><b>Estoque <em class="vem">Em breve</em></b><span>Produtos e medicamentos</span></li>
               <li><b>Equipe</b><span>Usuários e permissões por função</span></li>
-              <li><b>Painel e relatórios</b><span>Indicadores da clínica</span></li>
+              <li><b>Relatórios <em class="vem">Em breve</em></b><span>Indicadores da clínica</span></li>
             </ul>
 
             <h3>Como a Conexão Abanô funciona</h3>
@@ -282,17 +288,17 @@
 
             <h3>Planos</h3>
             <div class="planos">
-              <div class="plano"><b>Start</b><p>O essencial para clínicas pequenas e profissionais que estão começando.</p></div>
-              <div class="plano"><b>Pro</b><p>Gestão completa para clínicas em crescimento.</p></div>
-              <div class="plano"><b>Business</b><p>Várias unidades, integrações e automações.</p></div>
+              <div class="plano"><b>Start</b><strong>R$ 149,90<small>/mês</small></strong><p>Até 2 pessoas. O essencial para quem está começando.</p></div>
+              <div class="plano"><b>Pro</b><strong>R$ 249,90<small>/mês</small></strong><p>Até 5 pessoas. Para clínicas em crescimento.</p></div>
+              <div class="plano"><b>Business</b><strong>R$ 399,90<small>/mês</small></strong><p>Até 10 pessoas e várias unidades.</p></div>
             </div>
-            <p class="nota-planos">Preços e limites de cada plano serão divulgados no lançamento. Quem entrar na lista fica sabendo primeiro.</p>
+            <p class="nota-planos">Comece com 15 dias grátis e escolha o plano depois. <a href="care/#planos">Comparar os planos</a></p>
           </div>
 
           <div class="care-form">
             <div class="form-bloco">
-              <h3>Quero saber quando lançar</h3>
-              <p>Deixe seu contato. Vamos chamar as primeiras clínicas para testar o Abanô Care antes do lançamento.</p>
+              <h3>Prefere uma demonstração?</h3>
+              <p>Deixe seu contato e mostramos o sistema por vídeo. Se quiser começar agora, é só <a href="care/entrar/?modo=criar">criar a conta</a>.</p>
               <form class="emp-form" id="form-care" data-interesse="care" novalidate>
                 <p class="escondido" aria-hidden="true"><label>Não preencha: <input name="campo-robo" tabindex="-1" autocomplete="off"></label></p>
 
@@ -352,12 +358,12 @@
                 </label>
 
                 <p class="form-aviso" role="alert" hidden></p>
-                <button type="submit" class="btn">Entrar na lista</button>
+                <button type="submit" class="btn">Pedir demonstração</button>
               </form>
             </div>
             <div class="form-ok" tabindex="-1" role="status" hidden>
-              <h3>Você está na lista!</h3>
-              <p>Obrigado pelo interesse. Avisamos pelo e-mail ou WhatsApp que você informou assim que o Abanô Care abrir para testes.</p>
+              <h3>Pedido recebido!</h3>
+              <p>Obrigado pelo interesse. Vamos falar com você pelo e-mail ou WhatsApp que informou para marcar a demonstração.</p>
             </div>
           </div>
         </div>

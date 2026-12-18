@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/">
 <title>Abanô Care: gestão para clínicas veterinárias e negócios pet</title>
-<meta name="description" content="Plataforma de gestão empresarial para o mercado pet: clientes, animais, agenda, atendimentos, vacinas, financeiro, estoque e equipe em um só lugar, integrada ao ecossistema Abanô.">
+<meta name="description" content="Plataforma de gestão empresarial para o mercado pet: clientes, animais, agenda, atendimentos, vacinas, financeiro e equipe em um só lugar, integrada ao ecossistema Abanô.">
 <meta name="theme-color" content="#203B59">
 <link rel="canonical" href="https://abano.com.br/care/">
 <link rel="icon" href="care/img/favicon.svg" type="image/svg+xml">
@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="care/care.css?v=20261215c">
+<link rel="stylesheet" href="care/care.css?v=20261218a">
 <script src="lista.js" defer></script>
 <script src="empresas.js?v=20261215a" defer></script>
 </head>
@@ -55,14 +55,14 @@
     <nav aria-label="Seções da página">
       <ul>
         <li><a href="care/#gestao">Gestão</a></li>
-        <li><a href="care/#automacao">Automação</a></li>
+        <li><a href="care/#automacao">Lembretes</a></li>
         <li><a href="care/#conexao">Conexão Abanô</a></li>
         <li><a href="care/#planos">Planos</a></li>
         <li><a href="care/#perguntas">Dúvidas</a></li>
       </ul>
     </nav>
     <a class="topo-entrar" href="care/painel/">Entrar</a>
-    <a class="botao botao-principal" href="care/#demonstracao"><span class="so-grande">Solicitar demonstração</span><span class="so-celular">Demonstração</span></a>
+    <a class="botao botao-principal" href="care/entrar/?modo=criar"><span class="so-grande">Começar teste grátis</span><span class="so-celular">Teste grátis</span></a>
   </div>
 </header>
 
@@ -75,9 +75,10 @@
         <h1 id="titulo-principal">Muito mais que gestão. <span>Um ecossistema de conexões.</span></h1>
         <p class="linha-fina">Sua empresa merece uma gestão mais simples, organizada e integrada. Clientes, animais, agenda, atendimentos, financeiro e equipe em uma única plataforma.</p>
         <div class="acoes">
-          <a class="botao botao-claro" href="care/#demonstracao">Solicitar demonstração <svg class="icone" aria-hidden="true"><use href="#i-seta"/></svg></a>
-          <a class="botao botao-contorno" href="care/#gestao">Ver o que tem</a>
+          <a class="botao botao-claro" href="care/entrar/?modo=criar">Começar teste grátis <svg class="icone" aria-hidden="true"><use href="#i-seta"/></svg></a>
+          <a class="botao botao-contorno" href="care/painel/?demo=1">Ver uma clínica de exemplo</a>
         </div>
+        <p class="sob-acoes">Já disponível para clínicas veterinárias. 15 dias grátis, sem cartão.</p>
       </div>
 
       <div class="painel" role="img" aria-label="Exemplo da tela de agenda do Abanô Care, com três atendimentos do dia e um aviso de vacina enviada ao app do tutor">
@@ -102,12 +103,12 @@
       <div class="chamada">
         <p class="sobre">O que é a Abanô Care</p>
         <h2 id="t-apresenta">Sua clínica em um só lugar.</h2>
-        <p>A Abanô Care é uma plataforma completa de gestão empresarial para o mercado pet. Reúna clientes, animais, atendimentos, agenda, financeiro, estoque, equipe e automações em um único ambiente.</p>
+        <p>A Abanô Care é uma plataforma completa de gestão empresarial para o mercado pet. Reúna clientes, animais, atendimentos, agenda, financeiro e equipe em um único ambiente.</p>
         <p>E existe algo além da gestão: sua empresa passa a fazer parte do ecossistema Abanô, uma comunidade que conecta tutores, animais, serviços e empresas do mercado pet.</p>
       </div>
       <div class="pilares">
-        <div class="pilar"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg></span><div><h3>Gestão</h3><p>Organização e controle do seu negócio, do cadastro ao relatório.</p></div></div>
-        <div class="pilar"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-raio"/></svg></span><div><h3>Inteligência</h3><p>Automação e praticidade para tirar tarefas manuais da rotina.</p></div></div>
+        <div class="pilar"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg></span><div><h3>Gestão</h3><p>Organização e controle do seu negócio, do cadastro ao caixa.</p></div></div>
+        <div class="pilar"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-raio"/></svg></span><div><h3>Inteligência</h3><p>Praticidade para tirar tarefas manuais da rotina.</p></div></div>
         <div class="pilar pilar-destaque"><span class="marca-icone"><svg class="icone" aria-hidden="true"><use href="#i-conexao"/></svg></span><div><h3>Conexão</h3><p>Integração com o ecossistema Abanô, com autorização do tutor.</p></div></div>
       </div>
     </div>
@@ -123,13 +124,13 @@
       <ul class="modulos">
         <li><svg class="icone" aria-hidden="true"><use href="#i-pessoas"/></svg><h3>Clientes</h3><p>Cadastro dos tutores com contatos, histórico e preferências.</p></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-pata"/></svg><h3>Animais</h3><p>Ficha de cada paciente com espécie, raça, peso e todo o histórico.</p></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><h3>Agenda</h3><p>Consultas, retornos e procedimentos por profissional e por sala.</p></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-prontuario"/></svg><h3>Atendimento e prontuário</h3><p>Anamnese, exame, diagnóstico, prescrição e anexos no mesmo lugar.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><h3>Agenda</h3><p>Consultas, retornos e procedimentos por profissional, com fila de atendimento.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-prontuario"/></svg><h3>Atendimento e prontuário</h3><p>Anamnese, exame, diagnóstico, conduta e receita no mesmo lugar.</p></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-vacina"/></svg><h3>Vacinas e procedimentos</h3><p>Controle de doses, lotes e próximas datas de cada animal.</p></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-financeiro"/></svg><h3>Financeiro</h3><p>Recebimentos, despesas e caixa do dia, sem fechar conta no papel.</p></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-estoque"/></svg><h3>Estoque</h3><p>Medicamentos, vacinas e produtos com entradas, saídas e alertas.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-estoque"/></svg><h3>Estoque <span class="em-breve">Em breve</span></h3><p>Medicamentos, vacinas e produtos com entradas, saídas e alertas.</p></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-equipe"/></svg><h3>Equipe e permissões</h3><p>Cada pessoa vê só o que precisa: veterinário, recepção, financeiro.</p></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-relatorio"/></svg><h3>Relatórios e indicadores</h3><p>Atendimentos, faturamento e retornos em números fáceis de ler.</p></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-relatorio"/></svg><h3>Relatórios e indicadores <span class="em-breve">Em breve</span></h3><p>Atendimentos, faturamento e retornos em números fáceis de ler.</p></li>
       </ul>
     </div>
   </section>
@@ -145,7 +146,7 @@
         <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Histórico do animal à mão</b><span>Consultas, vacinas, exames e prescrições em uma linha do tempo.</span></div></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Recepção sem fila de papel</b><span>Encontre o tutor pelo nome ou telefone e veja a agenda do dia num olhar.</span></div></li>
         <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Equipe alinhada</b><span>Permissões por função e registro de quem fez cada alteração.</span></div></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Decisões com números</b><span>Relatórios simples para acompanhar o mês sem montar planilha.</span></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Dinheiro à vista</b><span>O que entrou, o que saiu e o que falta receber, sem montar planilha.</span></div></li>
       </ul>
     </div>
   </section>
@@ -154,22 +155,22 @@
     <div class="envolve duas-colunas">
       <div>
         <div class="chamada">
-          <p class="sobre">Inteligência e automação</p>
+          <p class="sobre">Lembretes</p>
           <h2 id="t-automacao">A plataforma lembra por você.</h2>
-          <p>Tarefas repetitivas ficam por conta do sistema, e a equipe ganha tempo para o atendimento.</p>
+          <p>O sistema organiza quem precisa voltar, e a equipe ganha tempo para o atendimento.</p>
         </div>
         <ul class="lista-check">
-          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Lembretes de vacinas e retornos</b><span>A próxima dose já entra na agenda quando a vacina é aplicada.</span></div></li>
-          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Comunicação com clientes</b><span>Confirmações e avisos sem precisar mandar mensagem um por um.</span></div></li>
-          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Integrações</b><span>Preparada para conversar com outros sistemas que você já usa.</span></div></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Lembretes de vacinas e retornos</b><span>A próxima dose entra na lista de lembretes quando a vacina é registrada.</span></div></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Mensagem pronta no WhatsApp</b><span>Um toque abre a conversa com o texto já escrito. É só enviar.</span></div></li>
+          <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><div><b>Envio automático e integrações <span class="em-breve">Em breve</span></b><span>Avisos que saem sozinhos e conversa com outros sistemas.</span></div></li>
         </ul>
       </div>
-      <div class="cartao-lembrete" aria-label="Exemplo de lembretes automáticos">
-        <h3>Próximos lembretes automáticos</h3>
-        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-vacina"/></svg><div>Reforço da antirrábica do Thor<small>Aviso ao tutor 7 dias antes</small></div></div>
-        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><div>Retorno do Bento<small>Confirmação no dia anterior</small></div></div>
-        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg><div>Vermífugo da Mia<small>Lembrete a cada 3 meses</small></div></div>
-        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-estoque"/></svg><div>Vacina V10 abaixo do mínimo<small>Alerta para a equipe</small></div></div>
+      <div class="cartao-lembrete" aria-label="Exemplo de lembretes">
+        <h3>Próximos lembretes</h3>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-vacina"/></svg><div>Reforço da antirrábica do Thor<small>Vence em 7 dias</small></div></div>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><div>Retorno do Bento<small>Falta marcar</small></div></div>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-vacina"/></svg><div>Vacina V5 da Mia<small>Atrasada há 3 dias</small></div></div>
+        <div class="lembrete"><svg class="icone" aria-hidden="true"><use href="#i-agenda"/></svg><div>Retorno da Luna<small>Previsto para esta semana</small></div></div>
       </div>
     </div>
   </section>
@@ -199,16 +200,16 @@
     <div class="envolve">
       <div class="chamada">
         <p class="sobre">Segmentos</p>
-        <h2 id="t-segmentos">Começa pelas clínicas. Nasce pronta para o mercado pet.</h2>
-        <p>A primeira versão é feita para clínicas veterinárias. A mesma base vai receber módulos próprios para cada tipo de negócio.</p>
+        <h2 id="t-segmentos">Pronta para clínicas. Aberta a todo o mercado pet.</h2>
+        <p>Clínicas e hospitais veterinários já têm o painel completo. Os outros negócios já podem usar agenda, clientes, pets, serviços e equipe, e o que é próprio de cada ramo chega em seguida.</p>
       </div>
       <ul class="segmentos">
-        <li class="agora"><svg class="icone" aria-hidden="true"><use href="#i-pata"/></svg><div><b>Clínicas veterinárias</b><small>Primeira versão</small></div></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-hospital"/></svg><div><b>Hospitais veterinários</b><small>Em seguida</small></div></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><div><b>Pet shops</b><small>Em seguida</small></div></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-tesoura"/></svg><div><b>Banho e tosa</b><small>Em seguida</small></div></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-apito"/></svg><div><b>Adestradores</b><small>Em seguida</small></div></li>
-        <li><svg class="icone" aria-hidden="true"><use href="#i-casa"/></svg><div><b>Hotéis e hospedagens</b><small>Em seguida</small></div></li>
+        <li class="agora"><svg class="icone" aria-hidden="true"><use href="#i-pata"/></svg><div><b>Clínicas veterinárias</b><small>Disponível</small></div></li>
+        <li class="agora"><svg class="icone" aria-hidden="true"><use href="#i-hospital"/></svg><div><b>Hospitais veterinários</b><small>Disponível</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-loja"/></svg><div><b>Pet shops</b><small>Básico disponível</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-tesoura"/></svg><div><b>Banho e tosa</b><small>Básico disponível</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-apito"/></svg><div><b>Adestradores</b><small>Básico disponível</small></div></li>
+        <li><svg class="icone" aria-hidden="true"><use href="#i-casa"/></svg><div><b>Hotéis e hospedagens</b><small>Básico disponível</small></div></li>
       </ul>
     </div>
   </section>
@@ -218,19 +219,20 @@
       <div class="chamada">
         <p class="sobre">Planos</p>
         <h2 id="t-planos">Um plano para cada momento da sua empresa.</h2>
-        <p>Assinatura mensal, sem instalação. Os valores serão apresentados na demonstração.</p>
+        <p>Comece com 15 dias grátis, sem cartão. Você só escolhe o plano depois de testar.</p>
       </div>
       <div class="planos">
         <article class="plano">
           <h3>Start</h3>
           <p class="para">Para pequenas empresas e operações em fase inicial.</p>
           <ul>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Até 2 pessoas com acesso</li>
             <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Clientes, animais e agenda</li>
-            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Atendimento e vacinas</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Prontuário, receitas e vacinas</li>
             <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Financeiro básico: contas, recebimentos e despesas</li>
             <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Conexão Abanô</li>
           </ul>
-          <p class="valor">Valor na demonstração</p>
+          <p class="valor"><b>R$ 149,90</b> por mês</p>
         </article>
         <article class="plano plano-meio">
           <span class="rotulo">Gestão completa</span>
@@ -238,23 +240,26 @@
           <p class="para">Para empresas que precisam de uma gestão mais completa.</p>
           <ul>
             <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Tudo do Start</li>
-            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Estoque</li>
-            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Equipe, permissões e relatórios</li>
-            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Lembretes automáticos</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Até 5 pessoas com acesso</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><span>Estoque <span class="em-breve">Em breve</span></span></li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><span>Relatórios <span class="em-breve">Em breve</span></span></li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><span>Lembretes automáticos <span class="em-breve">Em breve</span></span></li>
           </ul>
-          <p class="valor">Valor na demonstração</p>
+          <p class="valor"><b>R$ 249,90</b> por mês</p>
         </article>
         <article class="plano">
           <h3>Business</h3>
           <p class="para">Para empresas maiores, com várias unidades e operações avançadas.</p>
           <ul>
             <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Tudo do Pro</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Até 10 pessoas com acesso</li>
             <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Várias unidades</li>
-            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg>Integrações e automações avançadas</li>
+            <li><svg class="icone" aria-hidden="true"><use href="#i-check"/></svg><span>Integrações e automações <span class="em-breve">Em breve</span></span></li>
           </ul>
-          <p class="valor">Valor na demonstração</p>
+          <p class="valor"><b>R$ 399,90</b> por mês</p>
         </article>
       </div>
+      <p class="planos-acao"><a class="botao botao-principal" href="care/entrar/?modo=criar">Começar teste grátis</a></p>
     </div>
   </section>
 
@@ -268,9 +273,10 @@
         <details><summary>Meus clientes precisam ter conta na Abanô?</summary><p>Não. A Abanô Care funciona como sistema de gestão completo para qualquer cliente. A conexão com a Abanô é um recurso a mais para os tutores que já usam o app ou que quiserem usar.</p></details>
         <details><summary>Os dados do tutor são compartilhados sem autorização?</summary><p>Não. O vínculo entre a clínica e a conta do tutor na Abanô só acontece quando ele autoriza, e pode ser desfeito a qualquer momento. Tudo segue a LGPD.</p></details>
         <details><summary>Preciso instalar alguma coisa?</summary><p>Não. A plataforma funciona no navegador, no computador, no tablet ou no celular.</p></details>
-        <details><summary>Quanto custa?</summary><p>São três planos de assinatura mensal: Start, Pro e Business. Os valores são apresentados na demonstração, de acordo com o tamanho da sua equipe e o que você precisa.</p></details>
-        <details><summary>Já dá para usar?</summary><p>Sim. Clínicas veterinárias já podem <a href="care/painel/">criar a conta</a> e começar a usar. Se preferir conhecer antes, solicite uma demonstração.</p></details>
-        <details><summary>Serve para pet shop, banho e tosa ou adestramento?</summary><p>A primeira versão é para clínicas veterinárias, e os outros segmentos vêm em seguida. Se o seu negócio é de outro tipo, deixe seu contato e avisamos quando o módulo estiver pronto.</p></details>
+        <details><summary>Quanto custa?</summary><p>Start: R$ 149,90 por mês, até 2 pessoas com acesso. Pro: R$ 249,90, até 5 pessoas. Business: R$ 399,90, até 10 pessoas e várias unidades. Os primeiros 15 dias são grátis, sem cartão.</p></details>
+        <details><summary>O que acontece quando os 15 dias acabam?</summary><p>Nada é cobrado sem você escolher um plano, e nada do que você cadastrou é apagado. Avisamos no painel e por e-mail antes do fim do teste.</p></details>
+        <details><summary>Já dá para usar?</summary><p>Sim. É só <a href="care/entrar/?modo=criar">criar a conta</a> e começar. Se preferir conhecer antes, abra a <a href="care/painel/?demo=1">clínica de exemplo</a>, que não precisa de conta, ou <a href="care/#demonstracao">peça uma demonstração</a>.</p></details>
+        <details><summary>Serve para pet shop, banho e tosa ou adestramento?</summary><p>O painel completo é o das clínicas e hospitais veterinários. Os outros negócios já podem usar agenda, clientes, pets, serviços e equipe. As partes próprias de cada ramo, como vendas e pacotes, ainda estão em construção.</p></details>
         <details><summary>E os dados que tenho no meu sistema atual?</summary><p>Conte na demonstração qual sistema ou planilha você usa hoje. A migração é um dos pontos que combinamos com cada empresa.</p></details>
       </div>
     </div>

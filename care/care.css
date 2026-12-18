@@ -249,3 +249,9 @@ p { margin: 0; }
 .guia-fim .acoes { margin-top: 20px; }
 @media (max-width: 560px) { .guia-passo { grid-template-columns: 1fr; padding: 22px; gap: 10px; } .guia-num { width: 36px; height: 36px; font-size: 16px; } .guia-abertura { padding-block: 44px 40px; } }
 .guia-abertura h1 { font-size: clamp(32px, 4.6vw, 48px); font-weight: 800; }
+
+/* Planos com valores e o que ainda vem */
+.em-breve { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--gelo); color: var(--marinho); font: 600 12px/18px var(--texto, Inter, sans-serif); white-space: nowrap; vertical-align: 1px; }
+.plano .valor b { font: 800 26px/1.2 var(--titulo); color: var(--marinho); }
+.planos-acao { margin-top: 28px; text-align: center; }
+.sob-acoes { margin-top: 16px; font-size: 15px; color: #D3E1EC; }
