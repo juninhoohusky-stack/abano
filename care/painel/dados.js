@@ -134,7 +134,7 @@
       cliente: function (id) { return r(care.from("clientes").select("*, pacientes(*)").eq("id", id).single()); },
       criarCliente: function (empresa, d) { d.empresa = empresa; return r(care.from("clientes").insert(d).select().single()); },
       editarCliente: function (id, d) { return r(care.from("clientes").update(d).eq("id", id).select().single()); },
-      pacientes: function (empresa) { return todos(function () { return care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("empresa", empresa).order("nome").order("id"); }); },
+      pacientes: function (empresa) { return todos(function () { return care.from("pacientes").select("*, clientes(id, nome, tutor, whatsapp)").eq("empresa", empresa).order("nome").order("id"); }); },
       paciente: function (id) { return r(care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("id", id).single()); },
       criarPaciente: function (empresa, d) { d.empresa = empresa; return r(care.from("pacientes").insert(d).select().single()); },
       editarPaciente: function (id, d) { return r(care.from("pacientes").update(d).eq("id", id).select().single()); },
@@ -669,7 +669,7 @@
     }
     function um(lista, x) { var v = lista.filter(function (i) { return i.id === x; })[0]; if (!v) throw erro("Registro não encontrado."); return v; }
     function porNome(x, y) { return String(x.nome).localeCompare(String(y.nome), "pt-BR"); }
-    function comTutor(b, p) { var c = b.clientes.filter(function (k) { return k.id === p.cliente; })[0] || {}; var r = copia(p); r.clientes = { id: c.id, nome: c.nome, tutor: c.tutor || null }; return r; }
+    function comTutor(b, p) { var c = b.clientes.filter(function (k) { return k.id === p.cliente; })[0] || {}; var r = copia(p); r.clientes = { id: c.id, nome: c.nome, tutor: c.tutor || null, whatsapp: c.whatsapp || null }; return r; }
     function validarCliente(d) { if ("nome" in d && (!d.nome || !d.nome.trim())) throw erro("Preencha o nome do tutor.", "23514"); }
     function validarPaciente(d) {
       if (!d.nome || !d.nome.trim()) throw erro("Preencha o nome do animal.", "23514");

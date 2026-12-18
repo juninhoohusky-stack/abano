@@ -581,3 +581,8 @@ small.saude-aviso { display: flex; align-items: flex-start; gap: 6px; margin-top
 @media (max-width: 1100px) { .busca-topo kbd { display: none; } }
 @media (max-width: 600px) { .barra { flex-wrap: wrap; } .barra .seletores { order: 5; flex: 1 1 100%; flex-wrap: nowrap; } .barra .seletores select { flex: 1; min-width: 0; } .busca-topo { flex: 1 1 80px; max-width: none; } .caixa-novo #novo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .kpis.quantos-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #busca-res .cc-selo { display: none; } }
 @media print { .busca-janela { display: none; } }
+
+/* Etapa 6: ajustes do teste com roteiro */
+.tela-caixa { display: contents; }
+.rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .rapidos:empty { display: none; }
+#at-auto { margin: 0; font-size: 13px; }

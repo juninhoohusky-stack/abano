@@ -396,7 +396,9 @@
       if (a.dataset.tela === doMenu) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
   }
+  var guardar = null;   // atendimento aberto com texto: salva antes de trocar de tela
   function rota() {
+    if (guardar) { var g = guardar; guardar = null; g(true); }
     var partes = location.hash.slice(1).split("/"), nome = partes[0], param = partes[1] ? decodeURIComponent(partes[1]) : null;
     if (!TELAS[nome] || (MENU_DE[nome] && !param)) nome = "inicio";
     if (!ehClinica() && (nome === "atendimentos" || nome === "atendimento" || nome === "lembretes")) nome = "inicio";
@@ -406,10 +408,40 @@
     marcarMenu(); contarFila();
     fecharMenu();
     if (!(nome === "paciente" && $("tela").querySelector('[data-ficha="' + param + '"]'))) window.scrollTo(0, 0);   // trocar de aba na ficha não pula a tela
-    if (AREA[nome] && !ve(AREA[nome][0])) { semAcesso($("tela"), AREA[nome][1]); return; }
-    TELAS[nome]($("tela"), param, partes[2]);
+    conferirAcesso();
+    var caixa = $("tela").firstElementChild;
+    if (!(nome === "paciente" && caixa && caixa.querySelector('[data-ficha="' + param + '"]'))) caixa = caixaNova();
+    if (AREA[nome] && !ve(AREA[nome][0])) { semAcesso(caixa, AREA[nome][1]); return; }
+    TELAS[nome](caixa, param, partes[2]);
+  }
+  // Cada troca de tela ganha uma caixa própria. Com internet lenta, a resposta de uma tela que a pessoa já deixou
+  // encontra a caixa fora da página e para ali, sem aparecer por cima da tela atual.
+  function caixaNova() {
+    var c = document.createElement("div"), html = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+    c.className = "tela-caixa";
+    $("tela").textContent = ""; $("tela").appendChild(c);
+    Object.defineProperty(c, "innerHTML", { get: function () { return html.get.call(c); }, set: function (v) { if (!c.isConnected) throw new Error("tela trocada"); html.set.call(c, v); } });
+    return c;
+  }
+  // Função ou acesso mudou enquanto o painel estava aberto: confere de tempos em tempos, ao trocar de tela
+  var acessoVisto = Date.now();
+  function conferirAcesso() {
+    if (Date.now() - acessoVisto < 30000) return;
+    acessoVisto = Date.now();
+    var emp = estado.empresa.id, eu = JSON.stringify(meuAcesso());
+    D.equipe(emp).then(function (l) {
+      if (emp !== estado.empresa.id) return;
+      var novo = l.filter(function (q) { return q.usuario === estado.eu.id; })[0];
+      if (!novo || !novo.ativo) { location.reload(); return; }
+      estado.equipe = l;
+      if (JSON.stringify(novo) !== eu) { montarMenu(); montarBarra(); }
+    }).catch(function (e) { if (["P0001", "42501"].indexOf(e && e.code) > -1) location.reload(); });
   }
   window.addEventListener("hashchange", function () { if (!$("painel").hidden) { rota(); $("tela").focus(); } });
+
+  // Fechar a aba ou trocar de aplicativo também salva o atendimento aberto
+  document.addEventListener("visibilitychange", function () { if (document.hidden && guardar) guardar(); });
+  window.addEventListener("beforeunload", function (ev) { if (guardar && guardar.mudou()) { guardar(); ev.preventDefault(); ev.returnValue = ""; } });
 
   // Menu no celular
   function fecharMenu() { $("painel").classList.remove("menu-aberto"); $("cobertura").hidden = true; $("abrir-menu").setAttribute("aria-expanded", "false"); }
@@ -446,7 +478,7 @@
     var p = pedido, b = $(p.id); pedido = null;
     setTimeout(function () {   // depois que a tela nova recebe o foco
       if (!b.isConnected) return;
-      b.click();
+      if (b.getAttribute("aria-expanded") !== "true") b.click();   // a pessoa pode ter aberto antes
       if (p.nome && $("k-nome")) $("k-nome").value = p.nome;
     }, 0);
   }
@@ -820,10 +852,11 @@
       }).join("") + '</div><p class="apoio">A mesma pessoa pode ter mais de uma função. Os acessos se somam.</p>' +
       '<div class="cc-campo curto" id="m-crmv-caixa"><label for="m-crmv">CRMV <span class="opcional">(sai na receita e na assinatura)</span></label><input id="m-crmv" maxlength="20" placeholder="Ex.: SP-12345" value="' + esc(q.crmv || "") + '"' + (mexe || eu ? "" : " disabled") + "></div></div>" +
       '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>O que pode fazer</h2><button class="cc-link botao-link" type="button" id="m-padrao" hidden>Voltar ao padrão da função</button></div><div id="m-perm"></div></div>' +
-      '<div class="mensagem" id="m-msg" role="status"></div><div class="form-linha">' +
+      '<div class="mensagem" id="m-msg" role="status"></div><div id="m-horarios"></div><div class="form-linha">' +
       (mexe || eu ? '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Salvar</button>' : "") +
       (mexe ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno perigo" type="button" id="m-acesso">' + (q.pendente ? "Cancelar convite" : q.ativo ? "Desativar o acesso" : "Reativar o acesso") + "</button>" : "") + "</div></form>";
     if (recado) aviso($("m-msg"), "sucesso", recado);
+    if (!q.ativo && !q.pendente) horariosDe(q, $("m-horarios"));
 
     function marcadas() { return Array.prototype.map.call(t.querySelectorAll(".chip input:checked"), function (x) { return x.value; }); }
     function rascunho() { var f = marcadas(); return { papel: f[0], funcoes: f.slice(1), permissoes: ajustes, ativo: true }; }
@@ -898,6 +931,31 @@
       pedido.then(recarregarEquipe).then(function () { if (q.pendente) location.hash = "equipe"; else telaMembro(t, uid); })
         .catch(function (e) { ocupado(b, false); aviso($("m-msg"), "erro", esc(traduzir(e))); });
     });
+  }
+
+  // Pessoa sem acesso com horários pela frente: mostra e passa para outro profissional
+  function horariosDe(q, alvo) {
+    var agora = new Date(), ativas = estado.unidades.filter(function (u) { return u.ativa; });
+    Promise.all(ativas.map(function (u) { return D.agenda(estado.empresa.id, u.id, agora.toISOString(), somaDias(dia(agora), 180).toISOString()); })).then(function (r) {
+      var l = [].concat.apply([], r).filter(function (a) { return a.profissional === q.usuario && (a.status === "agendado" || a.status === "confirmado"); });
+      if (!alvo.isConnected || !l.length) return;
+      l.sort(function (x, y) { return new Date(x.inicio) - new Date(y.inicio); });
+      var outros = profissionaisAtivos().filter(function (x) { return x.usuario !== q.usuario; });
+      alvo.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Horários ainda no nome desta pessoa</h2><span class="cc-selo cc-selo-atencao">' + l.length + '</span></div><ul class="linhas">' + l.slice(0, 5).map(function (a) {
+        return '<li><div class="linha-info"><b>' + esc(a.pacientes.nome) + "</b><small>" + esc(dataHora(a.inicio) + (a.servicos ? " · " + a.servicos.nome : "")) + "</small></div></li>";
+      }).join("") + "</ul>" + (l.length > 5 ? '<p class="apoio">e mais ' + (l.length - 5) + ".</p>" : "") +
+        '<div class="form-linha"><div class="cc-campo curto"><label for="mh-quem">Passar para</label><select id="mh-quem"><option value="">Sem profissional</option>' + outros.map(function (x) { return '<option value="' + esc(x.usuario) + '">' + esc(x.nome) + "</option>"; }).join("") + '</select></div><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" id="mh-passar">' + (l.length === 1 ? "Passar o horário" : "Passar os " + l.length + " horários") + '</button></div><div class="mensagem" id="mh-msg" role="status"></div></div>';
+      $("mh-passar").addEventListener("click", function () {
+        var b = $("mh-passar"), quem = $("mh-quem").value || null, erros = [], fila = Promise.resolve();
+        ocupado(b, true, "Passando…");
+        l.forEach(function (a) { fila = fila.then(function () { return D.editarAgendamento(a.id, { profissional: quem }).catch(function (e) { erros.push(esc(a.pacientes.nome + ", " + dataHora(a.inicio)) + ": " + esc(traduzir(e))); }); }); });
+        fila.then(function () {
+          if (!alvo.isConnected) return;
+          alvo.innerHTML = '<div class="mensagem" role="status"></div>';
+          aviso(alvo.firstChild, erros.length ? "atencao" : "sucesso", erros.length ? "<b>" + erros.length + (erros.length === 1 ? " horário não passou." : " horários não passaram.") + "</b> " + erros.join("<br>") : "<b>Pronto.</b> Os horários foram passados" + (quem ? " para " + esc(nomeProfissional(quem)) : ", sem profissional definido") + ".");
+        });
+      });
+    }).catch(function () {});
   }
 
   // Tela: Histórico de atividades (dono e administração)
@@ -1279,16 +1337,23 @@
     return [ESPECIES[p.especie] || p.especie, p.raca, idade(p)].filter(Boolean).map(esc).join(" · ");
   }
   function carregando(t, titulo) { t.innerHTML = cabeca(estado.empresa.nome, titulo) + '<p class="carregando" role="status">Carregando…</p>'; }
-  function falhou(t, titulo, e) { t.innerHTML = cabeca(estado.empresa.nome, titulo) + '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; }
+  function falhou(t, titulo, e) { if (!t.isConnected) return; t.innerHTML = cabeca(estado.empresa.nome, titulo) + '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; }
   function busca(id, rotulo, ph) {
     return '<div class="cc-campo busca"><label class="so-leitor" for="' + id + '">' + esc(rotulo) + '</label><input id="' + id + '" type="search" placeholder="' + esc(ph) + '" autocomplete="off"></div>';
   }
   function filtrar(input, linhas) {
     input.addEventListener("input", function () {
-      var q = input.value.trim().toLowerCase();
-      linhas.forEach(function (tr) { tr.hidden = q && tr.dataset.busca.indexOf(q) < 0; });
+      var q = input.value;
+      linhas.forEach(function (tr) { tr.hidden = !casa(tr.chave || (tr.chave = semAcento(tr.dataset.busca)), q); });
     });
   }
+  // "alvo" já vem de semAcento. Todas as palavras precisam aparecer; número vale com ou sem traço
+  function casa(alvo, texto) {
+    var q = semAcento(texto), n = soDigitos(q);
+    if (!q || (n.length > 3 && !/[a-z]/.test(q) && alvo.replace(/\D/g, "").indexOf(n) > -1)) return true;
+    return q.split(" ").every(function (w) { return alvo.indexOf(w) > -1; });
+  }
+  function chavePaciente(p) { var c = p.clientes || {}; return semAcento(p.nome + " " + (c.nome || "") + " " + (c.whatsapp || "")); }
   function camposCliente(c) {
     c = c || {};
     var zap = String(c.whatsapp || "").replace(/^55/, "");
@@ -1381,7 +1446,7 @@
         if (!d) return;
         conferirTutor(d, msg, botao, function () {
           if (!botao.disabled) ocupado(botao, true, "Cadastrando…");
-          return D.criarCliente(estado.empresa.id, d).then(function (c) { location.hash = "cliente/" + c.id; })
+          return D.criarCliente(estado.empresa.id, d).then(function (c) { pedido = { id: "novo-animal", tela: "cliente" }; location.hash = "cliente/" + c.id; })
             .catch(function (e) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e))); });
         });
       });
@@ -1984,7 +2049,7 @@
       var semDados = !edita("agenda") ? "" : !pacientes.length ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + '<span>Para marcar horários, primeiro cadastre um paciente em <a href="#pacientes" style="color:inherit">Pacientes</a>' + (servicos.length ? "" : ' e os serviços em <a href="#servicos" style="color:inherit">Serviços</a>') + ".</span></div>"
         : !servicos.length ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + '<span>Dica: cadastre os serviços em <a href="#servicos" style="color:inherit">Serviços</a> para a duração do horário vir pronta.</span></div>' : "";
       t.innerHTML = cabeca(estado.empresa.nome + (estado.unidades.filter(function (u) { return u.ativa; }).length > 1 ? " · " + estado.unidade.nome : ""), "Agenda",
-        pacientes.length && edita("agenda") ? '<button class="cc-botao cc-botao-principal" type="button" id="novo-horario" aria-expanded="false" aria-controls="caixa-horario">' + icone("mais") + "Novo horário</button>" : "") +
+        (pacientes.length || edita("cadastros")) && edita("agenda") ? '<button class="cc-botao cc-botao-principal" type="button" id="novo-horario" aria-expanded="false" aria-controls="caixa-horario">' + icone("mais") + "Novo horário</button>" : "") +
         semDados + '<div class="cc-cartao" id="caixa-horario" hidden></div>' + barra + '<div class="mensagem" id="ag-msg" role="alert"></div>' + corpo;
 
       // Navegação
@@ -2026,10 +2091,15 @@
         caixa.hidden = false; if ($("novo-horario")) $("novo-horario").setAttribute("aria-expanded", "true");
         var base = a ? new Date(a.inicio) : (function () { var x = new Date(v.dia); var h = new Date(); x.setHours(ehHoje ? Math.min(h.getHours() + 1, 20) : 9, 0, 0, 0); return x; })();
         var dur = a ? Math.round((new Date(a.fim) - new Date(a.inicio)) / 60000) : (servicos[0] ? servicos[0].duracao_min : 30);
+        var rapido = !a && !pre && edita("cadastros"), novo = rapido && !pacientes.length;
         var opDur = DURACOES.indexOf(dur) < 0 ? DURACOES.concat([dur]).sort(function (x, y) { return x - y; }) : DURACOES;
         caixa.innerHTML = '<div class="cc-cartao-topo"><h2>' + (a ? "Remarcar horário" : "Novo horário") + '</h2></div><form id="form-horario" class="cc-campos" novalidate>' +
           (a ? '<p class="apoio"><b>' + esc(a.pacientes.nome) + "</b> · " + esc((a.pacientes.clientes || {}).nome || "") + "</p>" :
-            '<div class="cc-campo"><label for="h-busca">Paciente</label><input id="h-busca" type="search" autocomplete="off" placeholder="Digite o nome do animal ou do tutor">' +
+            (rapido ? '<div class="segmento" role="group" aria-label="Cadastro"><button type="button" data-hnovo="tem" aria-pressed="' + !novo + '">Já tem cadastro</button><button type="button" data-hnovo="novo" aria-pressed="' + novo + '">Cadastro rápido</button></div>' +
+              '<div id="h-novo" class="cc-campos"' + (novo ? "" : " hidden") + '><div class="cc-campos-2"><div class="cc-campo"><label for="h-tutor">Nome do tutor</label><input id="h-tutor" maxlength="120" autocomplete="off"></div>' +
+              '<div class="cc-campo"><label for="h-zap">WhatsApp <span class="opcional">(opcional)</span></label><input id="h-zap" inputmode="tel" autocomplete="off" placeholder="(13) 99999-0000"></div>' +
+              '<div class="cc-campo"><label for="h-pet">Nome do animal</label><input id="h-pet" maxlength="40" autocomplete="off"></div><div class="cc-campo"><label for="h-especie">Espécie</label><select id="h-especie">' + opcoes(ESPECIES, "cachorro") + "</select></div></div></div>" : "") +
+            '<div class="cc-campo" id="h-tem"' + (novo ? " hidden" : "") + '><label for="h-busca">Paciente</label><input id="h-busca" type="search" autocomplete="off" placeholder="Nome do animal, do tutor ou telefone">' +
             '<select id="h-paciente" size="5" aria-label="Escolha o paciente">' + pacientes.map(function (p) {
               return '<option value="' + esc(p.id) + '">' + esc(p.nome + " · " + ((p.clientes || {}).nome || "")) + "</option>"; }).join("") + '</select><div class="dicas" id="h-dicas" role="status"></div></div>') +
           '<div class="cc-campos-2"><div class="cc-campo"><label for="h-servico">Serviço <span class="opcional">(opcional)</span></label><select id="h-servico"><option value="">Sem serviço</option>' +
@@ -2043,10 +2113,10 @@
           '<div class="mensagem" id="h-msg" role="alert"></div><div class="form-linha"><button class="cc-botao cc-botao-principal" type="submit">' + (a ? "Salvar" : "Marcar horário") + '</button><button class="cc-botao cc-botao-secundario" type="button" id="h-fechar">Fechar</button></div></form>';
         var msg = $("h-msg");
         if (!a) {
-          var sel = $("h-paciente");
+          var sel = $("h-paciente"), chaves = pacientes.map(chavePaciente);
           $("h-busca").addEventListener("input", function () {
-            var q = $("h-busca").value.trim().toLowerCase(), primeiro = null;
-            Array.prototype.forEach.call(sel.options, function (o) { var ok = !q || o.text.toLowerCase().indexOf(q) > -1; o.hidden = !ok; if (ok && !primeiro) primeiro = o; });
+            var q = $("h-busca").value, primeiro = null;
+            Array.prototype.forEach.call(sel.options, function (o, i) { var ok = casa(chaves[i], q); o.hidden = !ok; if (ok && !primeiro) primeiro = o; });
             if (primeiro && (sel.selectedIndex < 0 || sel.options[sel.selectedIndex].hidden)) sel.value = primeiro.value;
             dicas();
           });
@@ -2075,7 +2145,13 @@
             if (so) { $("h-servico").value = sv ? sv.id : ""; if (sv && $("h-duracao").querySelector('option[value="' + sv.duracao_min + '"]')) $("h-duracao").value = sv.duracao_min; }
             dicas();
           }
-          $(pre ? "h-data" : "h-busca").focus();
+          var mostrar = function (n) {
+            novo = n;
+            caixa.querySelectorAll("[data-hnovo]").forEach(function (x) { x.setAttribute("aria-pressed", String((x.dataset.hnovo === "novo") === n)); });
+            $("h-novo").hidden = !n; $("h-tem").hidden = n;
+          };
+          caixa.querySelectorAll("[data-hnovo]").forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.hnovo === "novo"); $(novo ? "h-tutor" : "h-busca").focus(); }); });
+          $(pre ? "h-data" : novo ? "h-tutor" : "h-busca").focus();
         }
         $("h-servico").addEventListener("change", function () {
           var o = $("h-servico").selectedOptions[0], m = o && o.dataset.duracao;
@@ -2090,17 +2166,41 @@
           var botao = ev.target.querySelector("button[type=submit]");
           document.querySelectorAll("#caixa-horario .com-erro").forEach(function (c) { c.classList.remove("com-erro"); });
           var erroCampo = function (id, texto) { $(id).parentNode.classList.add("com-erro"); aviso(msg, "erro", texto); $(id).focus(); };
-          if (!a && !$("h-paciente").value) return erroCampo("h-busca", "Escolha o paciente na lista.");
+          var z = novo ? soDigitos($("h-zap").value) : "";
+          if (novo && !$("h-tutor").value.trim()) return erroCampo("h-tutor", "Preencha o nome do tutor.");
+          if (novo && z && (z.length < 10 || z.length > 11)) return erroCampo("h-zap", "Confira o WhatsApp: DDD e número.");
+          if (novo && !$("h-pet").value.trim()) return erroCampo("h-pet", "Preencha o nome do animal.");
+          if (!a && !novo && !$("h-paciente").value) return erroCampo("h-busca", "Escolha o paciente na lista.");
           if (!$("h-data").value) return erroCampo("h-data", "Escolha a data.");
           if (!/^\d{2}:\d{2}$/.test($("h-hora").value)) return erroCampo("h-hora", "Escolha o horário.");
           var p = $("h-data").value.split("-"), h = $("h-hora").value.split(":");
           var ini = new Date(+p[0], +p[1] - 1, +p[2], +h[0], +h[1]), fim = new Date(ini.getTime() + Number($("h-duracao").value) * 60000);
           var d = { inicio: ini.toISOString(), fim: fim.toISOString(), servico: $("h-servico").value || null, profissional: $("h-prof").value || null, observacoes: $("h-obs").value.trim() || null };
+          if (novo) {
+            var tutor = { nome: $("h-tutor").value.trim(), whatsapp: z ? "55" + z : null }, animal = { nome: $("h-pet").value.trim(), especie: $("h-especie").value };
+            return conferirTutor(tutor, msg, botao, function () {
+              if (!botao.disabled) ocupado(botao, true, "Cadastrando…");
+              return D.criarCliente(estado.empresa.id, tutor).then(function (c) {
+                return D.criarPaciente(estado.empresa.id, Object.assign(animal, { cliente: c.id })).then(function (x) { x.clientes = c; return x; }, function (e) { location.hash = "cliente/" + c.id; throw e; });
+              }).then(function (x) {
+                // Já cadastrado: se o horário não der certo, a pessoa só corrige o horário
+                pacientes.push(x); $("h-paciente").insertAdjacentHTML("beforeend", '<option value="' + esc(x.id) + '">' + esc(x.nome + " · " + x.clientes.nome) + "</option>"); chaves.push(chavePaciente(x));
+                mostrar(false); $("h-busca").value = x.nome + " " + x.clientes.nome; $("h-busca").dispatchEvent(new Event("input")); $("h-paciente").value = x.id;
+                ocupado(botao, false); marcar();
+              }).catch(function (e) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e))); });
+            }, function (c) {
+              mostrar(false); $("h-busca").value = c.nome; $("h-busca").dispatchEvent(new Event("input")); $("h-busca").focus();
+              if (!pacientes.some(function (x) { return x.clientes && x.clientes.id === c.id; })) aviso(msg, "info", esc(c.nome) + ' ainda não tem animal cadastrado. <a class="cc-link" href="#cliente/' + esc(c.id) + '">Cadastrar o animal</a>');
+            });
+          }
+          marcar();
+          function marcar() {
           if (!a) d.retorno = $("h-retorno") ? ($("h-retorno").checked ? $("h-retorno").value : null) : pre && pre.paciente === $("h-paciente").value ? pre.retorno || null : null;
           ocupado(botao, true, "Salvando…");
           var pedido = a ? D.editarAgendamento(a.id, d) : D.criarAgendamento(estado.empresa.id, Object.assign(d, { unidade: estado.unidade.id, paciente: $("h-paciente").value }));
           pedido.then(function () { v.dia = dia(ini); telaAgenda(t); })
             .catch(function (e) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e))); });
+          }
         });
         caixa.scrollIntoView({ block: "nearest" });
       }
@@ -2352,13 +2452,10 @@
           '<div class="cc-campo"><label for="en-prof">Profissional <span class="opcional">(opcional)</span></label><select id="en-prof"><option value="">Quem puder atender</option>' + profs.map(function (q) { return '<option value="' + esc(q.usuario) + '">' + esc(q.nome) + "</option>"; }).join("") + "</select></div></div>" +
           '<div class="cc-campo"><label for="en-obs">Motivo da vinda <span class="opcional">(opcional)</span></label><input id="en-obs" maxlength="500" placeholder="Ex.: vomitando desde ontem"></div>' +
           '<div class="mensagem" id="en-msg" role="alert"></div><div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Colocar na fila</button><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" id="en-fechar">Fechar</button></div></form>';
-        var sel = $("en-paciente"), zaps = {};
+        var sel = $("en-paciente"), chaves = pac.map(chavePaciente);
         var filtrarPac = function () {
-          var q = $("en-busca").value.trim().toLowerCase(), n = soDigitos(q), antes = sel.value;
-          sel.innerHTML = pac.filter(function (p) {
-            var c = p.clientes || {};
-            return !q || (p.nome + " " + (c.nome || "")).toLowerCase().indexOf(q) > -1 || (n.length > 3 && (zaps[c.id] || "").indexOf(n) > -1);
-          }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + " · " + ((p.clientes || {}).nome || "")) + "</option>"; }).join("");
+          var q = $("en-busca").value, antes = sel.value;
+          sel.innerHTML = pac.filter(function (p, i) { return casa(chaves[i], q); }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + " · " + ((p.clientes || {}).nome || "")) + "</option>"; }).join("");
           sel.value = antes;
           if (q && sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0;
           dica();
@@ -2367,7 +2464,6 @@
           var h = lista.filter(function (a) { return a.paciente === sel.value && ["agendado", "confirmado"].indexOf(a.status) > -1; })[0];
           $("en-dica").innerHTML = !sel.options.length ? "Ninguém encontrado." + (rapido ? " Use <b>Cadastro rápido</b>." : "") : h ? "<b>" + esc(h.pacientes.nome) + "</b> já tem horário hoje às " + hora(h.inicio) + ". Se veio para ele, use <b>Registrar chegada</b> na lista." : "";
         };
-        D.clientes(estado.empresa.id).then(function (l) { l.forEach(function (c) { zaps[c.id] = c.whatsapp || ""; }); }).catch(function () {});
         filtrarPac();
         $("en-busca").addEventListener("input", filtrarPac); sel.addEventListener("change", dica);
         caixa.querySelectorAll("[data-enc]").forEach(function (b) {
@@ -2465,12 +2561,22 @@
         (mexe ? '<div class="linha-acoes">' + (semPreco || PERM.acao(meuAcesso(), "desconto") || recebe() ? '<button class="cc-botao cc-botao-' + (semPreco ? "secundario" : "texto") + ' cc-botao-pequeno" type="button" data-preco="' + esc(i.id) + '" aria-label="' + (semPreco ? "Definir" : "Mudar") + " o valor de " + esc(i.descricao) + '">' + (semPreco ? "Definir valor" : "Mudar valor") + "</button>" : "") +
           (tira ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-retirar="' + esc(i.id) + '" aria-label="Retirar ' + esc(i.descricao) + '">Retirar</button>' : "") + "</div>" : "") +
         '<div class="fila-opcoes" hidden></div></li>';
-    }).join("") + "</ul>" : '<p class="apoio">Nenhum item lançado ainda.</p>') +
+    }).join("") + "</ul>" : '<p class="apoio">Nenhum item lançado ainda.</p>' + (mexe ? '<div class="rapidos" data-rapidos></div>' : "")) +
       (fora.length ? '<details class="retirados"><summary>' + (fora.length === 1 ? "1 item retirado" : fora.length + " itens retirados") + '</summary><ul class="linhas">' + fora.map(function (i) {
         return '<li><div class="linha-info"><s>' + esc(i.descricao) + "</s><small>" + esc(i.motivo_retirada + " · " + (nomeProfissional(i.retirado_por) || "Sistema") + ", " + dataHora(i.retirado_em)) + "</small></div>" + (i.preco == null ? "" : '<s class="valor">' + dinheiro(i.quantidade * i.preco) + "</s>") + "</li>";
       }).join("") + "</ul></details>" : "") +
       (mexe ? '<div class="novo-item"><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-novo-item aria-expanded="false">' + icone("mais") + 'Item</button><div class="fila-opcoes" data-caixa-item hidden></div></div>' : "");
     if (!mexe) return;
+    var rap = alvo.querySelector("[data-rapidos]");
+    if (rap) D.servicos(estado.empresa.id).then(function (l) {
+      l = l.filter(function (s) { return s.ativo && (!s.unidade || s.unidade === c.unidade); }).slice(0, 6);
+      rap.innerHTML = l.map(function (s) { return '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-rapido="' + esc(s.id) + '">' + icone("mais") + esc(s.nome) + (s.preco == null ? "" : " · " + dinheiro(s.preco)) + "</button>"; }).join("");
+      rap.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-rapido]"), s = b && l.filter(function (x) { return x.id === b.dataset.rapido; })[0]; if (!s) return;
+        rap.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+        D.lancarItem(c.id, { servico: s.id, descricao: null, quantidade: 1, preco: s.preco }).then(recarregar).catch(function (e) { rap.innerHTML = '<div class="mensagem" role="alert"></div>'; aviso(rap.firstChild, "erro", esc(traduzir(e))); });
+      });
+    }).catch(function () {});
     var item = function (id) { return c.conta_itens.filter(function (i) { return i.id === id; })[0]; };
     var abrir = function (b) { alvo.querySelectorAll(".fila-opcoes").forEach(function (x) { x.hidden = true; x.innerHTML = ""; }); return b.closest("li").querySelector(".fila-opcoes"); };
     alvo.querySelectorAll("[data-preco]").forEach(function (b) {
@@ -2966,7 +3072,7 @@
             [7, 15, 30].map(function (n) { return '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-ret="' + n + '">' + n + " dias</button>"; }).join("") + '</div></div><div class="cc-campo"><label for="at-ret-mot">Motivo do retorno <span class="opcional">(opcional)</span></label><input id="at-ret-mot" maxlength="200" placeholder="Ex.: Tirar os pontos" value="' + esc(a.retorno_motivo || "") + '"><span class="ajuda">Ao assinar, a recepção recebe o lembrete para marcar e vê este motivo.</span></div></div>' +
           '<div class="mensagem" id="at-msg" role="status"></div><div class="form-linha"><button class="cc-botao cc-botao-secundario" type="submit">Salvar rascunho</button>' +
           (assina() ? '<button class="cc-botao cc-botao-principal" type="button" id="assinar">' + icone("check") + "Assinar atendimento</button>" : "") +
-          '<button class="cc-botao cc-botao-texto" type="button" id="cancelar-at">Cancelar atendimento</button></div></form>'
+          '<button class="cc-botao cc-botao-texto" type="button" id="cancelar-at">Cancelar atendimento</button></div><p class="apoio" id="at-auto">O rascunho se salva sozinho enquanto você escreve.</p></form>'
         : '<div class="leitura-grade">' + (a.peso_kg ? "<div><dt>Peso</dt><dd>" + esc(String(a.peso_kg).replace(".", ",")) + " kg</dd></div>" : "") +
           (a.temperatura_c ? "<div><dt>Temperatura</dt><dd>" + esc(String(a.temperatura_c).replace(".", ",")) + " °C</dd></div>" : "") + fisico + "</div>" +
           (ef.obs ? '<div class="leitura"><h3>Exame físico</h3><p>' + esc(ef.obs) + "</p></div>" : "") +
@@ -2997,7 +3103,7 @@
         '<div class="cc-campo"><label for="va-fab">Fabricante <span class="opcional">(opcional)</span></label><input id="va-fab" maxlength="60"></div>' +
         '<div class="cc-campo"><label for="va-lote">Lote <span class="opcional">(opcional)</span></label><input id="va-lote" maxlength="40"></div>' +
         '<div class="cc-campo"><label for="va-data">Aplicada em</label><input id="va-data" type="date" value="' + hojeIso() + '"></div>' +
-        '<div class="cc-campo"><label for="va-prox">Próxima dose <span class="opcional">(opcional)</span></label><input id="va-prox" type="date"></div></div>' +
+        '<div class="cc-campo"><label for="va-prox">Próxima dose <span class="opcional">(opcional)</span></label><input id="va-prox" type="date"><div class="atalhos">' + [["21", "21 dias"], ["30", "30 dias"], ["ano", "1 ano"]].map(function (x) { return '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-prox="' + x[0] + '">' + x[1] + "</button>"; }).join("") + '</div></div></div>' +
         (p.pet ? '<p class="apoio">Este pet veio do Abanô. Se o tutor liberou as vacinas, ela vai para a carteirinha dele assim que for registrada' + (D.demo ? " (na conta real; a demonstração não envia nada)" : "") + ".</p>" : "") +
         '<div class="mensagem" id="va-msg" role="alert"></div><div><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="submit">' + icone("vacina") + "Registrar vacina</button></div></form>" : "";
       // Exames
@@ -3038,51 +3144,90 @@
             esc([x.diagnostico ? "Diagnóstico: " + x.diagnostico : "", (x.prescricoes || []).length ? "Receita: " + x.prescricoes.map(function (y) { return y.medicamento; }).join(", ") : "", x.peso_kg ? String(x.peso_kg).replace(".", ",") + " kg" : ""].filter(Boolean).join(" · ") || "Sem diagnóstico registrado") + "</small></div></li>";
         }).join("") + "</ul></details>";
       }).catch(function () {});
-      t.querySelectorAll("[data-ret]").forEach(function (b) { b.addEventListener("click", function () { $("at-ret").value = isoDia(somaDias(new Date(), Number(b.dataset.ret))); }); });
+      t.querySelectorAll("[data-ret]").forEach(function (b) { b.addEventListener("click", function () { $("at-ret").value = isoDia(somaDias(new Date(), Number(b.dataset.ret))); $("at-ret").dispatchEvent(new Event("input", { bubbles: true })); }); });
 
-      function lerAtend() {
+      function lerAtend(quieto) {
         var num = function (id) { var v = $(id).value.trim().replace(",", "."); return v ? Number(v) : null; };
         var peso = num("at-peso"), temp = num("at-temp");
+        if (quieto) {   // salvando sozinho: campo que ainda está pela metade fica para depois
+          if (peso != null && !(peso > 0 && peso < 1000)) peso = undefined;
+          if (temp != null && !(temp > 25 && temp < 46)) temp = undefined;
+        }
         if (peso != null && !(peso > 0 && peso < 1000)) { aviso($("at-msg"), "erro", "Confira o peso, em kg. Exemplo: 12,5"); $("at-peso").focus(); return null; }
         if (temp != null && !(temp > 25 && temp < 46)) { aviso($("at-msg"), "erro", "Confira a temperatura, em °C. Exemplo: 38,5"); $("at-temp").focus(); return null; }
         var ret = $("at-ret").value || null;
+        if (quieto && ret && ret !== a.retorno_em && ret <= isoDia(a.realizado_em)) ret = undefined;
         if (ret && ret !== a.retorno_em && ret <= isoDia(a.realizado_em)) { aviso($("at-msg"), "erro", "O retorno precisa ser depois do atendimento."); $("at-ret").focus(); return null; }
         var fis = {};
         EXAME_FISICO.forEach(function (c) { var v = $("ef-" + c[0]).value.trim(); if (v) fis[c[0]] = v; });
         if ($("ef-obs").value.trim()) fis.obs = $("ef-obs").value.trim();
         return { tipo: $("at-tipo").value, peso_kg: peso, temperatura_c: temp, anamnese: $("at-anamnese").value.trim() || null,
           exame_fisico: Object.keys(fis).length ? fis : null, diagnostico: $("at-diag").value.trim() || null, conduta: $("at-conduta").value.trim() || null,
-          retorno_em: ret, retorno_motivo: ret ? $("at-ret-mot").value.trim() || null : null };
+          retorno_em: ret, retorno_motivo: ret === undefined ? undefined : ret ? $("at-ret-mot").value.trim() || null : null };
+      }
+      // Salva sozinho: só o que mudou, alguns segundos depois de parar de escrever e ao sair da tela
+      var salvo = {}, espera = null, emCurso = Promise.resolve();
+      function anotar(d) { Object.keys(d).forEach(function (k) { if (d[k] !== undefined) salvo[k] = JSON.stringify(d[k]); }); }
+      function mudou() {
+        var d = lerAtend(true), m = {};
+        Object.keys(d).forEach(function (k) { if (d[k] !== undefined && JSON.stringify(d[k]) !== salvo[k]) m[k] = d[k]; });
+        if (("retorno_em" in m || "retorno_motivo" in m) && d.retorno_em !== undefined) { m.retorno_em = d.retorno_em; m.retorno_motivo = d.retorno_motivo; }
+        return Object.keys(m).length ? m : null;
+      }
+      anotar(lerAtend(true));
+      function salvarSozinho(saindo) {
+        clearTimeout(espera);
+        var m = mudou(); if (!m) return emCurso;
+        var copia = Object.assign({}, m), antes = Object.assign({}, salvo); anotar(m);
+        emCurso = emCurso.then(function () { return D.editarAtendimento(a.id, copia); }).then(function () {
+          if ($("at-auto") && t.isConnected) $("at-auto").textContent = "Salvo sozinho às " + hora(new Date().toISOString()) + ".";
+        }, function (e) {
+          Object.keys(m).forEach(function (k) { salvo[k] = antes[k]; });
+          if (saindo) window.alert("O que você escreveu por último no atendimento de " + p.nome + " não foi salvo. " + traduzir(e));
+          else if ($("at-auto") && t.isConnected) { $("at-auto").textContent = "Não consegui salvar agora. Vou tentar de novo."; espera = setTimeout(salvarSozinho, 8000); }
+        });
+        return emCurso;
+      }
+      function pararDeSalvar() { clearTimeout(espera); guardar = null; return emCurso; }
+      function vigiar() { guardar = salvarSozinho; guardar.mudou = mudou; }
+      vigiar();
+      $("form-atend").addEventListener("input", function () { clearTimeout(espera); espera = setTimeout(salvarSozinho, 3000); });
+      // Remédio, vacina ou exame escrito e não adicionado sumiria ao assinar
+      function esquecido() {
+        var l = [["pr-med", "na receita", "Adicionar à receita"], ["va-nome", "em Vacinas", "Registrar vacina"], ["ex-nome", "em Exames", "Pedir exame"]].filter(function (x) { return $(x[0]).value.trim(); })[0];
+        if (l) { aviso($("at-msg"), "atencao", "Você escreveu <b>" + esc($(l[0]).value.trim()) + "</b> " + l[1] + ", mas não tocou em <b>" + l[2] + "</b>. Adicione ou apague antes de assinar."); $(l[0]).focus(); }
+        return !!l;
       }
       $("form-atend").addEventListener("submit", function (ev) {
         ev.preventDefault();
         var d = lerAtend(), b = ev.target.querySelector("button[type=submit]");
         if (!d) return;
-        ocupado(b, true);
-        D.editarAtendimento(a.id, d).then(function () { ocupado(b, false); aviso($("at-msg"), "sucesso", "<b>Rascunho salvo</b> às " + hora(new Date().toISOString()) + "."); })
+        ocupado(b, true); clearTimeout(espera);
+        emCurso.then(function () { return D.editarAtendimento(a.id, Object.assign({}, d)); }).then(function () { anotar(d); ocupado(b, false); aviso($("at-msg"), "sucesso", "<b>Rascunho salvo</b> às " + hora(new Date().toISOString()) + "."); })
           .catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
       });
       if ($("assinar")) $("assinar").addEventListener("click", function () {
         var d = lerAtend(), b = $("assinar");
         if (!d) return;
         if (!d.anamnese && !d.diagnostico && !d.conduta && !a.prescricoes.length && !a.vacinas_aplicadas.length) { aviso($("at-msg"), "erro", "O atendimento está vazio. Escreva pelo menos a anamnese, o diagnóstico ou a conduta."); return; }
+        if (esquecido()) return;
         if (!window.confirm("Assinar o atendimento? Depois de assinado, ele não muda mais. Para acrescentar algo, será preciso criar um adendo.")) return;
         ocupado(b, true, "Assinando…");
-        D.editarAtendimento(a.id, d).then(function () { return D.assinarAtendimento(a.id); })
-          .then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+        pararDeSalvar().then(function () { return D.editarAtendimento(a.id, d); }).then(function () { return D.assinarAtendimento(a.id); })
+          .then(recarregar).catch(function (e) { if (!t.isConnected) return; vigiar(); ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
       });
       $("cancelar-at").addEventListener("click", function () {
         if (!window.confirm("Cancelar este atendimento? Ele continua no histórico como cancelado.")) return;
         var b = $("cancelar-at"); ocupado(b, true, "Cancelando…");
-        D.cancelarAtendimento(a.id)
-          .then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
+        pararDeSalvar().then(function () { return D.cancelarAtendimento(a.id); })
+          .then(recarregar).catch(function (e) { if (!t.isConnected) return; vigiar(); ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
       });
       // Itens
       // A tela recarrega depois de cada item: antes, guarda o que já foi escrito no atendimento
       function salvarAntes(fn, msgId, b) {
         var d = lerAtend(); if (!d) { $("at-msg").scrollIntoView({ block: "center" }); return Promise.resolve(); }
         if (b) ocupado(b, true);
-        return D.editarAtendimento(a.id, d).then(fn).then(recarregar).catch(function (e) { if (b) ocupado(b, false); aviso($(msgId), "erro", esc(traduzir(e))); });
+        return pararDeSalvar().then(function () { return D.editarAtendimento(a.id, d); }).then(fn).then(recarregar).catch(function (e) { if (!t.isConnected) return; vigiar(); if (b) ocupado(b, false); aviso($(msgId), "erro", esc(traduzir(e))); });
       }
       function enviarItem(form, msgId, pedido) { salvarAntes(pedido, msgId, form.querySelector("button[type=submit]")); }
       $("form-presc").addEventListener("submit", function (ev) {
@@ -3096,6 +3241,13 @@
       });
       t.querySelectorAll("[data-tirar]").forEach(function (b) {
         b.addEventListener("click", function () { salvarAntes(function () { return D.removerPrescricao(b.dataset.tirar); }, "pr-msg2", b); });
+      });
+      t.querySelectorAll("[data-prox]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var x = deIsoDia($("va-data").value || hojeIso());
+          if (b.dataset.prox === "ano") x.setFullYear(x.getFullYear() + 1); else x = somaDias(x, Number(b.dataset.prox));
+          $("va-prox").value = isoDia(x);
+        });
       });
       $("form-vac").addEventListener("submit", function (ev) {
         ev.preventDefault();
@@ -3134,7 +3286,8 @@
     if (ev) ev.preventDefault();
     if (D.demo && !confirm("Sair da demonstração? Os dados de teste deste navegador serão apagados.")) return;
     localStorage.removeItem("care-empresa");
-    D.sair().then(function () { location.replace(D.demo ? "/care/" : "/care/painel/"); });
+    var antes = guardar ? guardar(true) : null; guardar = null;
+    Promise.resolve(antes).then(function () { return D.sair(); }).then(function () { location.replace(D.demo ? "/care/" : "/care/painel/"); });
   }
   document.querySelectorAll("[data-sair]").forEach(function (a) { a.addEventListener("click", sair); });
   $("sair-demo").addEventListener("click", sair);
