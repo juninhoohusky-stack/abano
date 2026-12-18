@@ -319,7 +319,7 @@
 
   // Menu de cada segmento: telas que já existem e o que vem depois ("Em breve")
   var BREVE = {
-    clinica: [["Estoque", "estoque"]],
+    clinica: [],
     hospedagem: [["Reservas", "agenda"], ["Check-in / Check-out", "entrar"], ["Rotina dos pets", "pata"]],
     banho_tosa: [["Pacotes", "estoque"]],
     petshop: [["Vendas", "loja"], ["Estoque", "estoque"]],
@@ -329,17 +329,14 @@
   function montarMenu() {
     var seg = segmentoDe(estado.empresa.tipo), clin = seg === "clinica";
     var link = function (tela, ic, rot) { return '<a href="#' + tela + '" data-tela="' + tela + '"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + ic + '"/></svg>' + rot + "</a>"; };
-    var html = link("inicio", "casa", "Início") + (ve("agenda") ? link("agenda", "agenda", "Agenda") + link("fila", "fila", "Fila") : "") + (podeLembrar() ? link("lembretes", "sino", "Lembretes") : "") +
-      (ve("cadastros") ? link("clientes", "pessoas", "Clientes") + link("pacientes", "pata", clin ? "Pacientes" : "Pets") : "") +
-      (clinico() ? link("atendimentos", "prontuario", "Atendimentos") : "") +
-      (veContas() ? link("contas", "recibo", "Contas") : "") +
-      (ve("cadastros") ? link("conexao", "conexao", "Conexão Abanô") : "") +
-      BREVE[seg].map(function (b) { return '<a class="breve" aria-disabled="true" tabindex="-1"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + b[1] + '"/></svg>' + b[0] + '<span class="tag">Em breve</span></a>'; }).join("") +
-      '<span class="cc-menu-grupo">Gestão</span>' +
-      (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + link("servicos", "relatorio", "Serviços") + link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") +
-      link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? link("historico", "relogio", "Histórico") : "");
+    var grupo = function (nome, dentro) { return dentro ? '<span class="cc-menu-grupo">' + nome + "</span>" + dentro : ""; };
+    var html = grupo("Dia a dia", link("inicio", "casa", "Início") + (ve("agenda") ? link("agenda", "agenda", "Agenda") + link("fila", "fila", "Fila") : "") + (clinico() ? link("atendimentos", "prontuario", "Atendimentos") : "") + (podeLembrar() ? link("lembretes", "sino", "Lembretes") : "") +
+        BREVE[seg].map(function (b) { return '<a class="breve" aria-disabled="true" tabindex="-1"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + b[1] + '"/></svg>' + b[0] + '<span class="tag">Em breve</span></a>'; }).join("")) +
+      grupo("Cadastros", ve("cadastros") ? link("clientes", "pessoas", "Clientes") + link("pacientes", "pata", clin ? "Pacientes" : "Pets") + link("conexao", "conexao", "Conexão Abanô") : "") +
+      grupo("Gestão", (veContas() ? link("contas", "recibo", "Contas") : "") + (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + link("servicos", "relatorio", "Serviços")) +
+      grupo("Administração", link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") + link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? link("historico", "relogio", "Histórico") : ""));
     $("menu-itens").innerHTML = html;
-    marcarMenu(); contarFila();
+    marcarMenu(); contarFila(); montarNovo();
     document.querySelectorAll("#menu a").forEach(function (l) { l.title = l.textContent.replace("Em breve", " (em breve)").trim(); });
   }
 
@@ -368,6 +365,7 @@
       return '<option value="' + esc(u.id) + '"' + (estado.unidade && u.id === estado.unidade.id ? " selected" : "") + ">" + esc(u.nome) + "</option>";
     }).join("");
     $("sel-unidade").hidden = ativas.length < 2;
+    document.querySelector(".seletores").hidden = $("sel-empresa").hidden && $("sel-unidade").hidden;
     var iniciais = String(estado.eu.nome || "?").trim().split(/\s+/).map(function (x) { return x.charAt(0); }).slice(0, 2).join("").toUpperCase();
     $("quem").innerHTML = '<span class="quem-texto"><b>' + esc(estado.eu.nome) + "</b>" + esc(nomesFuncoes(meuAcesso())) + " · " + esc(estado.empresa.nome) + '</span><span class="avatar" aria-hidden="true">' + esc(iniciais) + "</span>";
     var seg = SEGMENTOS[segmentoDe(estado.empresa.tipo)];
@@ -404,6 +402,7 @@
     if (!ehClinica() && (nome === "atendimentos" || nome === "atendimento" || nome === "lembretes")) nome = "inicio";
     telaAtual = nome;
     if (nome !== "agenda") prepara = null;
+    if (pedido && pedido.tela !== nome) pedido = null;
     marcarMenu(); contarFila();
     fecharMenu();
     if (!(nome === "paciente" && $("tela").querySelector('[data-ficha="' + param + '"]'))) window.scrollTo(0, 0);   // trocar de aba na ficha não pula a tela
@@ -436,79 +435,237 @@
     return '<div class="cabeca"><div><div class="sobre">' + esc(sobre) + "</div><h1>" + esc(titulo) + "</h1></div>" + (acao || "") + "</div>";
   }
 
-  // Tela: Início
-  function telaInicio(t) {
-    var clin = ehClinica(), primeiro = String(estado.eu.nome || "").split(" ")[0];
-    var hoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-    var pendentes = estado.equipe.filter(function (q) { return q.pendente; }).length;
-    var convidou = estado.equipe.length > 1;
-    var cartao = function (ic, rot, valor, sub, href) {
-      return '<a class="kpi" href="' + href + '"><span class="kpi-icone">' + icone(ic) + "</span><span><small>" + rot + "</small><strong>" + valor + "</strong>" + (sub ? "<em>" + sub + "</em>" : "") + "</span></a>";
-    };
-    t.innerHTML = '<div class="cabeca boas"><div><p class="sobre">' + esc(hoje.charAt(0).toUpperCase() + hoje.slice(1)) + '</p><h1>Olá, ' + esc(primeiro) + '! <span aria-hidden="true">👋</span></h1>' +
-      "<p class=\"resumo\">Aqui está o resumo " + (clin ? "da sua clínica" : "da sua empresa") + " hoje.</p></div></div>" +
-      (estado.convites.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Convites para outras equipes</h2></div><div class="lista-convites">' + listaConvites() + "</div></div>" : "") +
-      (clin ? "" : '<div class="cc-alerta cc-alerta-info">' + icone(SEGMENTOS[segmentoDe(estado.empresa.tipo)].icone) + "<span><b>O painel de " + esc(SEGMENTOS[segmentoDe(estado.empresa.tipo)].nome) + " está em construção.</b> Agenda, fila, contas, financeiro, clientes e pets, Conexão Abanô, serviços e equipe já funcionam. O que é próprio do seu ramo aparece no menu como Em breve.</span></div>") +
-      '<div class="kpis" id="kpis"><div class="carregando">Carregando o resumo…</div></div>' +
-      '<div class="inicio-grade">' + (ve("agenda") ? '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>' + (clin ? "Próximos atendimentos" : "Próximos horários") + '</h2><a class="cc-link" href="#agenda">Ver agenda</a></div><div id="proximos"></div></section>' : "") +
-      '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>Avisos e lembretes</h2></div><div id="avisos"></div></section></div>' +
-      '<div id="passos"></div>';
-
-    var de = new Date(); de.setHours(0, 0, 0, 0); var ate = new Date(de.getTime() + 864e5);
-    var vazio = function () { return Promise.resolve(null); };
-    Promise.all([
-      estado.unidade && ve("agenda") ? D.agenda(estado.empresa.id, estado.unidade.id, de.toISOString(), ate.toISOString()) : Promise.resolve([]),
-      D.pacientes(estado.empresa.id).catch(function () { return []; }),
-      D.clientes(estado.empresa.id).catch(function () { return []; }),
-      D.servicos(estado.empresa.id).catch(function () { return []; }),
-      clinico() ? D.examesAbertos(estado.empresa.id).catch(vazio) : vazio(),
-      podeLembrar() ? D.paraChamar(estado.empresa.id).catch(vazio) : vazio()
-    ]).then(function (r) {
-      if (!$("kpis")) return;
-      var ag = r[0].filter(function (a) { return ["cancelado", "faltou"].indexOf(a.status) < 0; });
-      var abertos = ag.filter(function (a) { return a.status !== "concluido"; });
-      var pac = r[1].filter(function (p) { return !p.obito_em; }), cli = r[2], serv = r[3].filter(function (x) { return x.ativo !== false; }), exa = r[4], para = r[5];
-      var atrasadas = para ? para.vacinas.filter(function (v) { return v.proxima_dose < hojeIso(); }) : [], plural = function (n, um, muitos) { return n + " " + (n === 1 ? um : muitos); };
-      $("kpis").innerHTML = (ve("agenda") ? cartao("agenda", "Agenda de hoje", ag.length, ag.length === 1 ? "horário" : "horários", "#agenda") : "") +
-        (!ve("cadastros") ? cartao("relatorio", "Serviços", serv.length, "ativos", "#servicos") : clin
-          ? cartao("pata", "Pacientes", pac.length, "cadastrados", "#pacientes") +
-            (para ? cartao("vacina", "Vacinas para chamar", para.total_vacinas, atrasadas.length ? plural(atrasadas.length, "atrasada", "atrasadas") : "nos próximos 30 dias", "#lembretes") : cartao("pessoas", "Clientes", cli.length, "tutores", "#clientes")) +
-            (exa ? cartao("prontuario", "Exames aguardando", exa.length, "sem resultado", "#atendimentos") : cartao("relatorio", "Serviços", serv.length, "ativos", "#servicos"))
-          : cartao("pessoas", "Clientes", cli.length, "tutores", "#clientes") + cartao("pata", "Pets", pac.length, "cadastrados", "#pacientes") + cartao("relatorio", "Serviços", serv.length, "ativos", "#servicos"));
-
-      if ($("proximos")) $("proximos").innerHTML = abertos.length ? '<ul class="proximos">' + abertos.slice(0, 6).map(function (a) {
-        var p = a.pacientes || {}, nome = p.nome || "Paciente";
-        return '<li><a href="' + (p.id ? "#paciente/" + esc(p.id) : "#agenda") + '"><span class="hora">' + esc(hora(a.inicio)) + '</span><span class="foto" aria-hidden="true">' + esc(nome.charAt(0).toUpperCase()) + "</span>" +
-          '<span class="quem-pet"><b>' + esc(nome) + "</b><small>" + esc((a.servicos && a.servicos.nome) || "Horário") + (p.clientes ? " · " + esc(p.clientes.nome) : "") + "</small></span>" +
-          '<span class="cc-selo cc-selo-' + (SELO_STATUS[a.status] || "info") + '">' + esc(STATUS[a.status] || a.status) + "</span>" + icone("seta-dir") + "</a></li>";
-      }).join("") + "</ul>"
-        : '<p class="vazio-txt">' + (ag.length ? "Todos os horários de hoje já foram concluídos. 🐾" : "Nenhum horário marcado para hoje.") + ' <a href="#agenda">Abrir a agenda</a></p>';
-
-      var avisos = [];
-      if (para && para.total_retornos) avisos.push(["atencao", "agenda", plural(para.total_retornos, "retorno para marcar", "retornos para marcar"), para.retornos.slice(0, 3).map(function (x) { return x.nome + " · previsto para " + diaTexto(x.previsto_em); }).join("<br>"), "#lembretes/retornos"]);
-      if (atrasadas.length) avisos.push(["erro", "vacina", plural(atrasadas.length, "vacina atrasada", "vacinas atrasadas"), atrasadas.slice(0, 3).map(function (v) { return v.nome + " · " + v.vacina + ", " + quandoDia(v.proxima_dose); }).join("<br>"), "#lembretes"]);
-      if (exa && exa.length) avisos.push(["info", "prontuario", plural(exa.length, "exame aguardando resultado", "exames aguardando resultado"), exa.slice(0, 3).map(function (e) { return (e.pacientes ? e.pacientes.nome : "") + " · " + e.nome; }).join("<br>"), "#atendimentos"]);
-      if (gestor() && pendentes) avisos.push(["atencao", "equipe", pendentes + (pendentes > 1 ? " convites da equipe pendentes" : " convite da equipe pendente"), "A pessoa aceita ao entrar no Abanô Care."]);
-      if (gestor() && !serv.length) avisos.push(["atencao", "relatorio", "Cadastre os serviços", "Eles definem o tamanho dos horários na agenda."]);
-      if (estado.empresa.plano === "teste") avisos.push(["info", "sino", "Plano Teste", "Desde " + data(estado.empresa.plano_desde) + "."]);
-      $("avisos").innerHTML = avisos.length ? '<ul class="avisos">' + avisos.map(function (v) {
-        return '<li class="aviso-' + v[0] + '"><span class="av-icone">' + icone(v[1]) + "</span><span><b>" + esc(v[2]) + "</b><small>" + v[3].split("<br>").map(esc).join("<br>") + "</small>" + (v[4] ? '<a class="cc-link" href="' + v[4] + '">Ver</a>' : "") + "</span></li>";
-      }).join("") + "</ul>" : '<p class="vazio-txt">Nada pendente por aqui. 🐾</p>';
-
-      var feitos = [true, convidou, cli.length > 0, serv.length > 0];
-      if (gestor() && feitos.indexOf(false) > -1) {
-        var passo = function (feito, n, titulo, texto, link) {
-          return '<li class="' + (feito ? "feito" : "") + '"><span class="num">' + (feito ? "✓" : n) + "</span><div><b>" + titulo + "</b><small>" + texto + (link ? " " + link : "") + "</small></div></li>";
-        };
-        $("passos").innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Primeiros passos</h2><span class="cc-selo cc-selo-info">' + feitos.filter(Boolean).length + " de 4</span></div><ol class=\"passos\">" +
-          passo(true, 1, clin ? "Cadastrar a clínica" : "Cadastrar a empresa", "Feito. Confira os dados quando quiser.", '<a href="#clinica">' + (clin ? "Dados da clínica" : "Dados da empresa") + "</a>") +
-          passo(convidou, 2, "Convidar a equipe", "Cada pessoa entra com a própria Conta Abanô e aceita o convite.", '<a href="#equipe">Equipe</a>') +
-          passo(cli.length > 0, 3, clin ? "Cadastrar clientes e pacientes" : "Cadastrar clientes e pets", "Cadastre à mão ou traga tutor e pets que já estão no Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#conexao">Conexão Abanô</a>') +
-          passo(serv.length > 0, 4, "Cadastrar os serviços", clin ? "Na agenda, o botão Atender abre o prontuário do paciente." : "Os serviços definem o tamanho de cada horário na agenda.", '<a href="#servicos">Serviços</a> · <a href="#agenda">Agenda</a>') +
-          "</ol></div>";
-      }
-    }).catch(function (e) { if ($("kpis")) $("kpis").innerHTML = '<div class="cc-alerta cc-alerta-erro">' + esc(traduzir(e)) + "</div>"; });
+  // ---------- Botão "Novo" e busca única ----------
+  var pedido = null;   // formulário que a próxima tela deve abrir sozinha
+  function novo(id, tela, nome) {
+    pedido = { id: id, tela: tela, nome: nome || "" };
+    if (location.hash === "#" + tela) rota(); else location.hash = tela;
   }
+  function abrirPedido() {
+    if (!pedido || !$(pedido.id)) return;
+    var p = pedido, b = $(p.id); pedido = null;
+    setTimeout(function () {   // depois que a tela nova recebe o foco
+      if (!b.isConnected) return;
+      b.click();
+      if (p.nome && $("k-nome")) $("k-nome").value = p.nome;
+    }, 0);
+  }
+  function fecharNovo(foco) { $("novo-lista").hidden = true; $("novo").setAttribute("aria-expanded", "false"); if (foco) $("novo").focus(); }
+  function montarNovo() {
+    var l = [];
+    if (edita("agenda")) l.push(["novo-horario", "agenda", "Horário", "agenda"], ["novo-encaixe", "fila", "Encaixe na fila", "fila"]);
+    if (clinicoEdita()) l.push(["atendimento", "prontuario", "Atendimento", ""]);
+    if (edita("cadastros")) l.push(["novo-cliente", "pessoas", "Cliente", "clientes"], ["novo-paciente", "pata", ehClinica() ? "Paciente" : "Pet", "pacientes"]);
+    if (recebe()) l.push(["nova-conta", "recibo", "Conta avulsa", "contas"]);
+    if (edita("financeiro")) l.push(["novo-lanc", "financeiro", "Despesa ou entrada", "financeiro"]);
+    $("caixa-novo").hidden = !l.length;
+    $("novo-lista").innerHTML = l.map(function (x) { return '<li><button type="button" data-novo="' + x[0] + '" data-tela="' + x[3] + '">' + icone(x[1]) + x[2] + "</button></li>"; }).join("");
+    $("abrir-busca").hidden = !ve("cadastros");
+    fecharNovo();
+  }
+  $("novo").addEventListener("click", function () {
+    var abre = $("novo-lista").hidden;
+    $("novo-lista").hidden = !abre; $("novo").setAttribute("aria-expanded", String(abre));
+    if (abre) $("novo-lista").querySelector("button").focus();
+  });
+  $("novo-lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-novo]"); if (!b) return;
+    fecharNovo();
+    if (b.dataset.novo === "atendimento") abrirBusca("atendimento"); else novo(b.dataset.novo, b.dataset.tela);
+  });
+  $("caixa-novo").addEventListener("keydown", function (ev) {
+    if ($("novo-lista").hidden) return;
+    if (ev.key === "Escape") { ev.stopPropagation(); fecharNovo(true); return; }
+    andar(ev, $("novo-lista").querySelectorAll("button"));
+  });
+  document.addEventListener("click", function (ev) { if (!$("caixa-novo").contains(ev.target)) fecharNovo(); });
+  function andar(ev, itens) {   // setas para cima e para baixo numa lista
+    var passo = ev.key === "ArrowDown" ? 1 : ev.key === "ArrowUp" ? -1 : 0; if (!passo || !itens.length) return false;
+    ev.preventDefault();
+    var i = Array.prototype.indexOf.call(itens, document.activeElement) + passo;
+    if (i < 0) return true;
+    itens[Math.min(i, itens.length - 1)].focus();
+  }
+
+  var buscaModo = "", buscaVez = 0, buscaEspera = null;
+  function abrirBusca(modo) {
+    if (!estado.empresa || $("painel").hidden || !ve("cadastros") || $("busca").open) return;
+    buscaModo = modo || "";
+    $("busca-q").value = "";
+    $("busca-q").placeholder = buscaModo ? "Nome do animal ou do tutor" : "Animal, tutor, telefone, CPF ou data";
+    $("busca-titulo").textContent = buscaModo ? "Novo atendimento: para qual animal?" : "Buscar em tudo";
+    dicaBusca();
+    $("busca").showModal(); $("busca-q").focus();
+  }
+  function dicaBusca() {
+    $("busca-res").innerHTML = '<p class="apoio">' + (buscaModo ? "Digite o nome do animal ou do tutor." : "Procura em " + (ehClinica() ? "pacientes" : "pets") + ", clientes" + (ve("agenda") ? ", horários" : "") + (clinico() ? ", consultas, receitas, exames" : "") + (veContas() ? ", contas" : "") + ". Para ver um dia, digite a data, como 18/12.") + "</p>";
+  }
+  $("abrir-busca").addEventListener("click", function () { abrirBusca(); });
+  $("busca-fechar").addEventListener("click", function () { $("busca").close(); });
+  $("busca").addEventListener("click", function (ev) { if (ev.target === $("busca")) $("busca").close(); });
+  $("busca").addEventListener("close", function () { buscaVez++; clearTimeout(buscaEspera); });
+  document.addEventListener("keydown", function (ev) {
+    var digitando = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
+    if (((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") || (ev.key === "/" && !digitando && !ev.ctrlKey && !ev.altKey)) {
+      if ($("painel").hidden) return;
+      ev.preventDefault(); abrirBusca();
+    }
+  });
+  $("busca-q").addEventListener("input", function () {
+    var q = $("busca-q").value.trim(), minha = ++buscaVez, emp = estado.empresa.id;
+    clearTimeout(buscaEspera);
+    if (q.length < 2) { dicaBusca(); return; }
+    buscaEspera = setTimeout(function () {
+      D.buscar(emp, q).then(function (r) { if (minha === buscaVez) mostrarBusca(r, q); })
+        .catch(function (e) { if (minha === buscaVez) $("busca-res").innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
+    }, 220);
+  });
+  function mostrarBusca(r, q) {
+    var item = function (href, ic, titulo, sub, selo, extra) {
+      return '<li><a href="' + esc(href) + '"' + (extra || "") + '><span class="av-icone">' + icone(ic) + '</span><span class="quem-pet"><b>' + esc(titulo) + "</b><small>" + esc(sub.filter(Boolean).join(" · ")) + "</small></span>" + (selo || "") + "</a></li>";
+    };
+    var grupo = function (nome, l) { return l.length ? "<h3>" + nome + "</h3><ul>" + l.join("") + "</ul>" : ""; };
+    var pac = r.pacientes.filter(function (p) { return !buscaModo || !p.obito_em; }).map(function (p) {
+      return item("#paciente/" + p.id, "pata", p.nome, [ESPECIES[p.especie] || p.especie, p.raca, "Tutor: " + p.tutor], p.obito_em ? '<span class="cc-selo cc-selo-neutro">Óbito</span>' : "", ' data-pac="' + esc(p.id) + '"');
+    });
+    var html = grupo(ehClinica() ? "Pacientes" : "Pets", pac);
+    if (!buscaModo) html += grupo("Clientes", r.clientes.map(function (c) { return item("#cliente/" + c.id, "pessoas", c.nome, [telefone(String(c.whatsapp || "").replace(/^55/, "")), c.animais]); })) +
+      grupo("Horários", r.horarios.map(function (a) { return item("#agenda/" + isoDia(a.inicio), "agenda", a.paciente + " · " + dataHora(a.inicio), [a.servico, "Tutor: " + a.tutor], '<span class="cc-selo cc-selo-' + SELO_STATUS[a.status] + '">' + STATUS[a.status] + "</span>", ' data-unidade="' + esc(a.unidade) + '"'); })) +
+      grupo("Consultas", r.atendimentos.map(function (a) { return item("#atendimento/" + a.id, "prontuario", a.paciente + " · " + data(a.realizado_em), [a.tipo === "adendo" ? "Adendo" : TIPOS_ATEND[a.tipo] || a.tipo, a.diagnostico ? "Diagnóstico: " + a.diagnostico : "", "Tutor: " + a.tutor], situacaoAtend(a)); })) +
+      grupo("Contas", r.contas.map(function (c) { return item("#conta/" + c.id, "recibo", (c.paciente ? c.paciente + " · " : "") + c.tutor, [dinheiro(c.total), data(c.criado_em)], seloConta(c)); }));
+    var cria = !buscaModo && edita("cadastros") && !html && /^[^\d/@]{2,}$/.test(q);
+    $("busca-res").innerHTML = (html || '<p class="apoio">Nada encontrado para “' + esc(q) + "”." + (buscaModo ? " Cadastre o animal primeiro." : "") + "</p>") +
+      (cria ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" id="busca-criar">' + icone("mais") + "Cadastrar cliente “" + esc(q) + "”</button>" : "");
+    if (cria) $("busca-criar").addEventListener("click", function () { $("busca").close(); novo("novo-cliente", "clientes", q); });
+  }
+  $("busca-res").addEventListener("click", function (ev) {
+    var a = ev.target.closest("a"); if (!a) return;
+    if (buscaModo && a.dataset.pac) {
+      ev.preventDefault();
+      if (a.dataset.indo) return; a.dataset.indo = "1";
+      abrirAtendimento(a.dataset.pac).then(function () { $("busca").close(); }).catch(function (e) { $("busca-res").innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
+      return;
+    }
+    var u = a.dataset.unidade && estado.unidades.filter(function (x) { return x.id === a.dataset.unidade && x.ativa; })[0];
+    if (u && u.id !== estado.unidade.id) { estado.unidade = u; localStorage.setItem("care-unidade-" + estado.empresa.id, u.id); montarBarra(); }
+    $("busca").close();
+    if (a.getAttribute("href") === location.hash) { ev.preventDefault(); rota(); }
+  });
+  $("busca").addEventListener("keydown", function (ev) {
+    var l = $("busca-res").querySelectorAll("a, button");
+    if (ev.key === "Enter" && document.activeElement === $("busca-q")) { ev.preventDefault(); if (l[0] && l[0].tagName === "A") l[0].click(); return; }
+    if (ev.key === "ArrowUp" && document.activeElement === l[0]) { ev.preventDefault(); $("busca-q").focus(); return; }
+    andar(ev, l);
+  });
+
+  // ---------- Tela: Início, conforme a função de cada pessoa ----------
+  function atendePessoa() { return PERM.funcoes(meuAcesso()).some(function (f) { return ["veterinario", "groomer", "adestrador"].indexOf(f) > -1; }); }
+  function visaoInicio() {
+    var f = PERM.funcoes(meuAcesso()), gere = gestor() || f.indexOf("gerente") > -1;
+    if (gere) return atendePessoa() && localStorage.getItem("care-inicio") === "meu" ? "meu" : "gestao";
+    if (atendePessoa() || clinicoEdita()) return ve("agenda") ? "meu" : "basico";
+    return edita("agenda") ? "recepcao" : ve("financeiro") ? "financeiro" : "basico";
+  }
+  function plural(n, um, muitos) { return n + " " + (n === 1 ? um : muitos); }
+  function telaInicio(t) {
+    var clin = ehClinica(), primeiro = String(estado.eu.nome || "").split(" ")[0], visao = visaoInicio(), eu = estado.eu.id;
+    var hojeTxt = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    var f = PERM.funcoes(meuAcesso()), troca = atendePessoa() && (gestor() || f.indexOf("gerente") > -1);
+    var resumo = { gestao: "Aqui está o resumo " + (clin ? "da sua clínica" : "da sua empresa") + " hoje.", meu: "Aqui está o seu dia.", recepcao: "Aqui está o movimento de hoje.", financeiro: "Aqui está o dinheiro de hoje.", basico: "" }[visao];
+    var kpi = function (rot, valor, sub, href, cl) {
+      return '<a class="kpi sem-icone" href="' + href + '"><span><small>' + rot + '</small><strong class="' + (cl || "") + '">' + (valor == null ? "—" : valor) + "</strong><em>" + (valor == null ? "não carregou" : sub || "") + "</em></span></a>";
+    };
+    var linha = function (rot, valor, sub, href, cl) {
+      return '<li><a class="linha-link" href="' + href + '"><span class="linha-info">' + rot + (sub ? "<small>" + sub + "</small>" : "") + '</span><b class="valor ' + (cl || "") + '">' + (valor == null ? "—" : valor) + "</b>" + icone("seta-dir") + "</a></li>";
+    };
+    t.innerHTML = '<div class="cabeca boas"><div><p class="sobre">' + esc(hojeTxt.charAt(0).toUpperCase() + hojeTxt.slice(1)) + "</p><h1>Olá, " + esc(primeiro) + '! <span aria-hidden="true">👋</span></h1>' + (resumo ? '<p class="resumo">' + resumo + "</p>" : "") + "</div>" +
+      (troca ? '<div class="segmento" role="group" aria-label="O que mostrar"><button type="button" data-visao="gestao" aria-pressed="' + (visao === "gestao") + '">' + (clin ? "Clínica" : "Empresa") + '</button><button type="button" data-visao="meu" aria-pressed="' + (visao === "meu") + '">Meu dia</button></div>' : "") + "</div>" +
+      (estado.convites.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Convites para outras equipes</h2></div><div class="lista-convites">' + listaConvites() + "</div></div>" : "") +
+      (clin ? "" : '<div class="cc-alerta cc-alerta-info">' + icone(SEGMENTOS[segmentoDe(estado.empresa.tipo)].icone) + "<span><b>O painel de " + esc(SEGMENTOS[segmentoDe(estado.empresa.tipo)].nome) + " está em construção.</b> O que é próprio do seu ramo aparece no menu como Em breve.</span></div>") +
+      '<div id="in-corpo" class="pilha"><p class="carregando" role="status">Carregando o resumo…</p></div>';
+    t.querySelectorAll("[data-visao]").forEach(function (b) { b.addEventListener("click", function () { localStorage.setItem("care-inicio", b.dataset.visao); telaInicio(t); }); });
+
+    var emp = estado.empresa.id, uni = estado.unidade && estado.unidade.id, hoje = dia(new Date()), nada = function () { return null; };
+    var se = function (pode, pedir) { return pode ? pedir().catch(nada) : Promise.resolve(null); };
+    var corpo = $("in-corpo"), dinheiroVe = ve("financeiro") && uni && (visao === "gestao" || visao === "financeiro"), mes1 = isoDia(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), mes2 = isoDia(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0));
+    Promise.all([
+      uni && ve("agenda") ? D.agenda(emp, uni, somaDias(hoje, -1).toISOString(), somaDias(hoje, 2).toISOString()) : [],
+      se(true, function () { return D.resumo(emp); }),
+      se(podeLembrar(), function () { return D.paraChamar(emp); }),
+      se(clinico(), function () { return D.examesLista(emp, "abertos"); }),
+      se(clinico() && uni, function () { return D.atendimentosAbertos(emp, uni); }),
+      se(dinheiroVe, function () { return D.caixa(emp, uni, mes1, mes2); }),
+      se(veContas() && uni && visao === "recepcao", function () { return D.contas(emp, uni, "abertas"); }),
+      se(veContas() && uni && visao === "recepcao", function () { return D.contas(emp, uni, "receber"); }),
+      se(clinico() && visao === "meu", function () { return D.examesLista(emp, "resultados"); })
+    ]).then(function (r) {
+      if (!corpo.isConnected) return;
+      var hojeI = hojeIso(), agora = new Date(), x = r[1] || {}, para = r[2], exa = r[3], rasc = r[4], cx = r[5], contas = r[6], receber = r[7], prontos = (r[8] || []).filter(function (e) { return new Date(e.resultado_em) > somaDias(hoje, -7); });
+      var deHoje = r[0].filter(function (a) { return isoDia(a.inicio) === hojeI; }), vale = function (a) { return ["cancelado", "faltou"].indexOf(a.status) < 0; }, com = function (s, l) { return l.filter(function (a) { return a.status === s; }); };
+      var ag = deHoje.filter(vale), meus = ag.filter(function (a) { return a.profissional === eu; });
+      var naFila = r[0].filter(function (a) { return new Date(a.inicio) < somaDias(hoje, 1); }), espera = com("chegou", naFila), dentro = com("em_atendimento", naFila);
+      var maior = espera.reduce(function (m, a) { return Math.max(m, minutosDesde(a.chegada_em) || 0); }, 0), seus = function (l) { return l.filter(function (a) { return a.profissional === eu; }).length; };
+      var semResposta = r[0].filter(function (a) { return a.status === "agendado" && new Date(a.inicio) > agora; });
+      var atrasadas = para ? para.vacinas.filter(function (v) { return v.proxima_dose < hojeI; }).length : 0, rascMeus = rasc ? seus(rasc) : 0;
+      var pac = clin ? "Pacientes" : "Pets", concl = function (l) { var n = com("concluido", l).length; return n ? plural(n, "concluído", "concluídos") : l.length === 1 ? "horário" : "horários"; };
+      var esperaSub = espera.length ? "há até " + (maior < 60 ? maior + " min" : Math.floor(maior / 60) + " h " + maior % 60 + " min") : "ninguém na fila";
+
+      // Números principais
+      var k = [];
+      if (visao === "gestao") k = [kpi("Agenda de hoje", ag.length, concl(ag), "#agenda/hoje"), kpi("Aguardando", espera.length, esperaSub, "#fila", maior >= 30 ? "medio" : ""), kpi("Em atendimento", dentro.length, "agora", "#fila"), kpi("Faltas e cancelamentos", deHoje.length - ag.length, "hoje", "#agenda/faltas")];
+      if (visao === "meu") k = [kpi("Meus horários", meus.length, concl(meus), "#agenda/minha"), kpi("Aguardando", espera.length, espera.length ? seus(espera) + " para você" : "ninguém na fila", "#fila"), kpi("Em atendimento", dentro.length, dentro.length ? seus(dentro) + " com você" : "agora", "#fila"),
+        clinico() ? kpi("Para finalizar", rasc && rasc.length, rasc && rasc.length ? rascMeus + (rascMeus === 1 ? " é seu" : " são seus") : "nenhum prontuário aberto", "#atendimentos/abertos", rascMeus ? "medio" : "") : kpi("Agenda da equipe", ag.length, concl(ag), "#agenda/hoje")];
+      if (visao === "recepcao") k = [kpi("Agenda de hoje", ag.length, concl(ag), "#agenda/hoje"), kpi("Aguardando", espera.length, esperaSub, "#fila", maior >= 30 ? "medio" : ""), kpi("Para confirmar", semResposta.length, "hoje e amanhã", "#agenda/confirmar")]
+        .concat(veContas() ? kpi("Contas abertas", contas && contas.length, plural(deHoje.filter(function (a) { var c = a.status === "concluido" && contaDaVez(a); return c && c.status === "aberta"; }).length, "pronta para cobrar", "prontas para cobrar"), "#contas/abertas") : clin ? kpi("Vacinas para chamar", para && para.total_vacinas, plural(atrasadas, "atrasada", "atrasadas"), "#lembretes") : []);
+      var entrouHoje = cx && (cx.dias.filter(function (d) { return d.dia === hojeI; })[0] || {}).entradas || 0, entrouMes = cx && cx.recebido - cx.estornado + cx.outras;
+      var grana = cx && [["Entrou hoje", dinheiro(entrouHoje), "", "#financeiro/hoje", ""], ["Entrou no mês", dinheiro(entrouMes), "", "#financeiro/mes", ""], ["Falta receber", dinheiro(cx.a_receber), cx.a_receber_vencido ? dinheiro(cx.a_receber_vencido) + " vencido" : "", "#contas/receber", cx.a_receber_vencido ? "muito" : ""], ["A pagar no mês", dinheiro(cx.a_pagar), cx.a_pagar_vencido ? dinheiro(cx.a_pagar_vencido) + " vencido" : "", "#financeiro/pagar", cx.a_pagar_vencido ? "muito" : ""]];
+      if (visao === "financeiro") k = grana ? grana.map(function (g) { return kpi(g[0], g[1], g[2], g[3], g[4]); }) : [kpi("Financeiro", null, "", "#financeiro")];
+      if (visao === "basico") k = [kpi("Serviços", x.servicos, x.servicos === 1 ? "ativo" : "ativos", "#servicos")].concat(ve("cadastros") && x.pacientes != null ? kpi(pac, x.pacientes, "cadastrados", "#pacientes") : []);
+
+      // Próximos horários
+      var fila = visao === "meu" ? ag.filter(function (a) { return a.profissional === eu || !a.profissional; }) : ag, abertos = fila.filter(function (a) { return a.status !== "concluido"; });
+      var prox = !ve("agenda") || visao === "financeiro" ? "" : '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>' + (visao === "meu" ? "Seus próximos" : clin ? "Próximos atendimentos" : "Próximos horários") + '</h2><a class="cc-link" href="#agenda/' + (visao === "meu" ? "minha" : "hoje") + '">Ver agenda</a></div>' +
+        (abertos.length ? '<ul class="proximos">' + abertos.slice(0, 6).map(function (a) {
+          var p = a.pacientes || {}, nome = p.nome || "Paciente";
+          return '<li><a href="' + (p.id ? "#paciente/" + esc(p.id) : "#agenda") + '"><span class="hora">' + esc(hora(a.inicio)) + '</span><span class="foto" aria-hidden="true">' + esc(nome.charAt(0).toUpperCase()) + "</span>" +
+            '<span class="quem-pet"><b>' + esc(nome) + "</b><small>" + esc([(a.servicos && a.servicos.nome) || "Horário", p.clientes && p.clientes.nome, visao === "meu" ? (a.profissional ? "" : "sem profissional") : a.profissional ? nomeProfissional(a.profissional) : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+            '<span class="cc-selo cc-selo-' + (SELO_STATUS[a.status] || "info") + '">' + esc(STATUS[a.status] || a.status) + "</span>" + icone("seta-dir") + "</a></li>";
+        }).join("") + "</ul>" + (abertos.length > 6 ? '<p class="apoio">e mais ' + (abertos.length - 6) + " na agenda.</p>" : "")
+          : '<p class="vazio-txt">' + (fila.length ? "Todos os horários de hoje já foram concluídos. 🐾" : "Nenhum horário marcado para hoje.") + "</p>") + "</section>";
+
+      // Listas de números, cada linha abre a lista certa
+      var cartao = function (titulo, l) { l = l.filter(Boolean); return l.length ? '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>' + titulo + '</h2></div><ul class="linhas">' + l.join("") + "</ul></section>" : ""; };
+      var lVac = clin && podeLembrar() && linha("Vacinas para chamar", para && para.total_vacinas, atrasadas ? plural(atrasadas, "atrasada", "atrasadas") : "próximos 30 dias", "#lembretes", atrasadas ? "muito" : "");
+      var lRet = clin && podeLembrar() && linha("Retornos para marcar", para && para.total_retornos, "", "#lembretes/retornos");
+      var lExa = clinico() && linha("Exames sem resultado", exa && exa.length, "", "#atendimentos/exames");
+      var lados = "";
+      if (visao === "gestao") lados = (ve("financeiro") ? cartao("Dinheiro", grana ? grana.map(function (g) { return linha(g[0], g[1], g[2], g[3], g[4]); }) : [linha("Financeiro", null, "não carregou", "#financeiro")]) : "") +
+        cartao(clin ? "Cuidado" : "Cadastros", [lVac, lRet, lExa, clinico() && linha("Prontuários para finalizar", rasc && rasc.length, "", "#atendimentos/abertos")].concat(clin ? [] : [linha("Clientes novos no mês", x.novos, "", "#clientes/novos"), linha(pac, x.pacientes, "cadastrados", "#pacientes")]));
+      if (visao === "meu") lados = cartao("Para acompanhar", [lExa, clinico() && linha("Exames com resultado", r[8] && prontos.length, "últimos 7 dias", "#atendimentos/resultados"), lRet, lVac]);
+      if (visao === "recepcao") lados = cartao("Para resolver", [veContas() && lVac, lRet, veContas() && linha("Falta receber", receber && dinheiro(receber.reduce(function (s, c) { return s + falta(c); }, 0)), receber ? plural(receber.length, "conta", "contas") : "", "#contas/receber"), x.sem_whatsapp ? linha("Clientes sem WhatsApp", x.sem_whatsapp, "completar o cadastro", "#clientes/sem-whatsapp") : ""]);
+      if (visao === "gestao" && clin) lados += cartao("Cadastros", [linha("Clientes novos no mês", x.novos, "", "#clientes/novos"), linha(pac, x.pacientes, "cadastrados", "#pacientes")]);
+
+      // Avisos de gestão e primeiros passos
+      var pend = estado.equipe.filter(function (q) { return q.pendente; }).length, av = [];
+      if (gestor() && visao === "gestao") {
+        if (pend) av.push(linha(pend > 1 ? "Convites da equipe esperando resposta" : "Convite da equipe esperando resposta", pend, "a pessoa aceita ao entrar no Abanô Care", "#equipe"));
+        if (estado.empresa.plano === "teste") av.push('<li><span class="linha-info">Plano Teste<small>desde ' + data(estado.empresa.plano_desde) + "</small></span></li>");
+      }
+      corpo.innerHTML = '<div class="kpis quantos-' + k.length + '">' + k.join("") + "</div>" + (prox && lados ? '<div class="inicio-grade">' + prox + '<div class="pilha">' + lados + "</div></div>" : prox || (lados ? '<div class="inicio-cartoes">' + lados + "</div>" : "")) + cartao("Avisos", av) + '<div id="passos"></div>';
+
+      var feitos = [true, estado.equipe.length > 1, x.clientes > 0, x.servicos > 0];
+      if (gestor() && visao === "gestao" && r[1] && feitos.indexOf(false) > -1) {
+        var passo = function (feito, n, titulo, texto, link) { return '<li class="' + (feito ? "feito" : "") + '"><span class="num">' + (feito ? "✓" : n) + "</span><div><b>" + titulo + "</b><small>" + texto + (link ? " " + link : "") + "</small></div></li>"; };
+        $("passos").innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Primeiros passos</h2><span class="cc-selo cc-selo-info">' + feitos.filter(Boolean).length + ' de 4</span></div><ol class="passos">' +
+          passo(true, 1, clin ? "Cadastrar a clínica" : "Cadastrar a empresa", "Feito. Confira os dados quando quiser.", '<a href="#clinica">' + (clin ? "Dados da clínica" : "Dados da empresa") + "</a>") +
+          passo(feitos[1], 2, "Convidar a equipe", "Cada pessoa entra com a própria Conta Abanô e aceita o convite.", '<a href="#equipe">Equipe</a>') +
+          passo(feitos[2], 3, clin ? "Cadastrar clientes e pacientes" : "Cadastrar clientes e pets", "Cadastre à mão ou traga tutor e pets que já estão no Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#conexao">Conexão Abanô</a>') +
+          passo(feitos[3], 4, "Cadastrar os serviços", "Os serviços definem o tamanho de cada horário na agenda.", '<a href="#servicos">Serviços</a>') + "</ol></div>";
+      }
+    }).catch(function (e) { if (corpo.isConnected) corpo.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
+  }
+  // Faixa que explica um filtro vindo do Início e deixa voltar
+  function faixaFiltro(texto, href, volta) { return '<p class="faixa-filtro"><span>Mostrando <b>' + texto + '</b></span><a class="cc-link" href="' + href + '">' + volta + "</a></p>"; }
 
 
   // Tela: Equipe (quem tem acesso e quem é só cadastro)
@@ -1192,12 +1349,14 @@
       caixa.hidden = !caixa.hidden; botao.setAttribute("aria-expanded", String(!caixa.hidden));
       if (!caixa.hidden && foco) $(foco).focus();
     });
+    abrirPedido();
   }
 
   // Tela: Clientes (tutores)
-  function telaClientes(t) {
+  function telaClientes(t, filtro) {
     carregando(t, "Clientes");
-    D.clientes(estado.empresa.id).then(function (lista) {
+    D.clientes(estado.empresa.id).then(function (todos) {
+      var mes = hojeIso().slice(0, 7), lista = todos.filter(function (c) { return filtro === "novos" ? isoDia(c.criado_em).slice(0, 7) === mes : filtro === "sem-whatsapp" ? !c.whatsapp : true; });
       var linhas = lista.map(function (c) {
         var pets = c.pacientes.filter(function (p) { return !p.obito_em; }).map(function (p) { return esc(p.nome); }).join(", ");
         var zap = String(c.whatsapp || "").replace(/^55/, "");
@@ -1209,9 +1368,10 @@
         edita("cadastros") ? '<button class="cc-botao cc-botao-principal" type="button" id="novo-cliente" aria-expanded="false" aria-controls="caixa-cliente">' + icone("mais") + "Novo cliente</button>" : "") +
         '<div class="cc-cartao" id="caixa-cliente" hidden><div class="cc-cartao-topo"><h2>Novo cliente</h2><a class="cc-link" href="#conexao">Ou traga da Conexão Abanô</a></div>' +
         '<form id="form-cliente" class="cc-campos" novalidate>' + camposCliente() + '<div class="mensagem" id="k-msg" role="alert"></div><div><button class="cc-botao cc-botao-principal" type="submit">Cadastrar cliente</button></div></form></div>' +
+        (filtro === "novos" || filtro === "sem-whatsapp" ? faixaFiltro(filtro === "novos" ? "clientes cadastrados neste mês" : "clientes sem WhatsApp", "#clientes", "Ver todos") : "") +
         (lista.length ? busca("b-clientes", "Buscar clientes", "Buscar por nome, telefone ou animal") +
           '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Tutor</th><th>Animais</th><th>WhatsApp</th><th><span class="so-leitor">Conexão</span></th></tr></thead><tbody>' + linhas + "</tbody></table></div>"
-          : '<div class="cc-cartao vazio"><p>Nenhum cliente ainda.</p><p>Cadastre o primeiro em <b>Novo cliente</b> ou traga um tutor que já usa o Abanô pela <a href="#conexao">Conexão Abanô</a>.</p></div>');
+          : todos.length ? '<div class="cc-cartao vazio"><p>Nenhum cliente nesta lista.</p></div>' : '<div class="cc-cartao vazio"><p>Nenhum cliente ainda.</p><p>Cadastre o primeiro em <b>Novo cliente</b> ou traga um tutor que já usa o Abanô pela <a href="#conexao">Conexão Abanô</a>.</p></div>');
       if (lista.length) filtrar($("b-clientes"), t.querySelectorAll("tbody tr"));
       if (!edita("cadastros")) return;
       alternar($("novo-cliente"), $("caixa-cliente"), "k-nome");
@@ -1785,15 +1945,20 @@
 
   // Tela: Agenda
   var vistaAgenda = { dia: dia(new Date()), modo: "dia", profissional: "" };
-  function telaAgenda(t) {
+  function telaAgenda(t, ir) {
     if (!estado.unidade) { falhou(t, "Agenda", { message: "Nenhuma unidade ativa." }); return; }
     var v = vistaAgenda, pre = prepara; prepara = null;
-    if (pre) { v.modo = "dia"; v.dia = pre.em && pre.em > hojeIso() ? deIsoDia(pre.em) : dia(new Date()); }
-    var de = v.modo === "dia" ? v.dia : inicioSemana(v.dia), ate = somaDias(de, v.modo === "dia" ? 1 : 7);
+    if (ir !== undefined) {   // veio do menu, do Início ou da busca
+      v.situacao = ir === "faltas" || ir === "confirmar" ? ir : "";
+      if (ir) { v.modo = "dia"; v.dia = /^\d{4}-\d\d-\d\d$/.test(ir) ? deIsoDia(ir) : dia(new Date()); v.profissional = ir === "minha" ? estado.eu.id : ""; }
+    }
+    if (pre) { v.situacao = ""; v.modo = "dia"; v.dia = pre.em && pre.em > hojeIso() ? deIsoDia(pre.em) : dia(new Date()); }
+    var de = v.modo === "dia" ? v.dia : inicioSemana(v.dia), conf = v.situacao === "confirmar", ate = somaDias(de, conf ? 2 : v.modo === "dia" ? 1 : 7);
     t.innerHTML = cabeca(estado.empresa.nome + (estado.unidades.filter(function (u) { return u.ativa; }).length > 1 ? " · " + estado.unidade.nome : ""), "Agenda") + '<p class="carregando" role="status">Carregando…</p>';
     Promise.all([D.agenda(estado.empresa.id, estado.unidade.id, de.toISOString(), ate.toISOString()), D.servicos(estado.empresa.id), D.pacientes(estado.empresa.id)]).then(function (r) {
       var todos = r[0], servicos = r[1].filter(function (s) { return s.ativo && (!s.unidade || s.unidade === estado.unidade.id); }), pacientes = r[2].filter(function (p) { return !p.obito_em; });
       var lista = v.profissional ? todos.filter(function (a) { return a.profissional === v.profissional; }) : todos;
+      if (v.situacao) lista = lista.filter(function (a) { return conf ? a.status === "agendado" && new Date(a.inicio) > new Date() : a.status === "cancelado" || a.status === "faltou"; });
       var profs = profissionaisAtivos();
       var titulo = v.modo === "dia"
         ? v.dia.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
@@ -1810,6 +1975,12 @@
           profs.map(function (q) { return '<option value="' + esc(q.usuario) + '"' + (q.usuario === v.profissional ? " selected" : "") + ">" + esc(q.nome) + "</option>"; }).join("") + "</select>" : "") +
         "</div></div>";
       var corpo = v.modo === "dia" ? corpoDia(lista) : corpoSemana(lista, de);
+      if (v.situacao) {
+        corpo = !lista.length ? '<div class="cc-cartao vazio"><p>' + (conf ? "Todos os horários de hoje e amanhã já foram confirmados." : "Nenhuma falta ou cancelamento neste dia.") + "</p></div>" : !conf ? corpo
+          : [0, 1].map(function (i) { var chave = isoDia(somaDias(de, i)), l = lista.filter(function (a) { return isoDia(a.inicio) === chave; }); return l.length ? '<h2 class="subtitulo">' + ["Hoje", "Amanhã"][i] + " (" + l.length + ")</h2>" + corpoDia(l) : ""; }).join("");
+        corpo = faixaFiltro(conf ? "horários para confirmar, hoje e amanhã" : "faltas e cancelamentos", "#agenda/" + isoDia(v.dia), "Ver a agenda toda") + corpo;
+        if (conf) barra = "";
+      }
       var semDados = !edita("agenda") ? "" : !pacientes.length ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + '<span>Para marcar horários, primeiro cadastre um paciente em <a href="#pacientes" style="color:inherit">Pacientes</a>' + (servicos.length ? "" : ' e os serviços em <a href="#servicos" style="color:inherit">Serviços</a>') + ".</span></div>"
         : !servicos.length ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + '<span>Dica: cadastre os serviços em <a href="#servicos" style="color:inherit">Serviços</a> para a duração do horário vir pronta.</span></div>' : "";
       t.innerHTML = cabeca(estado.empresa.nome + (estado.unidades.filter(function (u) { return u.ativa; }).length > 1 ? " · " + estado.unidade.nome : ""), "Agenda",
@@ -1824,7 +1995,7 @@
           telaAgenda(t);
         });
       });
-      $("ag-data").addEventListener("change", function () { if ($("ag-data").value) { v.dia = deIsoDia($("ag-data").value); telaAgenda(t); } });
+      if ($("ag-data")) $("ag-data").addEventListener("change", function () { if ($("ag-data").value) { v.dia = deIsoDia($("ag-data").value); telaAgenda(t); } });
       t.querySelectorAll("[data-modo]").forEach(function (b) { b.addEventListener("click", function () { v.modo = b.dataset.modo; telaAgenda(t); }); });
       if ($("ag-prof")) $("ag-prof").addEventListener("change", function () { v.profissional = $("ag-prof").value; telaAgenda(t); });
       t.querySelectorAll("[data-dia]").forEach(function (b) { b.addEventListener("click", function () { v.dia = deIsoDia(b.dataset.dia); v.modo = "dia"; telaAgenda(t); }); });
@@ -1839,6 +2010,13 @@
           s.disabled = true;
           D.editarAgendamento(s.dataset.status, { status: s.value }).then(function () { telaAgenda(t); })
             .catch(function (e) { s.value = antes; s.disabled = false; aviso($("ag-msg"), "erro", esc(traduzir(e))); });
+        });
+      });
+
+      t.querySelectorAll("[data-confirmar]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          ocupado(b, true, "…");
+          D.editarAgendamento(b.dataset.confirmar, { status: "confirmado" }).then(function () { telaAgenda(t); }).catch(function (e) { ocupado(b, false); aviso($("ag-msg"), "erro", esc(traduzir(e))); });
         });
       });
 
@@ -1928,6 +2106,7 @@
       }
       if ($("novo-horario")) $("novo-horario").addEventListener("click", function () { if (caixa.hidden) abrirForm(null); else $("h-fechar").click(); });
       if (pre && $("novo-horario")) abrirForm(null, pre);
+      abrirPedido();
       t.querySelectorAll("[data-atender]").forEach(function (b) {
         b.addEventListener("click", function () { atender(todos.filter(function (x) { return x.id === b.dataset.atender; })[0], b, $("ag-msg")); });
       });
@@ -1955,6 +2134,7 @@
         '<div class="agenda-acoes">' + (edita("agenda") ? '<label class="so-leitor" for="st-' + esc(a.id) + '">Situação de ' + esc(a.pacientes.nome) + "</label>" +
         '<select id="st-' + esc(a.id) + '" class="selo-select t-' + SELO_STATUS[a.status] + '" data-status="' + esc(a.id) + '" data-antes="' + esc(a.status) + '">' + opcoes(STATUS, a.status) + "</select>"
           : '<span class="cc-selo cc-selo-' + SELO_STATUS[a.status] + '">' + esc(STATUS[a.status]) + "</span>") +
+        (vistaAgenda.situacao === "confirmar" && edita("agenda") ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-confirmar="' + esc(a.id) + '">Confirmar</button>' : "") +
         (vem && edita("agenda") && isoDia(a.inicio) === isoDia(new Date()) ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-chegada="' + esc(a.id) + '">Registrar chegada</button>' : "") +
         (zap && vem && edita("agenda") ? '<a class="cc-botao cc-botao-texto cc-botao-pequeno" href="' + esc(zap) + '" target="_blank" rel="noopener">Lembrar no WhatsApp</a>' : "") +
         (!fechado && clinicoEdita() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-atender="' + esc(a.id) + '">' + icone("prontuario") + (a.status === "em_atendimento" ? "Continuar" : "Atender") + "</button>" : "") +
@@ -2223,6 +2403,7 @@
       }).catch(function (e) { caixa.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
     }
     if (pode) $("novo-encaixe").addEventListener("click", abrirEncaixe);
+    abrirPedido();
 
     carregar();
     // Atualiza sozinha, menos quando alguém está mexendo numa linha
@@ -2397,6 +2578,7 @@
         });
       }).catch(function (e) { cx.innerHTML = '<div class="mensagem"></div>'; aviso(cx.firstChild, "erro", esc(traduzir(e))); });
     });
+    abrirPedido();
   }
 
   // Tela: uma conta
@@ -2516,12 +2698,14 @@
   function telaFinanceiro(t, aba) {
     if (!estado.unidade) { falhou(t, "Financeiro", { message: "Nenhuma unidade ativa." }); return; }
     var pagar = aba === "pagar", v = vistaCaixa, pode = edita("financeiro");
+    if (aba === "hoje" || aba === "mes") { v.modo = aba === "hoje" ? "dia" : "mes"; v.dia = dia(new Date()); }
     t.innerHTML = cabeca(estado.empresa.nome, "Financeiro", pode ? '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="button" id="novo-lanc" aria-expanded="false" aria-controls="caixa-lanc">' + icone("mais") + "Lançamento</button>" : "") + '<div class="cc-cartao" id="caixa-lanc" hidden></div>' +
       '<div class="fin-topo"><nav class="segmento" aria-label="Financeiro"><a href="#financeiro"' + (pagar ? "" : ' aria-current="true"') + '>Caixa</a><a href="#financeiro/pagar"' + (pagar ? ' aria-current="true"' : "") + ">A pagar</a></nav>" +
       (pagar ? "" : '<div class="fin-data"><div class="segmento" role="group" aria-label="Período"><button type="button" data-modo="dia" aria-pressed="' + (v.modo === "dia") + '">Dia</button><button type="button" data-modo="mes" aria-pressed="' + (v.modo === "mes") + '">Mês</button></div>' +
         '<button class="seta" type="button" data-passo="-1" aria-label="Anterior">' + icone("seta-dir") + '</button><b id="fi-periodo" aria-live="polite"></b><button class="seta" type="button" data-passo="1" aria-label="Próximo">' + icone("seta-dir") + "</button></div>") + "</div>" +
       '<div id="fn-corpo"><p class="carregando" role="status">Carregando…</p></div>';
-    if (pode) $("novo-lanc").addEventListener("click", function () { formLancamento(function () { telaFinanceiro(t, aba); }); });
+    if (pode) $("novo-lanc").addEventListener("click", function () { formLancamento(function () { telaFinanceiro(t, pagar ? aba : null); }); });
+    abrirPedido();
     var corpo = $("fn-corpo"), erroTela = function (e) { if (corpo.isConnected) corpo.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; };
     if (pagar) return telaPagar();
 
@@ -2712,22 +2896,32 @@
   }
 
   // Tela: Atendimentos (lista da unidade)
-  function telaAtendimentos(t) {
+  function telaAtendimentos(t, aba) {
     if (!clinico()) { semAcessoClinico(t, "Atendimentos"); return; }
-    carregando(t, "Atendimentos");
-    D.atendimentos(estado.empresa.id, estado.unidade.id).then(function (lista) {
-      var abertos = lista.filter(function (a) { return !a.assinado_em && !a.cancelado_em; });
-      var linha = function (a) {
+    if (!estado.unidade) { falhou(t, "Atendimentos", { message: "Nenhuma unidade ativa." }); return; }
+    var ABAS = { ultimos: "Últimos", abertos: "Para finalizar", exames: "Exames sem resultado", resultados: "Resultados" }, emp = estado.empresa.id, uni = estado.unidade.id;
+    if (!ABAS[aba]) aba = "ultimos";
+    var exame = aba === "exames" || aba === "resultados";
+    t.innerHTML = cabeca(estado.empresa.nome, "Atendimentos", clinicoEdita() ? '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="button" id="at-novo">' + icone("mais") + "Novo atendimento</button>" : "") +
+      '<nav class="segmento rolavel" aria-label="Atendimentos e exames">' + Object.keys(ABAS).map(function (k) { return '<a href="#atendimentos' + (k === "ultimos" ? "" : "/" + k) + '"' + (k === aba ? ' aria-current="page"' : "") + ">" + ABAS[k] + "</a>"; }).join("") + "</nav>" +
+      '<div id="at-lista"><p class="carregando" role="status">Carregando…</p></div>';
+    if ($("at-novo")) $("at-novo").addEventListener("click", function () { abrirBusca("atendimento"); });
+    var cx = $("at-lista");
+    (exame ? D.examesLista(emp, aba === "exames" ? "abertos" : "resultados") : aba === "abertos" ? D.atendimentosAbertos(emp, uni) : D.atendimentos(emp, uni)).then(function (lista) {
+      if (!cx.isConnected) return;
+      if (!lista.length) { cx.innerHTML = '<div class="cc-cartao vazio"><p>' + { ultimos: "Nenhum atendimento nesta unidade ainda.", abertos: "Nenhum prontuário em aberto. 🐾", exames: "Nenhum exame esperando resultado.", resultados: "Nenhum resultado nos últimos 30 dias." }[aba] + "</p></div>"; return; }
+      if (exame) {
+        cx.innerHTML = '<section class="cc-cartao"><ul class="lista-exames">' + lista.map(function (x) {
+          return linhaExame(x).replace('<div class="exame-topo"><div>', '<div class="exame-topo"><div><a class="cc-link" href="' + (x.atendimento ? "#atendimento/" + esc(x.atendimento) : "#paciente/" + esc(x.pacientes.id) + "/exames") + '"><b>' + esc(x.pacientes.nome) + "</b></a> · ").replace("<small>", "<small>" + esc("Tutor: " + (x.pacientes.clientes || {}).nome) + " · ");
+        }).join("") + "</ul></section>" + (aba === "resultados" ? '<p class="apoio">Resultados dos últimos 30 dias.</p>' : "");
+        ligarExames(cx, function () { telaAtendimentos(t, aba); });
+        return;
+      }
+      cx.innerHTML = '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Paciente</th><th>Tipo</th><th>Data</th><th>Profissional</th><th>Situação</th></tr></thead><tbody>' + lista.map(function (a) {
         return '<tr><td><a class="cc-link" href="#atendimento/' + esc(a.id) + '"><b>' + esc(a.pacientes.nome) + "</b></a><small>" + esc((a.pacientes.clientes || {}).nome || "") + "</small></td>" +
           "<td>" + esc(TIPOS_ATEND[a.tipo] || (a.tipo === "adendo" ? "Adendo" : a.tipo)) + '</td><td class="data">' + esc(dataHora(a.realizado_em)) + "</td><td>" + esc(nomeProfissional(a.profissional)) + "</td><td>" + situacaoAtend(a) + "</td></tr>";
-      };
-      var tabela = function (l) { return '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Paciente</th><th>Tipo</th><th>Data</th><th>Profissional</th><th>Situação</th></tr></thead><tbody>' + l.map(linha).join("") + "</tbody></table></div>"; };
-      t.innerHTML = cabeca(estado.empresa.nome, "Atendimentos") +
-        (clinicoEdita() ? '<p class="apoio">Para abrir um atendimento, use <b>Atender</b> na <a class="cc-link" href="#agenda">Agenda</a> ou <b>Novo atendimento</b> na página do <a class="cc-link" href="#pacientes">paciente</a>.</p>' : "") +
-        (abertos.length ? '<h2 class="subtitulo">Em aberto (' + abertos.length + ")</h2>" + tabela(abertos) : "") +
-        '<h2 class="subtitulo">Últimos atendimentos</h2>' +
-        (lista.length ? tabela(lista) : '<div class="cc-cartao vazio"><p>Nenhum atendimento nesta unidade ainda.</p></div>');
-    }).catch(function (e) { falhou(t, "Atendimentos", e); });
+      }).join("") + "</tbody></table></div>" + (lista.length >= 60 && aba === "ultimos" ? '<p class="apoio">Mostrando os 60 mais recentes. Para achar os antigos, use a busca.</p>' : "");
+    }).catch(function (e) { if (cx.isConnected) cx.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
   }
 
   // Tela: um atendimento

@@ -59,6 +59,11 @@
     });
     var care = sb.schema("care");
     function r(p) { return p.then(function (x) { if (x.error) throw x.error; return x.data; }); }
+    // O servidor entrega no máximo 1.000 linhas por vez: busca página por página até acabar
+    function todos(montar, de) {
+      de = de || 0;
+      return r(montar().range(de, de + 999)).then(function (l) { return l.length < 1000 ? l : todos(montar, de + 1000).then(function (m) { return l.concat(m); }); });
+    }
 
     return {
       demo: false,
@@ -125,11 +130,11 @@
       removerMembro: function (empresa, usuario) { return r(care.from("equipe").delete().eq("empresa", empresa).eq("usuario", usuario)); },
       meusConvites: function () { return r(care.rpc("meus_convites")); },
       responderConvite: function (empresa, aceitar) { return r(care.rpc("responder_convite", { p_empresa: empresa, p_aceitar: aceitar })); },
-      clientes: function (empresa) { return r(care.from("clientes").select("*, pacientes(id, nome, especie, obito_em)").eq("empresa", empresa).order("nome")); },
+      clientes: function (empresa) { return todos(function () { return care.from("clientes").select("*, pacientes(id, nome, especie, obito_em)").eq("empresa", empresa).order("nome").order("id"); }); },
       cliente: function (id) { return r(care.from("clientes").select("*, pacientes(*)").eq("id", id).single()); },
       criarCliente: function (empresa, d) { d.empresa = empresa; return r(care.from("clientes").insert(d).select().single()); },
       editarCliente: function (id, d) { return r(care.from("clientes").update(d).eq("id", id).select().single()); },
-      pacientes: function (empresa) { return r(care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("empresa", empresa).order("nome")); },
+      pacientes: function (empresa) { return todos(function () { return care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("empresa", empresa).order("nome").order("id"); }); },
       paciente: function (id) { return r(care.from("pacientes").select("*, clientes(id, nome, tutor)").eq("id", id).single()); },
       criarPaciente: function (empresa, d) { d.empresa = empresa; return r(care.from("pacientes").insert(d).select().single()); },
       editarPaciente: function (id, d) { return r(care.from("pacientes").update(d).eq("id", id).select().single()); },
@@ -187,8 +192,17 @@
       },
       criarLancamentos: function (empresa, l) { return r(care.from("lancamentos").insert(l.map(function (x) { x.empresa = empresa; return x; }))); },
       editarLancamento: function (id, d) { return r(care.from("lancamentos").update(d).eq("id", id).select("id").single()); },
-      // Início: exames sem resultado (só equipe clínica enxerga)
-      examesAbertos: function (empresa) { return r(care.from("exames").select("id, paciente, nome, status, pacientes(nome)").eq("empresa", empresa).in("status", ["solicitado", "coletado", "em_analise"]).order("solicitado_em")); },
+      // Busca única e Início (sql/008_busca_inicio.sql)
+      buscar: function (empresa, texto) { return r(care.rpc("buscar", { p_empresa: empresa, p_texto: texto })); },
+      resumo: function (empresa) { return r(care.rpc("resumo", { p_empresa: empresa })); },
+      examesLista: function (empresa, quais) {
+        var q = care.from("exames").select("*, pacientes(id, nome, clientes(nome))").eq("empresa", empresa);
+        return r(quais === "abertos" ? q.in("status", ["solicitado", "coletado", "em_analise"]).order("solicitado_em") : q.eq("status", "resultado").gte("resultado_em", new Date(Date.now() - 30 * 864e5).toISOString()).order("resultado_em", { ascending: false }));
+      },
+      atendimentosAbertos: function (empresa, unidade) {
+        return r(care.from("atendimentos").select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, original, pacientes(id, nome, especie, clientes(nome))")
+          .eq("empresa", empresa).eq("unidade", unidade).is("assinado_em", null).is("cancelado_em", null).order("realizado_em"));
+      },
       // Paciente completo (sql/007_paciente_completo.sql)
       saude: function (paciente) { return r(care.from("paciente_saude").select("*").eq("paciente", paciente).order("criado_em")); },
       criarSaude: function (empresa, d) { d.empresa = empresa; return r(care.from("paciente_saude").insert(d).select("id").single()); },
@@ -939,10 +953,54 @@
             exames: copia(da(b.exames).sort(porData("solicitado_em"))), saude: copia(da(b.saude)), responsaveis: copia(da(b.responsaveis)) });
         } catch (x) { return falha(x); }
       },
-      examesAbertos: function (empresa) {
+      examesLista: function (empresa, quais) {
         return ver(function (b) {
           exigirNivel(b, empresa, "clinico", 1);
-          return b.exames.filter(function (e) { return e.empresa === empresa && ["solicitado", "coletado", "em_analise"].indexOf(e.status) > -1; }).map(function (e) { var c = copia(e); c.pacientes = { nome: um(b.pacientes, e.paciente).nome }; return c; });
+          return b.exames.filter(function (e) { return e.empresa === empresa && (quais === "abertos" ? ["solicitado", "coletado", "em_analise"].indexOf(e.status) > -1 : e.status === "resultado" && new Date(e.resultado_em) > new Date(Date.now() - 30 * 864e5)); })
+            .map(function (e) { var c = copia(e), p = comTutor(b, um(b.pacientes, e.paciente)); c.pacientes = { id: p.id, nome: p.nome, clientes: { nome: p.clientes.nome } }; return c; });
+        });
+      },
+      atendimentosAbertos: function (empresa, unidade) {
+        return ver(function (b) {
+          exigirNivel(b, empresa, "clinico", 1);
+          return b.atendimentos.filter(function (a) { return a.empresa === empresa && a.unidade === unidade && !a.assinado_em && !a.cancelado_em; })
+            .map(function (a) { var c = copia(a), p = pacienteDe(b, a); c.pacientes = { id: p.id, nome: p.nome, especie: p.especie, clientes: { nome: p.clientes.nome } }; return c; });
+        });
+      },
+      resumo: function (empresa) {
+        return ver(function (b) {
+          if (!membro(b, empresa)) throw erro("Sem permissão.");
+          var r = { servicos: b.servicos.filter(function (s) { return s.empresa === empresa && s.ativo; }).length }, mes = hojeDia().slice(0, 7);
+          if (!nivelDe(b, empresa, "cadastros")) return r;
+          var c = b.clientes.filter(function (x) { return x.empresa === empresa; });
+          r.clientes = c.length; r.novos = c.filter(function (x) { return diaDe(x.criado_em).slice(0, 7) === mes; }).length; r.sem_whatsapp = c.filter(function (x) { return !x.whatsapp; }).length;
+          r.pacientes = b.pacientes.filter(function (p) { return p.empresa === empresa && !p.obito_em; }).length;
+          return r;
+        });
+      },
+      // Mesmas regras de care.buscar (sql/008_busca_inicio.sql)
+      buscar: function (empresa, texto) {
+        return ver(function (b) {
+          exigirNivel(b, empresa, "cadastros", 1);
+          var q = simples(texto), w = q.split(" "), r = { pacientes: [], clientes: [], horarios: [], atendimentos: [], contas: [] }, n = texto.replace(/\D/g, ""), h = hojeDia();
+          if (q.length < 2) return r;
+          var m = texto.trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/), dd = m && [m[3] || h.slice(0, 4), ("0" + m[2]).slice(-2), ("0" + m[1]).slice(-2)].join("-");
+          if (m || /[a-z]/.test(q) || n.length < 4) n = null;
+          var tem = function (l) { var s = simples(l.filter(Boolean).join(" ")); return w.every(function (x) { return s.indexOf(x) > -1; }); }, num = function (v) { return !!n && String(v || "").indexOf(n) > -1; };
+          var dela = function (x) { return x.empresa === empresa; }, pac = function (x) { return x && b.pacientes.filter(function (p) { return p.id === x; })[0] || {}; }, cli = function (x) { return b.clientes.filter(function (c) { return c.id === x; })[0] || {}; };
+          var ordem = function (x, y) { return (simples(x.nome).indexOf(q) !== 0) - (simples(y.nome).indexOf(q) !== 0) || x.nome.localeCompare(y.nome); };
+          r.pacientes = b.pacientes.filter(function (p) { return dela(p) && (tem([p.nome, p.raca, cli(p.cliente).nome].concat(b.responsaveis.filter(function (s) { return s.paciente === p.id && !s.removido_em; }).map(function (s) { return s.nome; }))) || num(p.microchip)); })
+            .sort(function (x, y) { return !!x.obito_em - !!y.obito_em || ordem(x, y); }).slice(0, 8).map(function (p) { return { id: p.id, nome: p.nome, especie: p.especie, raca: p.raca, obito_em: p.obito_em, tutor: cli(p.cliente).nome }; });
+          r.clientes = b.clientes.filter(function (c) { return dela(c) && (tem([c.nome, c.email]) || num(c.whatsapp) || num(c.cpf)); }).sort(ordem).slice(0, 8)
+            .map(function (c) { return { id: c.id, nome: c.nome, whatsapp: c.whatsapp, animais: b.pacientes.filter(function (p) { return p.cliente === c.id && !p.obito_em; }).map(function (p) { return p.nome; }).sort().join(", ") }; });
+          if (nivelDe(b, empresa, "agenda")) r.horarios = b.agendamentos.filter(function (a) { var p = pac(a.paciente); return dela(a) && (dd ? diaDe(a.inicio) === dd : (a.status === "agendado" || a.status === "confirmado") && diaDe(a.inicio) >= h && tem([p.nome, cli(p.cliente).nome, (b.servicos.filter(function (s) { return s.id === a.servico; })[0] || {}).nome])); })
+            .sort(function (x, y) { return x.inicio.localeCompare(y.inicio); }).slice(0, 6).map(function (a) { var p = pac(a.paciente); return { id: a.id, inicio: a.inicio, status: a.status, unidade: a.unidade, paciente: p.nome, tutor: cli(p.cliente).nome, servico: (b.servicos.filter(function (s) { return s.id === a.servico; })[0] || {}).nome }; });
+          if (nivelDe(b, empresa, "clinico")) r.atendimentos = b.atendimentos.filter(function (a) { var p = pac(a.paciente), do_ = function (l, k) { return l.filter(function (x) { return x.atendimento === a.id && x.status !== "cancelado"; }).map(function (x) { return x[k]; }); };
+            return dela(a) && (dd ? diaDe(a.realizado_em) === dd : tem([p.nome, cli(p.cliente).nome, a.diagnostico].concat(do_(b.prescricoes, "medicamento"), do_(b.exames, "nome")))); })
+            .sort(function (x, y) { return y.realizado_em.localeCompare(x.realizado_em); }).slice(0, 6).map(function (a) { var p = pac(a.paciente); return { id: a.id, realizado_em: a.realizado_em, tipo: a.tipo, diagnostico: a.diagnostico, assinado_em: a.assinado_em, cancelado_em: a.cancelado_em, paciente: p.nome, tutor: cli(p.cliente).nome }; });
+          if (veContas(b, empresa)) r.contas = b.cobrancas.filter(function (c) { return dela(c) && c.status !== "cancelada" && (dd ? diaDe(c.criado_em) === dd : tem([pac(c.paciente).nome, cli(c.cliente).nome])); })
+            .sort(function (x, y) { return (x.status === "paga") - (y.status === "paga") || y.criado_em.localeCompare(x.criado_em); }).slice(0, 5).map(function (c) { return { id: c.id, status: c.status, total: c.total, pago: c.pago, criado_em: c.criado_em, paciente: pac(c.paciente).nome, tutor: cli(c.cliente).nome }; });
+          return r;
         });
       },
       aguardando: function (empresa, unidade, de) {
