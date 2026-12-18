@@ -148,7 +148,7 @@
       criarServico: function (empresa, d) { d.empresa = empresa; return r(care.from("servicos").insert(d).select().single()); },
       editarServico: function (id, d) { return r(care.from("servicos").update(d).eq("id", id).select().single()); },
       agenda: function (empresa, unidade, de, ate) {
-        return r(care.from("agendamentos").select("*, pacientes(id, nome, especie, clientes(id, nome, whatsapp)), servicos(id, nome), cobrancas(id, status, total, pago)")
+        return r(care.from("agendamentos").select("*, pacientes(id, nome, especie, clientes(id, nome, whatsapp), paciente_saude(tipo, descricao, encerrado_em)), servicos(id, nome), cobrancas(id, status, total, pago)")
           .eq("empresa", empresa).eq("unidade", unidade).gte("inicio", de).lt("inicio", ate).order("inicio"));
       },
       criarAgendamento: function (empresa, d) { d.empresa = empresa; return r(care.from("agendamentos").insert(d).select().single()); },
@@ -187,15 +187,19 @@
       },
       criarLancamentos: function (empresa, l) { return r(care.from("lancamentos").insert(l.map(function (x) { x.empresa = empresa; return x; }))); },
       editarLancamento: function (id, d) { return r(care.from("lancamentos").update(d).eq("id", id).select("id").single()); },
-      // Início: vacinas com próxima dose nos próximos 30 dias e exames sem resultado (só equipe clínica enxerga)
-      lembretes: function (empresa) {
-        var hoje = new Date(), d = function (x) { return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-        var fim = new Date(hoje.getTime() + 30 * 864e5);
-        return Promise.all([
-          r(care.from("vacinas_aplicadas").select("id, paciente, vacina, proxima_dose, pacientes(nome)").eq("empresa", empresa).gte("proxima_dose", d(hoje)).lte("proxima_dose", d(fim)).order("proxima_dose")),
-          r(care.from("exames").select("id, paciente, nome, status, pacientes(nome)").eq("empresa", empresa).in("status", ["solicitado", "coletado", "em_analise"]).order("solicitado_em"))
-        ]).then(function (x) { return { vacinas: x[0], exames: x[1] }; });
-      },
+      // Início: exames sem resultado (só equipe clínica enxerga)
+      examesAbertos: function (empresa) { return r(care.from("exames").select("id, paciente, nome, status, pacientes(nome)").eq("empresa", empresa).in("status", ["solicitado", "coletado", "em_analise"]).order("solicitado_em")); },
+      // Paciente completo (sql/007_paciente_completo.sql)
+      saude: function (paciente) { return r(care.from("paciente_saude").select("*").eq("paciente", paciente).order("criado_em")); },
+      criarSaude: function (empresa, d) { d.empresa = empresa; return r(care.from("paciente_saude").insert(d).select("id").single()); },
+      encerrarSaude: function (id, motivo) { return r(care.from("paciente_saude").update({ encerrado_em: new Date().toISOString(), motivo_encerramento: motivo }).eq("id", id).select("id").single()); },
+      responsaveis: function (paciente) { return r(care.from("paciente_responsaveis").select("*").eq("paciente", paciente).order("criado_em")); },
+      criarResponsavel: function (empresa, d) { d.empresa = empresa; return r(care.from("paciente_responsaveis").insert(d).select("id").single()); },
+      editarResponsavel: function (id, d) { return r(care.from("paciente_responsaveis").update(d).eq("id", id).select("id").single()); },
+      horariosDoPaciente: function (paciente) { return r(care.from("agendamentos").select("id, inicio, status, profissional, motivo_cancelamento, servicos(id, nome)").eq("paciente", paciente).order("inicio", { ascending: false }).limit(100)); },
+      paraChamar: function (empresa, paciente) { return r(care.rpc("para_chamar", { p_empresa: empresa, p_paciente: paciente || null })); },
+      avisarTutor: function (empresa, d) { d.empresa = empresa; return r(care.from("avisos_tutor").insert(d)); },
+      clientesParecidos: function (empresa, d) { return r(care.rpc("clientes_parecidos", { p_empresa: empresa, p_nome: d.nome || "", p_whatsapp: d.whatsapp || null, p_email: d.email || null, p_cpf: d.cpf || null })); },
       // Exportação: tudo da empresa, de 1.000 em 1.000 (limite de cada resposta do servidor)
       exportar: function (empresa, tipo) {
         function tudo(consulta) {
@@ -211,8 +215,10 @@
           tudo(function () { return care.from("pacientes").select("*").eq("empresa", empresa).order("nome").order("id"); }),
           tudo(function () { return care.from("agendamentos").select("*, servicos(nome)").eq("empresa", empresa).order("inicio").order("id"); }),
           tudo(function () { return care.from("atendimentos").select("*, prescricoes(*), vacinas_aplicadas(*)").eq("empresa", empresa).order("realizado_em").order("id"); }),
-          tudo(function () { return care.from("exames").select("*").eq("empresa", empresa).order("solicitado_em").order("id"); })
-        ]); }).then(function (x) { return { clientes: x[0], pacientes: x[1], agendamentos: x[2], atendimentos: x[3], exames: x[4] }; });
+          tudo(function () { return care.from("exames").select("*").eq("empresa", empresa).order("solicitado_em").order("id"); }),
+          tudo(function () { return care.from("paciente_saude").select("*").eq("empresa", empresa).order("criado_em").order("id"); }),
+          tudo(function () { return care.from("paciente_responsaveis").select("*").eq("empresa", empresa).order("criado_em").order("id"); })
+        ]); }).then(function (x) { return { clientes: x[0], pacientes: x[1], agendamentos: x[2], atendimentos: x[3], exames: x[4], saude: x[5], responsaveis: x[6] }; });
       },
       atendimentos: function (empresa, unidade) {
         return r(care.from("atendimentos").select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, original, pacientes(id, nome, especie, clientes(nome))")
@@ -220,7 +226,7 @@
       },
       prontuario: function (paciente) {
         return Promise.all([
-          r(care.rpc("abrir_prontuario", { p_paciente: paciente }).select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, peso_kg, original").order("realizado_em", { ascending: false })),   // registra a leitura
+          r(care.rpc("abrir_prontuario", { p_paciente: paciente }).select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, peso_kg, original, agendamento, retorno_em, prescricoes(medicamento)").order("realizado_em", { ascending: false })),   // registra a leitura
           r(care.from("vacinas_aplicadas").select("*").eq("paciente", paciente).order("aplicada_em", { ascending: false })),
           r(care.from("exames").select("*").eq("paciente", paciente).order("solicitado_em", { ascending: false }))
         ]).then(function (x) { return { atendimentos: x[0], vacinas: x[1], exames: x[2] }; });
@@ -258,9 +264,9 @@
     // Histórico: compara com o que estava guardado, como o gatilho care._auditar faz no banco
     var AUDITA = { empresas: "empresas", unidades: "unidades", equipe: "equipe", funcionarios: "funcionarios", clientes: "clientes", pacientes: "pacientes", servicos: "servicos",
       agendamentos: "agendamentos", atendimentos: "atendimentos", prescricoes: "prescricoes", vacinas: "vacinas_aplicadas", exames: "exames",
-      cobrancas: "cobrancas", conta_itens: "conta_itens", conta_pagamentos: "conta_pagamentos", lancamentos: "lancamentos" };
+      cobrancas: "cobrancas", conta_itens: "conta_itens", conta_pagamentos: "conta_pagamentos", lancamentos: "lancamentos", saude: "paciente_saude", responsaveis: "paciente_responsaveis", avisos: "avisos_tutor" };
     var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em", "encaixe", "prioridade", "motivo_cancelamento",
-      "valor", "forma", "vencimento", "pago_em", "descricao", "categoria", "quantidade", "desconto", "motivo_desconto", "motivo_retirada", "motivo_estorno"];
+      "valor", "forma", "vencimento", "pago_em", "descricao", "categoria", "quantidade", "desconto", "motivo_desconto", "motivo_retirada", "motivo_estorno", "motivo_encerramento", "relacao", "autoriza"];
     function anotar(b, empresa, tabela, registro, acao, resumo, campos) {
       b.auditoria = b.auditoria || [];
       var ult = b.auditoria[b.auditoria.length - 1];
@@ -275,11 +281,12 @@
         (antes[k] || []).forEach(function (x) { velhos[chave(x)] = x; });
         (b[k] || []).forEach(function (x) { novos[chave(x)] = x; });
         var anota = function (x, acao, campos) {
+          if (tab === "avisos_tutor" && x.acao !== "dispensa") return;   // contato não vira linha
           var pid = x.paciente || (tab === "prescricoes" && (b.atendimentos.filter(function (a) { return a.id === x.atendimento; })[0] || {}).paciente);
           var ct = tab === "cobrancas" ? x : x.conta && b.cobrancas.filter(function (c) { return c.id === x.conta; })[0];
           if (ct) pid = ct.paciente;
           var pac = pid && (b.pacientes.filter(function (p) { return p.id === pid; })[0] || {}).nome;
-          anotar(b, x.empresa || x.id, tab, x.id || x.usuario, acao, [pac || (ct && (b.clientes.filter(function (k) { return k.id === ct.cliente; })[0] || {}).nome), tab === "conta_pagamentos" ? "R$ " + x.valor.toFixed(2).replace(".", ",") : tab === "conta_itens" ? x.descricao : x.nome || x.vacina || x.medicamento || x.descricao].filter(Boolean).join(" · "), campos);
+          anotar(b, x.empresa || x.id, tab, x.id || x.usuario, acao, [pac || (ct && (b.clientes.filter(function (k) { return k.id === ct.cliente; })[0] || {}).nome), tab === "conta_pagamentos" ? "R$ " + x.valor.toFixed(2).replace(".", ",") : tab === "conta_itens" ? x.descricao : tab === "avisos_tutor" ? (x.vacina ? um(b.vacinas, x.vacina).vacina : "retorno") + " (" + x.motivo + ")" : x.nome || x.vacina || x.medicamento || x.descricao].filter(Boolean).join(" · "), campos);
         };
         Object.keys(novos).forEach(function (c) {
           if (!velhos[c]) return anota(novos[c], "INSERT");
@@ -326,7 +333,7 @@
     }
     function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; b.servicos = b.servicos || []; b.agendamentos = b.agendamentos || [];
       b.funcionarios = b.funcionarios || []; b.auditoria = b.auditoria || []; b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || [];
-      ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"].forEach(function (k) { b[k] = b[k] || []; }); }
+      ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos", "saude", "responsaveis", "retornos", "avisos"].forEach(function (k) { b[k] = b[k] || []; }); }
     // Mesmas regras dos gatilhos care._bloquear_assinado e care._filho_do_atendimento
     function atendimentoAberto(b, aid, empresa) {
       var a = um(b.atendimentos, aid);
@@ -369,7 +376,7 @@
       }
       if (a.status !== "cancelado") a.motivo_cancelamento = null;
     }
-    function mudarHorario(b, a, d) { var n = Object.assign({}, a, d), v = copia(a); regrasAgendamento(b, n, a); Object.assign(a, n); contaDaAgenda(b, a, v); }
+    function mudarHorario(b, a, d) { var n = Object.assign({}, a, d), v = copia(a); regrasAgendamento(b, n, a); retornoDaAgenda(b, n, v); Object.assign(a, n); contaDaAgenda(b, a, v); }
     // Como o gatilho care._atendimento_move_fila: o prontuário muda a situação do horário
     function moverFila(b, at, para, de) {
       var g = at.agendamento && b.agendamentos.filter(function (x) { return x.id === at.agendamento; })[0];
@@ -558,12 +565,90 @@
         });
       }
     };
+    // ----- Paciente completo: mesmas regras de sql/007_paciente_completo.sql -----
+    function nivelDe(b, e, m) { return PERM.nivel(membro(b, e), m); }
+    function saudePode(b, e, tipo, n) { return nivelDe(b, e, "clinico") >= n || ((tipo === "alergia" || tipo === "cuidado") && nivelDe(b, e, "cadastros") >= n); }
+    function simples(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/\s+/g, " "); }
+    function conferirRetorno(a, d) {
+      if (!d.retorno_em) { if ("retorno_em" in d) d.retorno_motivo = null; return; }
+      if (d.retorno_em !== a.retorno_em && d.retorno_em <= diaDe(a.realizado_em)) throw erro("O retorno precisa ser depois do atendimento.");
+    }
+    function retornoDaAgenda(b, a, v) {
+      if (v && v.retorno && v.retorno !== a.retorno) b.retornos.forEach(function (r) { if (r.id === v.retorno && r.agendamento === a.id) r.agendamento = null; });
+      if (!a.retorno) return;
+      var r = b.retornos.filter(function (x) { return x.id === a.retorno; })[0];
+      if (!r || r.empresa !== a.empresa || r.paciente !== a.paciente) throw erro("Este retorno não é deste paciente.");
+      if (a.status === "cancelado" || a.status === "faltou") { if (r.agendamento === a.id) r.agendamento = null; }
+      else if (!r.agendamento) r.agendamento = a.id;
+      else if (r.agendamento !== a.id && (!v || v.retorno !== a.retorno)) throw erro("Este retorno já foi marcado.");
+    }
+    Object.assign(CONTA, {
+      saude: function (pid) { return ver(function (b) { var p = um(b.pacientes, pid); return b.saude.filter(function (x) { return x.paciente === pid && saudePode(b, p.empresa, x.tipo, 1); }); }); },
+      criarSaude: function (empresa, d) {
+        return fazer(function (b) {
+          if (!saudePode(b, empresa, d.tipo, 2)) throw erro(NEGA);
+          if (b.saude.some(function (x) { return x.paciente === d.paciente && x.tipo === d.tipo && !x.encerrado_em && x.descricao.toLowerCase() === d.descricao.trim().toLowerCase(); })) throw erro("Isso já está registrado para este paciente.");
+          var x = { id: id(), empresa: empresa, paciente: d.paciente, tipo: d.tipo, descricao: d.descricao.trim(), encerrado_em: null, encerrado_por: null, motivo_encerramento: null, criado_por: EU.id, criado_em: agora() };
+          b.saude.push(x); return x;
+        });
+      },
+      encerrarSaude: function (sid, m) {
+        return fazer(function (b) {
+          var x = um(b.saude, sid); if (!saudePode(b, x.empresa, x.tipo, 2)) throw erro(NEGA);
+          if (x.encerrado_em) throw erro("Este registro já foi encerrado. Se voltou a valer, registre de novo."); if (!m) throw erro("Informe o motivo.");
+          x.encerrado_em = agora(); x.encerrado_por = EU.id; x.motivo_encerramento = m;
+        });
+      },
+      responsaveis: function (pid) { return ver(function (b) { exigirNivel(b, um(b.pacientes, pid).empresa, "cadastros", 1); return b.responsaveis.filter(function (x) { return x.paciente === pid; }); }); },
+      criarResponsavel: function (empresa, d) { return fazer(function (b) { exigirNivel(b, empresa, "cadastros", 2); var x = Object.assign({ id: id(), empresa: empresa, removido_em: null, criado_por: EU.id, criado_em: agora() }, d); b.responsaveis.push(x); return x; }); },
+      editarResponsavel: function (rid, d) { return fazer(function (b) { var x = um(b.responsaveis, rid); exigirNivel(b, x.empresa, "cadastros", 2); if (x.removido_em) throw erro("Este responsável já foi retirado."); Object.assign(x, d); }); },
+      horariosDoPaciente: function (pid) {
+        return ver(function (b) {
+          exigirNivel(b, um(b.pacientes, pid).empresa, "agenda", 1);
+          return b.agendamentos.filter(function (a) { return a.paciente === pid; }).map(function (a) { return comJuncao(b, a); }).sort(function (x, y) { return y.inicio.localeCompare(x.inicio); }).slice(0, 100);
+        });
+      },
+      paraChamar: function (empresa, pid, dias) {
+        return ver(function (b) {
+          if (!nivelDe(b, empresa, "clinico") && !nivelDe(b, empresa, "agenda")) throw erro("Sem permissão.");
+          var h = hojeDia(), lim = diaDe(new Date(Date.now() + (dias || 30) * 864e5)), ja = {};
+          var vivo = function (x) { var p = b.pacientes.filter(function (q) { return q.id === x.paciente; })[0]; return p && p.empresa === empresa && !p.obito_em && (!pid || p.id === pid); };
+          var completa = function (x, campo) {
+            var p = um(b.pacientes, x.paciente), c = um(b.clientes, p.cliente), ct = b.avisos.filter(function (a) { return a[campo] === x.id && a.acao === "contato"; }).pop();
+            var g = b.agendamentos.filter(function (a) { return a.paciente === p.id && ["agendado", "confirmado"].indexOf(a.status) > -1 && diaDe(a.inicio) >= h; }).map(function (a) { return a.inicio; }).sort()[0];
+            return Object.assign(copia(x), { nome: p.nome, especie: p.especie, cliente: c.id, tutor: c.nome, whatsapp: c.whatsapp || null, contato_em: ct ? ct.criado_em : null, contato_quem: ct ? EU.nome : null, proximo: g || null });
+          };
+          var dispensado = function (x, campo) { return b.avisos.some(function (a) { return a[campo] === x.id && a.acao === "dispensa"; }); };
+          var v = b.vacinas.filter(vivo).sort(function (x, y) { return y.aplicada_em.localeCompare(x.aplicada_em) || y.criado_em.localeCompare(x.criado_em); }).filter(function (x) {
+            var k = x.paciente + "|" + x.vacina.trim().toLowerCase().replace(/^vacina /, ""), nova = !ja[k]; ja[k] = true; return nova && x.proxima_dose && x.proxima_dose <= lim && !dispensado(x, "vacina");
+          }).map(function (x) { return completa(x, "vacina"); }).sort(function (x, y) { return x.proxima_dose.localeCompare(y.proxima_dose); });
+          var r = b.retornos.filter(function (x) { return vivo(x) && !x.agendamento && !dispensado(x, "retorno"); }).map(function (x) { return completa(x, "retorno"); }).sort(function (x, y) { return x.previsto_em.localeCompare(y.previsto_em); });
+          return { vacinas: v, retornos: r, total_vacinas: v.length, total_retornos: r.length };
+        });
+      },
+      avisarTutor: function (empresa, d) {
+        return fazer(function (b) {
+          if (nivelDe(b, empresa, "clinico") < 2 && nivelDe(b, empresa, "agenda") < 2) throw erro(NEGA);
+          if (d.acao === "dispensa" && !d.motivo) throw erro("Informe o motivo.");
+          b.avisos.push(Object.assign({ id: id(), empresa: empresa, vacina: null, retorno: null, motivo: null, criado_por: EU.id, criado_em: agora() }, d));
+        });
+      },
+      clientesParecidos: function (empresa, d) {
+        return ver(function (b) {
+          exigirNivel(b, empresa, "cadastros", 1); var peso = { cpf: 0, whatsapp: 1, email: 2, nome: 3 };
+          return b.clientes.filter(function (c) { return c.empresa === empresa; }).map(function (c) {
+            var igual = d.cpf && c.cpf === d.cpf ? "cpf" : d.whatsapp && c.whatsapp === d.whatsapp ? "whatsapp" : d.email && simples(c.email) === simples(d.email) ? "email" : simples(c.nome) === simples(d.nome) ? "nome" : null;
+            return igual && { id: c.id, nome: c.nome, whatsapp: c.whatsapp, igual: igual, animais: b.pacientes.filter(function (p) { return p.cliente === c.id; }).map(function (p) { return p.nome; }).sort().join(", ") };
+          }).filter(Boolean).sort(function (x, y) { return peso[x.igual] - peso[y.igual]; }).slice(0, 5);
+        });
+      }
+    });
     function comJuncao(b, a) {
       var p = b.pacientes.filter(function (x) { return x.id === a.paciente; })[0] || {};
       var c = b.clientes.filter(function (x) { return x.id === p.cliente; })[0] || {};
       var sv = b.servicos.filter(function (x) { return x.id === a.servico; })[0];
       var r = copia(a);
-      r.pacientes = { id: p.id, nome: p.nome, especie: p.especie, clientes: { id: c.id, nome: c.nome, whatsapp: c.whatsapp || null } };
+      r.pacientes = { id: p.id, nome: p.nome, especie: p.especie, clientes: { id: c.id, nome: c.nome, whatsapp: c.whatsapp || null }, paciente_saude: copia(b.saude.filter(function (x) { return x.paciente === p.id && saudePode(b, a.empresa, x.tipo, 1); })) };
       r.servicos = sv ? { id: sv.id, nome: sv.nome } : null;
       r.cobrancas = b.cobrancas.filter(function (k) { return k.agendamento === a.id && (veContas(b, a.empresa) || (k.status === "aberta" && lancaConta(b, a.empresa))); }).map(function (k) { return { id: k.id, status: k.status, total: k.total, pago: k.pago }; });
       return r;
@@ -747,7 +832,7 @@
       criarPaciente: function (empresa, d) {
         try {
           var b = ler(); base(b); exigirNivel(b, empresa, "cadastros", 2); validarPaciente(d);
-          var p = { id: id(), empresa: empresa, cliente: d.cliente, pet: null, nome: d.nome, especie: d.especie, raca: d.raca || null, sexo: d.sexo || null, nascimento: d.nascimento || null, idade_tutor: null, castrado: d.castrado == null ? null : d.castrado, microchip: d.microchip || null, tipo_sanguineo: null, pelagem: d.pelagem || null, obito_em: null, observacoes: d.observacoes || null, criado_em: agora() };
+          var p = { id: id(), empresa: empresa, cliente: d.cliente, pet: null, nome: d.nome, especie: d.especie, raca: d.raca || null, sexo: d.sexo || null, nascimento: d.nascimento || null, idade_tutor: null, castrado: d.castrado == null ? null : d.castrado, microchip: d.microchip || null, tipo_sanguineo: d.tipo_sanguineo || null, pelagem: d.pelagem || null, obito_em: null, observacoes: d.observacoes || null, criado_em: agora() };
           b.pacientes.push(p); gravar(b); return espera(copia(p));
         } catch (x) { return falha(x); }
       },
@@ -828,8 +913,8 @@
         try {
           var b = ler(); base(b); exigirNivel(b, empresa, "agenda", 2);
           var a = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, servico: d.servico || null, profissional: d.profissional || null,
-            inicio: d.inicio, fim: d.fim, status: "agendado", origem: "care", observacoes: d.observacoes || null, encaixe: false, criado_em: agora() };
-          regrasAgendamento(b, a, null); b.agendamentos.push(a); gravar(b); return espera(comJuncao(b, a));
+            inicio: d.inicio, fim: d.fim, status: "agendado", origem: "care", observacoes: d.observacoes || null, encaixe: false, retorno: d.retorno || null, criado_em: agora() };
+          regrasAgendamento(b, a, null); retornoDaAgenda(b, a, null); b.agendamentos.push(a); gravar(b); return espera(comJuncao(b, a));
         } catch (x) { return falha(x); }
       },
       exportar: function (empresa, tipo) {
@@ -837,7 +922,7 @@
           var b = ler(); base(b);
           if (!PERM.acao(membro(b, empresa), "exportar")) throw erro("Você não tem permissão para exportar os dados.");
           anotar(b, empresa, "empresas", empresa, "EXPORTACAO", tipo); gravar(b);
-          if (!PERM.nivel(membro(b, empresa), "clinico")) { b.atendimentos = []; b.exames = []; }   // o banco também não entrega
+          if (!PERM.nivel(membro(b, empresa), "clinico")) { b.atendimentos = []; b.exames = []; b.saude = b.saude.filter(function (x) { return x.tipo === "alergia" || x.tipo === "cuidado"; }); }   // o banco também não entrega
           var da = function (l) { return l.filter(function (x) { return x.empresa === empresa; }); };
           var porData = function (k) { return function (x, y) { return String(x[k]).localeCompare(String(y[k])); }; };
           var ags = da(b.agendamentos).sort(porData("inicio")).map(function (a) {
@@ -851,22 +936,14 @@
             return c;
           });
           return espera({ clientes: copia(da(b.clientes).sort(porNome)), pacientes: copia(da(b.pacientes).sort(porNome)), agendamentos: ags, atendimentos: ats,
-            exames: copia(da(b.exames).sort(porData("solicitado_em"))) });
+            exames: copia(da(b.exames).sort(porData("solicitado_em"))), saude: copia(da(b.saude)), responsaveis: copia(da(b.responsaveis)) });
         } catch (x) { return falha(x); }
       },
-      lembretes: function (empresa) {
-        try {
-          var b = ler(); base(b); exigirNivel(b, empresa, "clinico", 1);
-          var hoje = new Date(), d = function (x) { return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-          var h = d(hoje), f = d(new Date(hoje.getTime() + 30 * 864e5));
-          var nome = function (pid) { var p = b.pacientes.filter(function (x) { return x.id === pid; })[0]; return p ? { nome: p.nome } : null; };
-          return espera({
-            vacinas: b.vacinas.filter(function (v) { return v.empresa === empresa && v.proxima_dose && v.proxima_dose >= h && v.proxima_dose <= f; })
-              .sort(function (x, y) { return x.proxima_dose.localeCompare(y.proxima_dose); }).map(function (v) { var c = copia(v); c.pacientes = nome(v.paciente); return c; }),
-            exames: b.exames.filter(function (e) { return e.empresa === empresa && ["solicitado", "coletado", "em_analise"].indexOf(e.status) > -1; })
-              .map(function (e) { var c = copia(e); c.pacientes = nome(e.paciente); return c; })
-          });
-        } catch (x) { return falha(x); }
+      examesAbertos: function (empresa) {
+        return ver(function (b) {
+          exigirNivel(b, empresa, "clinico", 1);
+          return b.exames.filter(function (e) { return e.empresa === empresa && ["solicitado", "coletado", "em_analise"].indexOf(e.status) > -1; }).map(function (e) { var c = copia(e); c.pacientes = { nome: um(b.pacientes, e.paciente).nome }; return c; });
+        });
       },
       aguardando: function (empresa, unidade, de) {
         try {
@@ -926,7 +1003,7 @@
           var b = ler(); base(b); var p = um(b.pacientes, pid); exigirNivel(b, p.empresa, "clinico", 1); registrarLeitura(b, p);
           var desc = function (k) { return function (x, y) { return String(y[k]).localeCompare(String(x[k])); }; };
           return espera(copia({
-            atendimentos: b.atendimentos.filter(function (a) { return a.paciente === pid; }).sort(desc("realizado_em")),
+            atendimentos: b.atendimentos.filter(function (a) { return a.paciente === pid; }).sort(desc("realizado_em")).map(function (a) { var c = copia(a); c.prescricoes = b.prescricoes.filter(function (x) { return x.atendimento === a.id; }); return c; }),
             vacinas: b.vacinas.filter(function (v) { return v.paciente === pid; }).sort(desc("aplicada_em")),
             exames: b.exames.filter(function (x) { return x.paciente === pid; }).sort(desc("solicitado_em"))
           }));
@@ -949,7 +1026,7 @@
           if (!b.pacientes.some(function (p) { return p.id === d.paciente && p.empresa === empresa; })) throw erro("Paciente não encontrado nesta empresa.");
           if (d.original && !b.atendimentos.some(function (x) { return x.id === d.original && x.paciente === d.paciente && x.assinado_em; })) throw erro("O adendo precisa apontar para um atendimento assinado do mesmo paciente.");
           var a = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, agendamento: d.agendamento || null, profissional: EU.id, original: d.original || null,
-            tipo: d.tipo || "consulta", realizado_em: agora(), peso_kg: null, temperatura_c: null, anamnese: d.anamnese || null, exame_fisico: null, diagnostico: null, conduta: null,
+            tipo: d.tipo || "consulta", realizado_em: agora(), peso_kg: null, temperatura_c: null, anamnese: d.anamnese || null, exame_fisico: null, diagnostico: null, conduta: null, retorno_em: null, retorno_motivo: null,
             assinado_em: null, cancelado_em: null, criado_em: agora() };
           b.atendimentos.push(a); moverFila(b, a, "em_atendimento", ["agendado", "confirmado", "chegou"]); if (a.tipo !== "adendo") contaDoAtendimento(b, a); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
@@ -957,7 +1034,7 @@
       editarAtendimento: function (aid, d) {
         try {
           var b = ler(); base(b); var a = um(b.atendimentos, aid); exigirNivel(b, a.empresa, "clinico", 2); atendimentoAberto(b, aid, a.empresa);
-          ["paciente", "empresa", "original", "assinado_em", "profissional"].forEach(function (k) { delete d[k]; });
+          ["paciente", "empresa", "original", "assinado_em", "profissional"].forEach(function (k) { delete d[k]; }); conferirRetorno(a, d);
           Object.keys(d).forEach(function (k) { a[k] = d[k]; }); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
@@ -965,7 +1042,9 @@
         try {
           var b = ler(); base(b); var a = um(b.atendimentos, aid); exigirNivel(b, a.empresa, "clinico", 2); atendimentoAberto(b, aid, a.empresa);
           if (!PERM.acao(membro(b, a.empresa), "assinar")) throw erro("Você não tem permissão para assinar atendimentos.");
-          a.assinado_em = agora(); a.profissional = EU.id; moverFila(b, a, "concluido", ["agendado", "confirmado", "chegou", "em_atendimento"]); gravar(b); return espera(copia(a));
+          a.assinado_em = agora(); a.profissional = EU.id;
+          if (a.retorno_em) b.retornos.push({ id: id(), empresa: a.empresa, unidade: a.unidade, paciente: a.paciente, atendimento: a.id, previsto_em: a.retorno_em, motivo: a.retorno_motivo || null, agendamento: null, criado_em: agora() });
+          moverFila(b, a, "concluido", ["agendado", "confirmado", "chegou", "em_atendimento"]); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
       cancelarAtendimento: function (aid) {

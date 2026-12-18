@@ -268,13 +268,6 @@ main { padding: var(--espaco-8); display: grid; gap: var(--espaco-6); align-cont
 .leitura-grade dt { font-size: 13px; color: var(--texto-apoio); }
 .leitura-grade dd { margin: 0; font-weight: 600; }
 .cc-tabela-caixa.plana { box-shadow: none; border: 1px solid var(--linha); }
-.cadastro-paciente summary { cursor: pointer; list-style: none; }
-.cadastro-paciente summary::-webkit-details-marker { display: none; }
-.cadastro-paciente summary h2 { display: inline; margin: 0; }
-.cadastro-paciente summary::after { content: "Mostrar"; float: right; font-size: 14px; color: var(--verde-texto); font-weight: 600; }
-.cadastro-paciente[open] summary::after { content: "Esconder"; }
-.cadastro-paciente[open] summary { margin-bottom: var(--espaco-4); }
-#receita { display: none; }
 @media print {
   @page { margin: 18mm; }
   body * { visibility: hidden !important; }
@@ -551,3 +544,19 @@ a.ajuda { color: var(--verde-texto); justify-self: start; }
 .fin-res { margin: 14px 2px; font-size: 14px; } .fin-res b { font: 700 16px/22px var(--font-titulo); } .fin-res small { color: var(--texto-apoio); }
 #fn-mov .fin-dia { display: flex; justify-content: space-between; margin: 14px 0 0; padding-bottom: 4px; font: 600 13px/18px var(--font-corpo); color: var(--texto-apoio); } #fn-mov .fin-dia:first-child { margin-top: 0; }
 @media (max-width: 600px) { .fin-data { flex: 1 1 100%; flex-wrap: nowrap; } .fin-data b { flex: 1; min-width: 0; font-size: 13px; line-height: 18px; } .fin-data .seta { flex: none; } .kpi.sem-icone strong { font-size: 17px; line-height: 24px; } .segmento a { padding: 6px 11px; font-size: 13px; } .linhas .linha-acoes { flex: 1 1 100%; margin-left: -8px; } }
+
+/* Paciente completo: saúde, linha do tempo e lembretes */
+.cabeca-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-ficha], #pa-corpo { gap: 16px; grid-template-columns: minmax(0, 1fr); } [data-ficha] > .mensagem:empty { display: none; }
+.ficha-dados { gap: 12px; } .ficha-dados .cc-indicador { padding: 14px 16px; } .ficha-dados .cc-indicador strong.menor { font-size: 18px; line-height: 26px; } .ficha-dados .cc-indicador span { font-size: 13px; line-height: 18px; }
+.saude-form { margin: 0 0 12px; } .saude-obs { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linha); overflow-wrap: anywhere; }
+small.saude-aviso { display: flex; align-items: flex-start; gap: 6px; margin-top: 3px; color: var(--texto); overflow-wrap: anywhere; } .saude-aviso .cc-icone { width: 14px; height: 14px; flex: none; margin-top: 2px; } .saude-aviso.alergia, .saude-aviso.alergia .cc-icone { color: var(--erro); } .saude-aviso.cuidado .cc-icone { color: var(--atencao); }
+.tempo { list-style: none; margin: 14px 0 0; padding: 0; } .tempo li { display: grid; grid-template-columns: 42px 28px minmax(0, 1fr); gap: 0 10px; padding-bottom: 16px; position: relative; font-size: 15px; }
+.tempo li:not(.tempo-ano):not(:last-child)::before { content: ""; position: absolute; left: 65px; top: 28px; bottom: 0; width: 1px; background: var(--linha); }
+.tempo time { font: 600 13px/28px var(--font-corpo); color: var(--texto-apoio); font-variant-numeric: tabular-nums; } .tempo-icone { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--petroleo-claro); color: var(--verde-vivo); } .tempo-icone .cc-icone { width: 15px; height: 15px; }
+.tempo .linha-info { padding-top: 3px; } .tempo li.tempo-ano { display: block; padding-bottom: 8px; font: 700 13px/18px var(--font-titulo); color: var(--texto-apoio); }
+.parecidos { margin: 6px 0; padding: 0; list-style: none; } .parecidos li { padding: 4px 0; }
+.dicas { display: grid; gap: 4px; margin-top: 8px; } .dicas:empty { display: none; } .dicas .cc-check { align-self: start; min-height: 32px; }
+.atalhos { display: flex; gap: 2px; margin-top: 4px; } .ob-linha { margin-top: 12px; }
+.avisos .cc-link { font-size: 13px; }
+@media (max-width: 600px) { .linhas .linha-acoes { flex-wrap: wrap; margin-left: -10px; } .ficha-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); } .retorno-campos { grid-template-columns: 1fr; } }
