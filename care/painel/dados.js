@@ -46,6 +46,7 @@
       if (PERM.total(q)) return true;
       var f = PERM.funcoes(q), x = (q.permissoes || {})[a];
       if (a === "assinar") return f.indexOf("veterinario") > -1 && x !== false && PERM.nivel(q, "clinico") === 2;
+      if (a === "receber") return x == null ? ["gerente", "recepcao", "financeiro"].some(function (k) { return f.indexOf(k) > -1; }) : x;
       return x == null ? a !== "exportar" && f.indexOf("gerente") > -1 : x;
     }
   };
@@ -147,7 +148,7 @@
       criarServico: function (empresa, d) { d.empresa = empresa; return r(care.from("servicos").insert(d).select().single()); },
       editarServico: function (id, d) { return r(care.from("servicos").update(d).eq("id", id).select().single()); },
       agenda: function (empresa, unidade, de, ate) {
-        return r(care.from("agendamentos").select("*, pacientes(id, nome, especie, clientes(id, nome, whatsapp)), servicos(id, nome)")
+        return r(care.from("agendamentos").select("*, pacientes(id, nome, especie, clientes(id, nome, whatsapp)), servicos(id, nome), cobrancas(id, status, total, pago)")
           .eq("empresa", empresa).eq("unidade", unidade).gte("inicio", de).lt("inicio", ate).order("inicio"));
       },
       criarAgendamento: function (empresa, d) { d.empresa = empresa; return r(care.from("agendamentos").insert(d).select().single()); },
@@ -160,6 +161,32 @@
       atendimentoDoHorario: function (agendamento) {
         return r(care.from("atendimentos").select("id").eq("agendamento", agendamento).is("cancelado_em", null).order("criado_em", { ascending: false }).limit(1)).then(function (l) { return l[0] || null; });
       },
+      // Conta do atendimento e financeiro: toda mudança passa pelas funções do banco (sql/006_conta_financeiro.sql)
+      contas: function (empresa, unidade, aba) {
+        var q = care.from("cobrancas").select("*, clientes(id, nome, whatsapp), pacientes(id, nome)").eq("empresa", empresa).eq("unidade", unidade);
+        return r(aba === "abertas" ? q.eq("status", "aberta").order("criado_em") : aba === "receber" ? q.in("status", ["a_receber", "parcial"]).order("vencimento")
+          : aba === "pagas" ? q.eq("status", "paga").order("fechada_em", { ascending: false }).limit(100) : q.eq("status", "cancelada").order("cancelada_em", { ascending: false }).limit(100));
+      },
+      conta: function (id) { return r(care.from("cobrancas").select("*, clientes(id, nome, whatsapp), pacientes(id, nome), conta_itens(*), conta_pagamentos(*)").eq("id", id).order("criado_em", { referencedTable: "conta_itens" }).single()); },
+      contaDe: function (campo, id) {
+        return r(care.from("cobrancas").select("*, clientes(id, nome, whatsapp), pacientes(id, nome), conta_itens(*), conta_pagamentos(*)").eq(campo, id).neq("status", "cancelada").order("criado_em", { referencedTable: "conta_itens" }).limit(1)).then(function (l) { return l[0] || null; });
+      },
+      contasDoCliente: function (cliente) { return r(care.from("cobrancas").select("*, clientes(id, nome, whatsapp), pacientes(id, nome)").eq("cliente", cliente).order("criado_em", { ascending: false })); },
+      abrirConta: function (empresa, unidade, cliente) { return r(care.rpc("abrir_conta", { p_empresa: empresa, p_unidade: unidade, p_cliente: cliente })); },
+      lancarItem: function (conta, d) { return r(care.rpc("lancar_item", { p_conta: conta, p_servico: d.servico, p_descricao: d.descricao, p_quantidade: d.quantidade, p_preco: d.preco })); },
+      mudarPrecoItem: function (item, v) { return r(care.rpc("mudar_preco_item", { p_item: item, p_preco: v })); },
+      retirarItem: function (item, motivo) { return r(care.rpc("retirar_item", { p_item: item, p_motivo: motivo })); },
+      fecharConta: function (conta, desconto, motivo, vencimento) { return r(care.rpc("fechar_conta", { p_conta: conta, p_desconto: desconto, p_motivo: motivo, p_vencimento: vencimento })); },
+      reabrirConta: function (conta) { return r(care.rpc("reabrir_conta", { p_conta: conta })); },
+      cancelarConta: function (conta, motivo) { return r(care.rpc("cancelar_conta", { p_conta: conta, p_motivo: motivo })); },
+      receber: function (conta, pagamentos) { return r(care.rpc("receber", { p_conta: conta, p_pagamentos: pagamentos })); },
+      estornar: function (pagamento, motivo) { return r(care.rpc("estornar", { p_pagamento: pagamento, p_motivo: motivo })); },
+      caixa: function (empresa, unidade, de, ate) { return r(care.rpc("caixa", { p_empresa: empresa, p_unidade: unidade, p_de: de, p_ate: ate })); },
+      lancamentos: function (empresa, unidade, de, ate) {
+        return r(care.from("lancamentos").select("*").eq("empresa", empresa).eq("unidade", unidade).is("cancelado_em", null).or("pago_em.is.null,and(pago_em.gte." + de + ",pago_em.lte." + ate + ")").order("vencimento"));
+      },
+      criarLancamentos: function (empresa, l) { return r(care.from("lancamentos").insert(l.map(function (x) { x.empresa = empresa; return x; }))); },
+      editarLancamento: function (id, d) { return r(care.from("lancamentos").update(d).eq("id", id).select("id").single()); },
       // Início: vacinas com próxima dose nos próximos 30 dias e exames sem resultado (só equipe clínica enxerga)
       lembretes: function (empresa) {
         var hoje = new Date(), d = function (x) { return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -230,8 +257,10 @@
     }
     // Histórico: compara com o que estava guardado, como o gatilho care._auditar faz no banco
     var AUDITA = { empresas: "empresas", unidades: "unidades", equipe: "equipe", funcionarios: "funcionarios", clientes: "clientes", pacientes: "pacientes", servicos: "servicos",
-      agendamentos: "agendamentos", atendimentos: "atendimentos", prescricoes: "prescricoes", vacinas: "vacinas_aplicadas", exames: "exames" };
-    var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em", "encaixe", "prioridade", "motivo_cancelamento"];
+      agendamentos: "agendamentos", atendimentos: "atendimentos", prescricoes: "prescricoes", vacinas: "vacinas_aplicadas", exames: "exames",
+      cobrancas: "cobrancas", conta_itens: "conta_itens", conta_pagamentos: "conta_pagamentos", lancamentos: "lancamentos" };
+    var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em", "encaixe", "prioridade", "motivo_cancelamento",
+      "valor", "forma", "vencimento", "pago_em", "descricao", "categoria", "quantidade", "desconto", "motivo_desconto", "motivo_retirada", "motivo_estorno"];
     function anotar(b, empresa, tabela, registro, acao, resumo, campos) {
       b.auditoria = b.auditoria || [];
       var ult = b.auditoria[b.auditoria.length - 1];
@@ -247,8 +276,10 @@
         (b[k] || []).forEach(function (x) { novos[chave(x)] = x; });
         var anota = function (x, acao, campos) {
           var pid = x.paciente || (tab === "prescricoes" && (b.atendimentos.filter(function (a) { return a.id === x.atendimento; })[0] || {}).paciente);
+          var ct = tab === "cobrancas" ? x : x.conta && b.cobrancas.filter(function (c) { return c.id === x.conta; })[0];
+          if (ct) pid = ct.paciente;
           var pac = pid && (b.pacientes.filter(function (p) { return p.id === pid; })[0] || {}).nome;
-          anotar(b, x.empresa || x.id, tab, x.id || x.usuario, acao, [pac, x.nome || x.vacina || x.medicamento].filter(Boolean).join(" · "), campos);
+          anotar(b, x.empresa || x.id, tab, x.id || x.usuario, acao, [pac || (ct && (b.clientes.filter(function (k) { return k.id === ct.cliente; })[0] || {}).nome), tab === "conta_pagamentos" ? "R$ " + x.valor.toFixed(2).replace(".", ",") : tab === "conta_itens" ? x.descricao : x.nome || x.vacina || x.medicamento || x.descricao].filter(Boolean).join(" · "), campos);
         };
         Object.keys(novos).forEach(function (c) {
           if (!velhos[c]) return anota(novos[c], "INSERT");
@@ -256,6 +287,7 @@
           Object.keys(n).forEach(function (f) {
             if (JSON.stringify(n[f]) !== JSON.stringify(v[f])) campos[f] = !clin && COM_VALOR.indexOf(f) > -1 ? [v[f] == null ? null : v[f], n[f]] : null;
           });
+          if (tab === "cobrancas" && !campos.status && !campos.desconto && !campos.vencimento) return;   // só a soma mudou
           if (Object.keys(campos).length) anota(n, "UPDATE", campos);
         });
         Object.keys(velhos).forEach(function (c) { if (!novos[c]) anota(velhos[c], "DELETE"); });
@@ -293,7 +325,8 @@
       return e;
     }
     function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; b.servicos = b.servicos || []; b.agendamentos = b.agendamentos || [];
-      b.funcionarios = b.funcionarios || []; b.auditoria = b.auditoria || []; b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || []; }
+      b.funcionarios = b.funcionarios || []; b.auditoria = b.auditoria || []; b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || [];
+      ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"].forEach(function (k) { b[k] = b[k] || []; }); }
     // Mesmas regras dos gatilhos care._bloquear_assinado e care._filho_do_atendimento
     function atendimentoAberto(b, aid, empresa) {
       var a = um(b.atendimentos, aid);
@@ -336,7 +369,7 @@
       }
       if (a.status !== "cancelado") a.motivo_cancelamento = null;
     }
-    function mudarHorario(b, a, d) { var n = Object.assign({}, a, d); regrasAgendamento(b, n, a); Object.assign(a, n); }
+    function mudarHorario(b, a, d) { var n = Object.assign({}, a, d), v = copia(a); regrasAgendamento(b, n, a); Object.assign(a, n); contaDaAgenda(b, a, v); }
     // Como o gatilho care._atendimento_move_fila: o prontuário muda a situação do horário
     function moverFila(b, at, para, de) {
       var g = at.agendamento && b.agendamentos.filter(function (x) { return x.id === at.agendamento; })[0];
@@ -345,6 +378,186 @@
       mudarHorario(b, g, { status: para });
       if (para === "em_atendimento" && !g.profissional) { try { mudarHorario(b, g, { profissional: at.profissional }); } catch (x) {} }
     }
+    // ----- Conta e caixa: mesmas regras de sql/006_conta_financeiro.sql -----
+    var NEGA = "O seu acesso não permite isso. Fale com o dono ou a administração.";
+    function acaoDe(b, e, a) { return PERM.acao(membro(b, e), a); }
+    function veContas(b, e) { return acaoDe(b, e, "receber") || PERM.nivel(membro(b, e), "financeiro") > 0; }
+    function lancaConta(b, e) { return acaoDe(b, e, "receber") || ["financeiro", "clinico", "agenda"].some(function (m) { return PERM.nivel(membro(b, e), m) === 2; }); }
+    function cent(v) { return Math.round((v + 1e-9) * 100) / 100; }
+    function hojeDia() { var x = new Date(); return diaDe(x); }
+    function diaDe(x) { x = new Date(x); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+    function ativosDa(b, c) { return b.conta_itens.filter(function (i) { return i.conta === c.id && !i.retirado_em; }); }
+    function recalcular(b, c) {
+      var it = ativosDa(b, c);
+      c.subtotal = cent(it.reduce(function (s, i) { return s + cent(i.quantidade * (i.preco || 0)); }, 0)); c.sem_preco = it.filter(function (i) { return i.preco == null; }).length;
+      c.pago = cent(b.conta_pagamentos.reduce(function (s, p) { return s + (p.conta === c.id && !p.estornado_em ? p.valor : 0); }, 0)); c.total = cent(Math.max(c.subtotal - c.desconto, 0));
+      if (c.status !== "cancelada") c.status = !c.fechada_em ? "aberta" : c.pago >= c.total ? "paga" : c.pago > 0 ? "parcial" : "a_receber";
+    }
+    function lancar(b, c, origem, desc, sv, preco, q, extra) {
+      var i = Object.assign({ id: id(), empresa: c.empresa, conta: c.id, servico: sv, vacina: null, exame: null, origem: origem, descricao: desc, quantidade: q || 1, preco: preco == null ? null : preco, retirado_em: null, criado_por: EU.id, criado_em: agora() }, extra || {});
+      b.conta_itens.push(i); c.fechada_em = null; c.fechada_por = null; recalcular(b, c); return i.id;
+    }
+    function novaConta(b, d) {
+      var c = Object.assign({ id: id(), cliente: null, paciente: null, agendamento: null, atendimento: null, status: "aberta", subtotal: 0, desconto: 0, motivo_desconto: null, total: 0, pago: 0, sem_preco: 0, vencimento: null, fechada_em: null, fechada_por: null, cancelada_em: null, motivo_cancelamento: null, criado_por: EU.id, criado_em: agora() }, d);
+      b.cobrancas.push(c); return c;
+    }
+    function contaViva(b, campo, v) { return b.cobrancas.filter(function (c) { return c[campo] === v && c.status !== "cancelada"; })[0] || null; }
+    function contaDoHorario(b, a) {
+      var c = contaViva(b, "agendamento", a.id); if (c) return c;
+      c = novaConta(b, { empresa: a.empresa, unidade: a.unidade, paciente: a.paciente, cliente: um(b.pacientes, a.paciente).cliente, agendamento: a.id });
+      if (a.servico) { var s = um(b.servicos, a.servico); lancar(b, c, "horario", s.nome, s.id, s.preco); }
+      return c;
+    }
+    function contaDoAtendimento(b, at) {
+      var c = contaViva(b, "atendimento", at.id); if (c) return c;
+      if (at.agendamento) { c = contaDoHorario(b, um(b.agendamentos, at.agendamento)); if (!c.atendimento) c.atendimento = at.id; return c; }
+      return novaConta(b, { empresa: at.empresa, unidade: at.unidade, paciente: at.paciente, cliente: um(b.pacientes, at.paciente).cliente, atendimento: at.id });
+    }
+    function contaDaAgenda(b, a, v) {
+      if (["chegou", "em_atendimento", "concluido"].indexOf(a.status) > -1 && (!v || v.status !== a.status)) contaDoHorario(b, a);
+      var c = v && contaViva(b, "agendamento", a.id); if (!c || c.status !== "aberta") return;
+      if (["agendado", "confirmado", "faltou", "cancelado"].indexOf(a.status) > -1 && v.status !== a.status) {
+        if (!c.pago && !ativosDa(b, c).some(function (i) { return i.origem !== "horario"; })) { c.status = "cancelada"; c.cancelada_em = agora(); c.motivo_cancelamento = a.status === "cancelado" ? "Horário cancelado: " + a.motivo_cancelamento : a.status === "faltou" ? "Não veio" : "Chegada desfeita"; }
+      } else if (v.servico !== a.servico) {
+        ativosDa(b, c).forEach(function (i) { if (i.origem === "horario") { i.retirado_em = agora(); i.retirado_por = EU.id; i.motivo_retirada = "Serviço trocado no horário"; } });
+        if (a.servico) { var s = um(b.servicos, a.servico); lancar(b, c, "horario", s.nome, s.id, s.preco); } else recalcular(b, c);
+      }
+    }
+    function itemClinico(b, x, at, vacina) {
+      var c = contaDoAtendimento(b, at), nome = String(vacina ? x.vacina : x.nome).trim(), n = nome.toLowerCase();
+      var s = b.servicos.filter(function (y) { return y.empresa === x.empresa && y.ativo && (!y.unidade || y.unidade === c.unidade) && [n, (vacina ? "vacina " : "exame ") + n].indexOf(y.nome.trim().toLowerCase()) > -1; })[0];
+      var ja = ativosDa(b, c).filter(function (i) { var y = b.servicos.filter(function (z) { return z.id === i.servico; })[0]; return i.origem === "horario" && !i.vacina && !i.exame && ((s && i.servico === s.id) || (!s && vacina && y && /^vacin/i.test(y.nome))); })[0];
+      if (ja) { ja[vacina ? "vacina" : "exame"] = x.id; if (!s) ja.descricao += " · " + nome; }
+      else lancar(b, c, vacina ? "vacina" : "exame", s ? s.nome : (vacina ? "Vacina " : "") + nome, s ? s.id : null, s ? s.preco : null, 1, vacina ? { vacina: x.id } : { exame: x.id });
+    }
+    function contaPara(b, cid, acao) {
+      var c = um(b.cobrancas, cid);
+      if (!(acao === "lancar" ? lancaConta(b, c.empresa) : acaoDe(b, c.empresa, acao))) throw erro(NEGA);
+      if (c.status === "cancelada") throw erro("Esta conta foi cancelada.");
+      return c;
+    }
+    function comNomes(b, c) {
+      var r = copia(c), k = b.clientes.filter(function (x) { return x.id === c.cliente; })[0] || {}, p = b.pacientes.filter(function (x) { return x.id === c.paciente; })[0];
+      r.clientes = { id: k.id, nome: k.nome, whatsapp: k.whatsapp || null }; r.pacientes = p ? { id: p.id, nome: p.nome } : null; return r;
+    }
+    function comTudo(b, c) { var r = comNomes(b, c); r.conta_itens = copia(b.conta_itens.filter(function (i) { return i.conta === c.id; })); r.conta_pagamentos = veContas(b, c.empresa) ? copia(b.conta_pagamentos.filter(function (p) { return p.conta === c.id; })) : []; return r; }
+    function fazer(fn) { try { var b = ler(); base(b); var v = fn(b); gravar(b); return espera(v === undefined ? null : copia(v)); } catch (x) { return falha(x); } }
+    function ver(fn) { try { var b = ler(); base(b); return espera(copia(fn(b))); } catch (x) { return falha(x); } }
+    function validarLancamento(l) {
+      if (!l.descricao || !l.descricao.trim()) throw erro("Preencha a descrição.", "23514");
+      if (!(l.valor > 0)) throw erro("Confira o valor.");
+      if (l.pago_em && l.pago_em > hojeDia()) throw erro("A data do pagamento não pode ser no futuro.");
+      if (!l.pago_em && !l.vencimento) throw erro("Informe o vencimento.");
+    }
+    var CONTA = {
+      contas: function (empresa, unidade, aba) {
+        return ver(function (b) {
+          if (!veContas(b, empresa)) throw erro(NEGA);
+          var st = { abertas: ["aberta"], receber: ["a_receber", "parcial"], pagas: ["paga"], canceladas: ["cancelada"] }[aba];
+          var k = { abertas: "criado_em", receber: "vencimento", pagas: "fechada_em", canceladas: "cancelada_em" }[aba], sinal = aba === "pagas" || aba === "canceladas" ? -1 : 1;
+          return b.cobrancas.filter(function (c) { return c.empresa === empresa && c.unidade === unidade && st.indexOf(c.status) > -1; }).sort(function (x, y) { return sinal * String(x[k]).localeCompare(String(y[k])); }).map(function (c) { return comNomes(b, c); });
+        });
+      },
+      conta: function (cid) { return ver(function (b) { var c = um(b.cobrancas, cid); if (!veContas(b, c.empresa)) throw erro(NEGA); return comTudo(b, c); }); },
+      contaDe: function (campo, v) { return ver(function (b) { var c = contaViva(b, campo, v); return c && (veContas(b, c.empresa) || (c.status === "aberta" && lancaConta(b, c.empresa))) ? comTudo(b, c) : null; }); },
+      contasDoCliente: function (cliente) { return ver(function (b) { var k = um(b.clientes, cliente); if (!veContas(b, k.empresa)) return []; return b.cobrancas.filter(function (c) { return c.cliente === cliente; }).reverse().map(function (c) { return comNomes(b, c); }); }); },
+      abrirConta: function (empresa, unidade, cliente) { return fazer(function (b) { if (!acaoDe(b, empresa, "receber")) throw erro(NEGA); um(b.clientes, cliente); return novaConta(b, { empresa: empresa, unidade: unidade, cliente: cliente }).id; }); },
+      lancarItem: function (cid, d) {
+        return fazer(function (b) {
+          var c = contaPara(b, cid, "lancar"); if (c.status !== "aberta") throw erro("A conta já foi fechada. Reabra para lançar mais itens.");
+          if (!(d.quantidade > 0)) throw erro("Confira a quantidade.");
+          if (d.servico) {
+            var s = um(b.servicos, d.servico); if (d.preco != null && s.preco != null && d.preco < s.preco && !acaoDe(b, c.empresa, "desconto")) throw erro("Você não tem permissão para cobrar menos que a tabela.");
+            return lancar(b, c, "manual", s.nome, s.id, d.preco == null ? s.preco : d.preco, d.quantidade);
+          }
+          if (!d.descricao) throw erro("Escreva o que está sendo cobrado.");
+          return lancar(b, c, "manual", d.descricao, null, d.preco, d.quantidade);
+        });
+      },
+      mudarPrecoItem: function (iid, v) {
+        return fazer(function (b) {
+          var i = um(b.conta_itens, iid), c = contaPara(b, i.conta, "lancar"); if (c.status !== "aberta") throw erro("A conta já foi fechada. Reabra para mudar o valor.");
+          if (!(v >= 0)) throw erro("Confira o valor.");
+          if (i.preco != null && v < i.preco && !acaoDe(b, c.empresa, "desconto")) throw erro("Você não tem permissão para baixar o valor.");
+          i.preco = cent(v); recalcular(b, c);
+        });
+      },
+      retirarItem: function (iid, m) {
+        return fazer(function (b) {
+          var i = um(b.conta_itens, iid), c = contaPara(b, i.conta, "lancar"); if (c.status !== "aberta") throw erro("A conta já foi fechada. Reabra para retirar itens.");
+          if (!acaoDe(b, c.empresa, "receber") && (i.origem !== "manual" || i.criado_por !== EU.id)) throw erro("Só quem recebe pagamentos retira este item.");
+          if (!m) throw erro("Informe o motivo da retirada.");
+          i.retirado_em = agora(); i.retirado_por = EU.id; i.motivo_retirada = m; recalcular(b, c);
+        });
+      },
+      fecharConta: function (cid, desc, m, venc) {
+        return fazer(function (b) {
+          var c = contaPara(b, cid, "receber"); desc = cent(desc || 0);
+          if (c.status !== "aberta") throw erro("Esta conta já foi fechada.");
+          if (c.sem_preco) throw erro("Há item sem preço. Defina o valor antes de fechar.");
+          if (desc < 0 || desc > c.subtotal) throw erro("O desconto não pode passar do valor da conta.");
+          if (desc && !m) throw erro("Informe o motivo do desconto.");
+          if (desc > c.desconto && !acaoDe(b, c.empresa, "desconto")) throw erro("Você não tem permissão para dar desconto.");
+          if (c.pago > cent(c.subtotal - desc)) throw erro("O valor já pago é maior que o total. Estorne a diferença antes de fechar.");
+          c.desconto = desc; c.motivo_desconto = desc ? m : null; c.vencimento = venc || hojeDia(); c.fechada_em = agora(); c.fechada_por = EU.id; recalcular(b, c);
+        });
+      },
+      reabrirConta: function (cid) { return fazer(function (b) { var c = contaPara(b, cid, "receber"); c.fechada_em = null; c.fechada_por = null; recalcular(b, c); }); },
+      cancelarConta: function (cid, m) {
+        return fazer(function (b) {
+          var c = contaPara(b, cid, "receber"); if (c.pago) throw erro("Esta conta tem pagamento. Estorne antes de cancelar."); if (!m) throw erro("Informe o motivo do cancelamento.");
+          c.status = "cancelada"; c.cancelada_em = agora(); c.motivo_cancelamento = m;
+        });
+      },
+      receber: function (cid, l) {
+        return fazer(function (b) {
+          var c = contaPara(b, cid, "receber"), soma = cent(l.reduce(function (s, p) { return s + p.valor; }, 0));
+          if (!l.length || l.some(function (p) { return !(p.valor > 0); })) throw erro("Confira o valor do pagamento.");
+          if (c.status !== "aberta" && soma > cent(c.total - c.pago)) throw erro("O valor passa do que falta receber.");
+          l.forEach(function (p) { b.conta_pagamentos.push({ id: id(), empresa: c.empresa, conta: c.id, valor: cent(p.valor), forma: p.forma, parcelas: p.forma === "cartao_credito" ? p.parcelas || 1 : 1, recebido_em: agora(), estornado_em: null, estornado_por: null, motivo_estorno: null, criado_por: EU.id }); });
+          recalcular(b, c);
+        });
+      },
+      estornar: function (pid, m) {
+        return fazer(function (b) {
+          var p = um(b.conta_pagamentos, pid), c = contaPara(b, p.conta, "estornar"); if (!m) throw erro("Informe o motivo do estorno."); if (p.estornado_em) throw erro("Este pagamento já foi estornado.");
+          p.estornado_em = agora(); p.estornado_por = EU.id; p.motivo_estorno = m; recalcular(b, c);
+        });
+      },
+      caixa: function (empresa, unidade, de, ate) {
+        return ver(function (b) {
+          if (!PERM.nivel(membro(b, empresa), "financeiro")) throw erro(NEGA);
+          var movs = [], dela = function (x) { return x.empresa === empresa && x.unidade === unidade; }, h = hojeDia();
+          b.conta_pagamentos.forEach(function (p) {
+            var c = um(b.cobrancas, p.conta); if (!dela(c)) return; var n = comNomes(b, c), quem = (n.pacientes ? n.pacientes.nome + " · " : "") + n.clientes.nome;
+            movs.push({ dia: diaDe(p.recebido_em), em: p.recebido_em, tipo: "recebimento", valor: p.valor, forma: p.forma, conta: c.id, descricao: quem });
+            if (p.estornado_em) movs.push({ dia: diaDe(p.estornado_em), em: p.estornado_em, tipo: "estorno", valor: -p.valor, forma: p.forma, conta: c.id, descricao: quem });
+          });
+          b.lancamentos.forEach(function (l) { if (dela(l) && l.pago_em && !l.cancelado_em) movs.push({ dia: l.pago_em, em: l.criado_em, tipo: l.tipo, valor: l.tipo === "receita" ? l.valor : -l.valor, forma: l.forma, conta: null, lancamento: l.id, descricao: l.descricao, categoria: l.categoria || "outras" }); });
+          movs = movs.filter(function (m) { return m.dia >= de && m.dia <= ate; }).sort(function (x, y) { return y.dia.localeCompare(x.dia) || y.em.localeCompare(x.em); });
+          var soma = function (l) { return cent(l.reduce(function (s, m) { return s + m.valor; }, 0)); }, tipo = function (k) { return movs.filter(function (m) { return m.tipo === k; }); }, formas = {}, categorias = {}, dias = {};
+          movs.forEach(function (m) {
+            var d = dias[m.dia] = dias[m.dia] || { dia: m.dia, entradas: 0, saidas: 0 };
+            if (m.tipo === "despesa") { categorias[m.categoria] = cent((categorias[m.categoria] || 0) - m.valor); d.saidas = cent(d.saidas - m.valor); } else { formas[m.forma || "outro"] = cent((formas[m.forma || "outro"] || 0) + m.valor); d.entradas = cent(d.entradas + m.valor); }
+          });
+          var ab = b.cobrancas.filter(function (c) { return dela(c) && (c.status === "a_receber" || c.status === "parcial"); }).map(function (c) { return { valor: c.total - c.pago, vencimento: c.vencimento }; });
+          var ap = b.lancamentos.filter(function (l) { return dela(l) && l.tipo === "despesa" && !l.pago_em && !l.cancelado_em; }), venc = function (x) { return x.vencimento < h; };
+          return { recebido: soma(tipo("recebimento")), estornado: cent(-soma(tipo("estorno"))), outras: soma(tipo("receita")), saidas: cent(-soma(tipo("despesa"))), formas: formas, categorias: categorias, dias: Object.keys(dias).sort().map(function (k) { return dias[k]; }),
+            movimentos: movs.slice(0, 300), quantos: movs.length, a_receber: soma(ab), a_receber_vencido: soma(ab.filter(venc)), a_pagar: soma(ap.filter(function (l) { return l.vencimento <= ate; })), a_pagar_vencido: soma(ap.filter(venc)) };
+        });
+      },
+      lancamentos: function (empresa, unidade, de, ate) { return ver(function (b) { exigirNivel(b, empresa, "financeiro", 1); return b.lancamentos.filter(function (l) { return l.empresa === empresa && l.unidade === unidade && !l.cancelado_em && (!l.pago_em || (l.pago_em >= de && l.pago_em <= ate)); }); }); },
+      criarLancamentos: function (empresa, l) {
+        return fazer(function (b) { exigirNivel(b, empresa, "financeiro", 2); l.forEach(function (d) { validarLancamento(d); b.lancamentos.push(Object.assign({ id: id(), empresa: empresa, cancelado_em: null, motivo_cancelamento: null, criado_por: EU.id, criado_em: agora() }, d)); }); });
+      },
+      editarLancamento: function (lid, d) {
+        return fazer(function (b) {
+          var l = um(b.lancamentos, lid); exigirNivel(b, l.empresa, "financeiro", 2); if (l.cancelado_em) throw erro("Este lançamento foi cancelado e não muda mais.");
+          if (d.cancelado_em && !d.motivo_cancelamento) throw erro("Informe o motivo do cancelamento.");
+          validarLancamento(Object.assign({}, l, d)); Object.assign(l, d);
+        });
+      }
+    };
     function comJuncao(b, a) {
       var p = b.pacientes.filter(function (x) { return x.id === a.paciente; })[0] || {};
       var c = b.clientes.filter(function (x) { return x.id === p.cliente; })[0] || {};
@@ -352,6 +565,7 @@
       var r = copia(a);
       r.pacientes = { id: p.id, nome: p.nome, especie: p.especie, clientes: { id: c.id, nome: c.nome, whatsapp: c.whatsapp || null } };
       r.servicos = sv ? { id: sv.id, nome: sv.nome } : null;
+      r.cobrancas = b.cobrancas.filter(function (k) { return k.agendamento === a.id && (veContas(b, a.empresa) || (k.status === "aberta" && lancaConta(b, a.empresa))); }).map(function (k) { return { id: k.id, status: k.status, total: k.total, pago: k.pago }; });
       return r;
     }
     function um(lista, x) { var v = lista.filter(function (i) { return i.id === x; })[0]; if (!v) throw erro("Registro não encontrado."); return v; }
@@ -367,7 +581,7 @@
       if (!d.nome || d.nome.trim().length < 2) throw erro("O nome precisa ter pelo menos 2 letras.", "23514");
     }
 
-    return {
+    return Object.assign(CONTA, {
       demo: true,
       sessao: function () { var e = copia(EU); e.meta = {}; return espera(e); },
       // Na demonstração, ?aceite=1 mostra a tela de aceite (como quem entrou pelo Google)
@@ -683,7 +897,7 @@
           var sv = b.servicos.filter(function (x) { return x.id === d.servico; })[0], i = new Date();
           var novo = { id: id(), empresa: empresa, unidade: unidade, paciente: pid, servico: d.servico || null, profissional: d.profissional || null, inicio: i.toISOString(), fim: new Date(i.getTime() + ((sv && sv.duracao_min) || 30) * 60000).toISOString(),
             status: "chegou", origem: "care", encaixe: true, observacoes: d.observacoes || null, criado_em: agora() };
-          regrasAgendamento(b, novo, null); b.agendamentos.push(novo); gravar(b); return espera(novo.id);
+          regrasAgendamento(b, novo, null); b.agendamentos.push(novo); contaDaAgenda(b, novo, null); gravar(b); return espera(novo.id);
         } catch (x) { return falha(x); }
       },
       atendimentoDoHorario: function (aid) {
@@ -737,7 +951,7 @@
           var a = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, agendamento: d.agendamento || null, profissional: EU.id, original: d.original || null,
             tipo: d.tipo || "consulta", realizado_em: agora(), peso_kg: null, temperatura_c: null, anamnese: d.anamnese || null, exame_fisico: null, diagnostico: null, conduta: null,
             assinado_em: null, cancelado_em: null, criado_em: agora() };
-          b.atendimentos.push(a); moverFila(b, a, "em_atendimento", ["agendado", "confirmado", "chegou"]); gravar(b); return espera(copia(a));
+          b.atendimentos.push(a); moverFila(b, a, "em_atendimento", ["agendado", "confirmado", "chegou"]); if (a.tipo !== "adendo") contaDoAtendimento(b, a); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
       editarAtendimento: function (aid, d) {
@@ -757,7 +971,11 @@
       cancelarAtendimento: function (aid) {
         try {
           var b = ler(); base(b); var a = um(b.atendimentos, aid); exigirNivel(b, a.empresa, "clinico", 2); atendimentoAberto(b, aid, a.empresa);
-          a.cancelado_em = agora(); moverFila(b, a, "chegou", ["em_atendimento"]); gravar(b); return espera(copia(a));
+          a.cancelado_em = agora(); moverFila(b, a, "chegou", ["em_atendimento"]);
+          var ct = contaViva(b, "atendimento", a.id);
+          if (ct && a.agendamento) ct.atendimento = null;
+          else if (ct && ct.status === "aberta" && !ct.pago && !ativosDa(b, ct).length) { ct.status = "cancelada"; ct.cancelada_em = agora(); ct.motivo_cancelamento = "Atendimento cancelado"; }
+          gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
       criarPrescricao: function (empresa, d) {
@@ -781,7 +999,7 @@
           if (!d.vacina || !d.vacina.trim()) throw erro("Preencha a vacina.", "23514");
           var x = { id: id(), empresa: empresa, atendimento: d.atendimento, paciente: d.paciente, vacina: d.vacina, fabricante: d.fabricante || null, lote: d.lote || null, validade_lote: null,
             aplicada_em: d.aplicada_em || agora().slice(0, 10), proxima_dose: d.proxima_dose || null, rotina_lembrete: null, rotina_registro: null, criado_em: agora() };
-          b.vacinas.push(x); gravar(b); return espera(copia(x));
+          b.vacinas.push(x); itemClinico(b, x, a, true); gravar(b); return espera(copia(x));
         } catch (x2) { return falha(x2); }
       },
       pedirExame: function (empresa, d) {
@@ -791,7 +1009,7 @@
           if (!d.nome || d.nome.trim().length < 2) throw erro("Preencha o nome do exame.", "23514");
           var x = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, atendimento: d.atendimento || null, servico: null, nome: d.nome, categoria: d.categoria || "laboratorial",
             laboratorio: d.laboratorio || null, status: "solicitado", solicitado_por: EU.id, solicitado_em: agora(), coletado_em: null, resultado_em: null, resultado: null, valores: null, observacoes: d.observacoes || null, criado_em: agora() };
-          b.exames.push(x); gravar(b); return espera(copia(x));
+          b.exames.push(x); if (a) itemClinico(b, x, a, false); gravar(b); return espera(copia(x));
         } catch (x2) { return falha(x2); }
       },
       editarExame: function (eid, d) {
@@ -799,7 +1017,12 @@
           var b = ler(); base(b); var x = um(b.exames, eid); exigirNivel(b, x.empresa, "clinico", 2);
           if (x.status === "resultado" || x.status === "cancelado") throw erro("Exame com resultado ou cancelado não pode ser alterado. Peça um novo exame.");
           if (d.status === "resultado" && !d.resultado_em) throw erro("Informe a data do resultado.", "23514");
-          Object.keys(d).forEach(function (k) { x[k] = d[k]; }); gravar(b); return espera(copia(x));
+          Object.keys(d).forEach(function (k) { x[k] = d[k]; });
+          if (d.status === "cancelado") b.conta_itens.forEach(function (i) {
+            var c = i.exame === eid && !i.retirado_em && um(b.cobrancas, i.conta); if (!c || c.status !== "aberta") return;
+            i.retirado_em = agora(); i.retirado_por = EU.id; i.motivo_retirada = "Exame cancelado"; recalcular(b, c);
+          });
+          gravar(b); return espera(copia(x));
         } catch (x2) { return falha(x2); }
       },
       responderConvite: function (empresa, aceitar) {
@@ -815,7 +1038,7 @@
         }
         gravar(b); return espera();
       }
-    };
+    });
   }
 
   window.CareDados = DEMO ? demo() : real();
