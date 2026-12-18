@@ -586,3 +586,12 @@ small.saude-aviso { display: flex; align-items: flex-start; gap: 6px; margin-top
 .tela-caixa { display: contents; }
 .rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .rapidos:empty { display: none; }
 #at-auto { margin: 0; font-size: 13px; }
+
+/* Plano e prazo */
+.faixa-plano { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; padding: 8px 16px; background: var(--azul-gelo); color: var(--marinho); font: 14px/20px var(--font-corpo); text-align: center; }
+.faixa-plano[hidden] { display: none; } .faixa-plano.travada { background: var(--atencao-fundo); color: var(--atencao); }
+.faixa-plano a { color: inherit; font-weight: 600; }
+.planos-lista > li { flex-wrap: nowrap; } .planos-lista .linha-info { flex: 1; min-width: 0; } .planos-lista .linha-info small { display: block; }
+.plano-preco { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .plano-preco small { display: block; color: var(--texto-apoio); font-size: 13px; line-height: 18px; }
+@media (max-width: 600px) { .planos-lista > li { flex-wrap: wrap; } .planos-lista .linha-info { flex: 1 1 100%; } .plano-preco { flex: 1; text-align: left; } }
+.planos-lista ~ .exportar-texto { margin-top: 14px; }

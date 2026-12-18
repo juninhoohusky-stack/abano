@@ -44,6 +44,16 @@
   .care-lista .fim{text-align:right;font-variant-numeric:tabular-nums}
   .etq{display:inline-block !important;padding:1px 8px;border-radius:var(--raio-pill);background:var(--areia);color:var(--tinta) !important;font-size:var(--t-xs) !important;font-weight:700}
   .vazio{color:var(--suave);font-size:var(--t-ui);margin:0;padding:var(--e-4) 0}
+  .prazo{border:0;background:none;padding:6px 0;color:var(--tinta);font:inherit;font-size:var(--t-sm);font-weight:700;text-decoration:underline;cursor:pointer}
+  dialog{width:min(420px,calc(100vw - 32px));margin:auto;padding:var(--e-5);border:0;border-radius:var(--raio);background:var(--superficie);color:var(--tinta);box-shadow:var(--sombra)}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  dialog h2{font-size:var(--t-lg);margin-bottom:var(--e-1)}
+  dialog p{color:var(--suave);font-size:var(--t-sm);margin-bottom:var(--e-4)}
+  dialog label{display:block;font-size:var(--t-sm);font-weight:700;margin-bottom:var(--e-3)}
+  dialog select,dialog input{display:block;width:100%;min-height:42px;margin-top:4px;padding:0 var(--e-3);border:1px solid var(--linha);border-radius:12px;background:var(--fundo,transparent);color:var(--tinta);font:inherit;color-scheme:light dark}
+  dialog select option{background:var(--superficie);color:var(--tinta)}
+  dialog .pe{display:flex;gap:var(--e-2);justify-content:flex-end}
+  dialog .btn{min-height:40px;padding:0 var(--e-4);font-size:var(--t-sm)}
   .nota{font-size:var(--t-xs);color:var(--suave);margin-top:var(--e-4)}
   .nav-admin{display:flex;gap:var(--e-2);margin-bottom:var(--e-4);flex-wrap:wrap}
   .nav-admin a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);font-weight:800;text-decoration:none;color:var(--tinta)}
@@ -102,6 +112,15 @@
     <div class="card" id="lista" role="tabpanel" aria-live="polite"></div>
     <p class="nota" id="nota"></p>
   </section>
+  <dialog id="janela" aria-labelledby="jz-titulo">
+    <form id="form-prazo" novalidate>
+      <h2 id="jz-titulo"></h2><p id="jz-atual"></p>
+      <label>O que fazer<select id="jz-tipo"><option value="fundadora">Clínica fundadora: 6 meses grátis</option><option value="parceria">Parceria: uso grátis</option><option value="teste">Estender o teste</option><option value="retirar">Retirar o uso grátis</option></select></label>
+      <label id="jz-caixa-ate">Último dia grátis<input type="date" id="jz-ate"></label>
+      <p id="jz-msg" role="alert"></p>
+      <div class="pe"><button class="btn btn-sec" type="button" id="jz-fechar">Cancelar</button><button class="btn" type="submit" id="jz-salvar">Salvar</button></div>
+    </form>
+  </dialog>
 </main>
 
 <script>
@@ -115,7 +134,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var qtd = function (n, um, varios) { return num(n) + " " + (Number(n) === 1 ? um : varios); };
   var liso = function (s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
   var PLANO = { teste: "Em teste", start: "Start", pro: "Pro", business: "Business", suspenso: "Suspenso" };
-  var dados = null, aba = "empresas", filtro = "", pedido = 0;
+  var NOME_PLANO = { start: "Start", pro: "Pro", business: "Business" };
+  var prazos = null, dados = null, aba = "empresas", filtro = "", pedido = 0;
 
   function dia(x) { return new Date(x).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }); }
   function quando(x) { return x ? new Date(x).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
@@ -125,14 +145,28 @@ document.addEventListener("DOMContentLoaded", function () {
     return n <= 0 ? "criada hoje" : n === 1 ? "há 1 dia" : "há " + num(n) + " dias";
   }
 
+  function diaCurto(d) { return d.split("-").reverse().join("/"); }
+  function situacao(e) {
+    var s = prazos && prazos[e.id]; if (!s) return PLANO[e.plano] || e.plano;
+    if (s.bloqueada) return "Só consulta";
+    if (s.situacao === "ativa") return "Plano pago";
+    if (s.situacao === "cortesia") return s.motivo === "fundadora" ? "Fundadora" : "Parceria";
+    return s.situacao === "vencida" ? "Teste terminado" : s.dias > 0 ? "Teste: " + (s.dias === 1 ? "falta 1 dia" : "faltam " + s.dias + " dias") : "Teste: último dia";
+  }
+  function prazo(e) {
+    var s = prazos && prazos[e.id]; if (!s) return "";
+    return "<small>" + (s.situacao === "vencida" ? "Terminou em " : "Grátis até ").replace("Grátis", s.situacao === "ativa" ? "Pago" : "Grátis") + diaCurto(s.ate) + "</small>" + (s.escolhido ? "<small>Escolheu o plano " + NOME_PLANO[s.escolhido] + "</small>" : "") +
+      '<button type="button" class="prazo" data-prazo="' + esc(e.id) + '" aria-label="Mudar o prazo de ' + esc(e.nome) + '">Mudar prazo</button>';
+  }
+
   var LINHA = {
     empresas: function (e) {
       var tel = String(e.whatsapp || "").replace(/\D/g, ""); if (tel.length === 10 || tel.length === 11) tel = "55" + tel;
-      return "<div><b>" + esc(e.nome) + '</b><span class="etq">' + esc(PLANO[e.plano] || e.plano) + "</span><small>" + esc([e.cidade, e.estado].filter(Boolean).join(", ")) + "</small></div>" +
+      return "<div><b>" + esc(e.nome) + '</b><span class="etq">' + esc(situacao(e)) + "</span><small>" + esc([e.cidade, e.estado].filter(Boolean).join(", ")) + "</small></div>" +
         "<div>" + esc(e.dono || "Sem nome") + '<small><a href="mailto:' + esc(e.email) + '">' + esc(e.email) + "</a></small>" +
         (tel ? '<small><a href="https://wa.me/' + esc(tel) + '" target="_blank" rel="noopener">Abrir WhatsApp</a></small>' : "") +
         "<small>" + qtd(e.pessoas, "pessoa", "pessoas") + " · " + qtd(e.clientes, "cliente", "clientes") + " · " + qtd(e.pacientes, "animal", "animais") + " · " + qtd(e.agendamentos, "horário", "horários") + "</small></div>" +
-        '<div class="fim">' + dia(e.criado_em) + "<small>" + idade(e.criado_em) + "</small><small>" + (e.ultimo_acesso ? "Último acesso " + quando(e.ultimo_acesso) : "Sem acesso registrado") + "</small></div>";
+        '<div class="fim">' + dia(e.criado_em) + "<small>" + idade(e.criado_em) + "</small><small>" + (e.ultimo_acesso ? "Último acesso " + quando(e.ultimo_acesso) : "Sem acesso registrado") + "</small>" + prazo(e) + "</div>";
     },
     contas: function (c) {
       return "<div><b>" + esc(c.nome || "Sem nome") + '</b><small><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a></small></div>" +
@@ -170,8 +204,9 @@ document.addEventListener("DOMContentLoaded", function () {
   function carregar() {
     var meu = ++pedido;
     if (!dados) mostrar("tela-carregando");
-    sb.schema("care").rpc("admin_resumo", { p_dias: Number($("dias").value) }).then(function (res) {
+    Promise.all([sb.schema("care").rpc("admin_resumo", { p_dias: Number($("dias").value) }), sb.schema("care").rpc("admin_assinaturas")]).then(function (rs) {
       if (meu !== pedido) return;
+      var res = rs[0]; prazos = rs[1].error ? null : rs[1].data;   // sem o 011 a tela segue sem os prazos
       if (res.error) {
         if (res.error.code === "42501") { mostrar("tela-negado"); return; }
         $("erro-msg").textContent = /admin_resumo/.test(res.error.message || "") ? "Falta rodar o arquivo 010_registro_acessos.sql no Supabase." : "Confira a internet e tente de novo.";
@@ -182,6 +217,37 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-aba]"); if (b && dados) { aba = b.dataset.aba; listar(); } });
+  // ---------- Mudar o prazo de uma empresa ----------
+  var alvo = null;
+  function iso(d) { return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }); }
+  function somar(x, meses, dias) { var p = iso(new Date(x)).split("-"), d = new Date(Date.UTC(+p[0], +p[1] - 1 + meses, +p[2] + dias, 15)); if (meses && d.getUTCDate() !== +p[2]) d.setUTCDate(0); return d.toISOString().slice(0, 10); }
+  function sugerir() {
+    var t = $("jz-tipo").value;
+    $("jz-caixa-ate").hidden = t === "retirar"; $("jz-msg").textContent = "";
+    $("jz-ate").min = iso(new Date());
+    $("jz-ate").value = t === "teste" ? somar(Date.now(), 0, 15) : somar(t === "fundadora" ? alvo.criado_em : Date.now(), 6, 0);
+  }
+  $("lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-prazo]"); if (!b) return;
+    alvo = dados.empresas.filter(function (e) { return e.id === b.dataset.prazo; })[0];
+    $("jz-titulo").textContent = alvo.nome; $("jz-atual").textContent = "Hoje: " + situacao(alvo) + ", até " + diaCurto(prazos[alvo.id].ate) + ".";
+    $("jz-tipo").querySelector('[value="retirar"]').hidden = $("jz-tipo").querySelector('[value="retirar"]').disabled = prazos[alvo.id].situacao !== "cortesia";
+    $("jz-tipo").value = "fundadora"; sugerir(); $("janela").showModal();
+  });
+  $("jz-tipo").addEventListener("change", sugerir);
+  $("jz-fechar").addEventListener("click", function () { $("janela").close(); });
+  $("form-prazo").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var t = $("jz-tipo").value, ate = t === "retirar" ? null : $("jz-ate").value, b = $("jz-salvar"), id = alvo.id;
+    if (t !== "retirar" && !ate) { $("jz-msg").textContent = "Escolha a data."; return; }
+    if (t === "retirar" && !confirm("Retirar o uso grátis de " + alvo.nome + "? Volta a valer o prazo do teste.")) return;
+    b.disabled = true;
+    sb.schema("care").rpc("admin_prazo", { p_empresa: id, p_tipo: t, p_ate: ate }).then(function (r) {
+      b.disabled = false;
+      if (r.error) { $("jz-msg").textContent = r.error.code === "P0001" ? r.error.message : "Não deu para salvar. Confira a internet e tente de novo."; return; }
+      prazos[id] = r.data; $("janela").close(); listar();
+    });
+  });
   $("busca").addEventListener("input", function () { filtro = this.value; listar(); });
   $("dias").addEventListener("change", carregar);
   $("atualizar").addEventListener("click", carregar);

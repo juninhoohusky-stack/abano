@@ -114,6 +114,9 @@
       registrarAcesso: function (empresa) { return r(care.rpc("registrar_acesso", { p_empresa: empresa || null })).catch(function () {}); },
       aoSair: function (fn) { sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") fn(); }); },
       sair: function () { return sb.auth.signOut(); },
+      // Plano e prazo (sql/011). Banco ainda sem o arquivo, ou sem internet: segue sem mostrar nada
+      assinatura: function (empresa) { return r(care.rpc("minha_assinatura", { p_empresa: empresa })).catch(function () { return null; }); },
+      escolherPlano: function (empresa, plano) { return r(care.rpc("escolher_plano", { p_empresa: empresa, p_plano: plano })); },
       empresas: function () { return r(care.from("empresas").select("*").order("nome")); },
       criarEmpresa: function (d) { return r(care.from("empresas").insert(d).select().single()); },
       editarEmpresa: function (id, d) { return r(care.from("empresas").update(d).eq("id", id).select().single()); },
@@ -346,6 +349,13 @@
     function copia(v) { return JSON.parse(JSON.stringify(v)); }
     function membro(b, empresa) {
       return b.equipe.filter(function (q) { return q.empresa === empresa && q.usuario === EU.id && q.aceito_em && q.ativo; })[0] || null;
+    }
+    // Como care._situacao (sql/011): na demonstração o teste está sempre no terceiro dia
+    function situacao(b, empresa) {
+      var ate = new Date(); ate.setDate(ate.getDate() + 12);
+      return Object.assign({ situacao: "teste", dias: 12, ate: ate.getFullYear() + "-" + ("0" + (ate.getMonth() + 1)).slice(-2) + "-" + ("0" + ate.getDate()).slice(-2), motivo: null, escolhido: (b.planos || {})[empresa] || null,
+        cobranca: false, trava_em: null, bloqueada: false, pessoas: b.equipe.filter(function (q) { return q.empresa === empresa && q.ativo && q.aceito_em; }).length,
+        planos: [{ id: "start", nome: "Start", preco: 149.9, pessoas: 2 }, { id: "pro", nome: "Pro", preco: 249.9, pessoas: 5 }, { id: "business", nome: "Business", preco: 399.9, pessoas: 10 }] }, b.situacaoTeste);
     }
     function papelDe(b, empresa) { var m = membro(b, empresa); return m ? m.papel : null; }
     function exigir(b, empresa, papeis) {
@@ -807,6 +817,15 @@
       aceitarTermos: function (versao, comunidade) { var b = ler(); b.semAceite = false; b.soCare = !comunidade; gravar(b); return espera({ ativa: true, comunidade: !!comunidade }); },
       aoSair: function () {},
       sair: function () { localStorage.removeItem(CHAVE); sessionStorage.removeItem("care-demo"); sessionStorage.removeItem("care-demo-vazio"); return espera(); },
+      assinatura: function (empresa) { return espera(situacao(ler(), empresa)); },
+      escolherPlano: function (empresa, plano) {
+        try {
+          var b = ler(); exigir(b, empresa, ["dono"]);
+          b.planos = b.planos || {}; b.planos[empresa] = plano;
+          anotar(b, empresa, "assinaturas", empresa, "UPDATE", "Plano escolhido: " + { start: "Start", pro: "Pro", business: "Business" }[plano]);
+          gravar(b); return espera(situacao(b, empresa));
+        } catch (x) { return falha(x); }
+      },
       empresas: function () {
         var b = ler();
         return espera(copia(b.empresas.filter(function (e) { return papelDe(b, e.id); }).sort(function (x, y) { return x.nome.localeCompare(y.nome); })));

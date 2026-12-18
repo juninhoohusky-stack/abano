@@ -63,7 +63,8 @@
   function gestor() { return PERM.total(meuAcesso()); }
   // O que eu vejo e edito. O banco confere tudo de novo: aqui só evita mostrar botão que não funciona.
   function ve(modulo) { return PERM.nivel(meuAcesso(), modulo) > 0; }
-  function edita(modulo) { return PERM.nivel(meuAcesso(), modulo) > 1; }
+  function edita(modulo) { return !travada() && PERM.nivel(meuAcesso(), modulo) > 1; }
+  function travada() { return !!(estado.assinatura && estado.assinatura.bloqueada); }   // prazo terminou: só consulta
   function semAcesso(t, titulo) {
     t.innerHTML = cabeca(estado.empresa.nome, titulo) + '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>O seu acesso não inclui esta área. Se precisar dela, fale com o dono ou a administração.</span></div>";
   }
@@ -335,7 +336,7 @@
         BREVE[seg].map(function (b) { return '<a class="breve" aria-disabled="true" tabindex="-1"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + b[1] + '"/></svg>' + b[0] + '<span class="tag">Em breve</span></a>'; }).join("")) +
       grupo("Cadastros", ve("cadastros") ? link("clientes", "pessoas", "Clientes") + link("pacientes", "pata", clin ? "Pacientes" : "Pets") + link("conexao", "conexao", "Conexão Abanô") : "") +
       grupo("Gestão", (veContas() ? link("contas", "recibo", "Contas") : "") + (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + link("servicos", "relatorio", "Serviços")) +
-      grupo("Administração", link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") + link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? link("historico", "relogio", "Histórico") : ""));
+      grupo("Administração", link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") + link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? (estado.assinatura ? link("plano", "recibo", "Plano") : "") + link("historico", "relogio", "Histórico") : ""));
     $("menu-itens").innerHTML = html;
     marcarMenu(); contarFila(); montarNovo();
     document.querySelectorAll("#menu a").forEach(function (l) { l.title = l.textContent.replace("Em breve", " (em breve)").trim(); });
@@ -346,13 +347,13 @@
     var aberta = estado.empresa.id;
     (estado.acesso || Promise.resolve()).then(function () { estado.acesso = D.registrarAcesso(aberta); });
     localStorage.setItem("care-empresa", estado.empresa.id);
-    return Promise.all([D.unidades(estado.empresa.id), D.equipe(estado.empresa.id)]).then(function (r) {
-      estado.unidades = r[0]; estado.equipe = r[1];
+    return Promise.all([D.unidades(estado.empresa.id), D.equipe(estado.empresa.id), D.assinatura(estado.empresa.id)]).then(function (r) {
+      estado.unidades = r[0]; estado.equipe = r[1]; estado.assinatura = r[2];
       var guardada = localStorage.getItem("care-unidade-" + estado.empresa.id);
       var ativas = estado.unidades.filter(function (u) { return u.ativa; });
       estado.unidade = ativas.filter(function (u) { return u.id === guardada; })[0] || ativas[0] || null;
       montarBarra();
-      montarMenu();
+      montarMenu(); faixaPlano();
       mostrar("painel");
       rota();
     });
@@ -387,7 +388,7 @@
     rota();
   });
 
-  var TELAS = { inicio: telaInicio, equipe: telaEquipe, membro: telaMembro, funcionario: telaFuncionario, historico: telaHistorico, unidades: telaUnidades, clinica: telaClinica,
+  var TELAS = { inicio: telaInicio, equipe: telaEquipe, membro: telaMembro, funcionario: telaFuncionario, historico: telaHistorico, plano: telaPlano, unidades: telaUnidades, clinica: telaClinica,
     clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
   var MENU_DE = { conta: "contas", cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos", membro: "equipe", funcionario: "equipe" };
   // Área de cada tela (o prontuário tem aviso próprio)
@@ -439,6 +440,11 @@
       estado.equipe = l;
       if (JSON.stringify(novo) !== eu) { montarMenu(); montarBarra(); }
     }).catch(function (e) { if (["P0001", "42501"].indexOf(e && e.code) > -1) location.reload(); });
+    D.assinatura(emp).then(function (s) {   // o prazo pode acabar, ou ser estendido, com o painel aberto
+      if (emp !== estado.empresa.id || !s) return;
+      var antes = travada(); estado.assinatura = s; faixaPlano();
+      if (antes !== travada()) { montarMenu(); if (!guardar) rota(); }
+    });
   }
   window.addEventListener("hashchange", function () { if (!$("painel").hidden) { rota(); $("tela").focus(); } });
 
@@ -684,7 +690,7 @@
       var pend = estado.equipe.filter(function (q) { return q.pendente; }).length, av = [];
       if (gestor() && visao === "gestao") {
         if (pend) av.push(linha(pend > 1 ? "Convites da equipe esperando resposta" : "Convite da equipe esperando resposta", pend, "a pessoa aceita ao entrar no Abanô Care", "#equipe"));
-        if (estado.empresa.plano === "teste") av.push('<li><span class="linha-info">Plano Teste<small>desde ' + data(estado.empresa.plano_desde) + "</small></span></li>");
+        if (estado.assinatura && estado.assinatura.situacao !== "ativa") av.push('<li><a class="linha-link" href="#plano"><span class="linha-info">' + esc(tituloPlano(estado.assinatura)) + "<small>" + esc(fimPlano(estado.assinatura)) + "</small></span>" + icone("seta-dir") + "</a></li>");
       }
       corpo.innerHTML = '<div class="kpis quantos-' + k.length + '">' + k.join("") + "</div>" + (prox && lados ? '<div class="inicio-grade">' + prox + '<div class="pilha">' + lados + "</div></div>" : prox || (lados ? '<div class="inicio-cartoes">' + lados + "</div>" : "")) + cartao("Avisos", av) + '<div id="passos"></div>';
 
@@ -963,7 +969,7 @@
 
   // Tela: Histórico de atividades (dono e administração)
   var GRUPOS_HIST = { agenda: ["Agenda", ["agendamentos"]], cadastros: ["Clientes e pacientes", ["clientes", "pacientes", "paciente_saude", "paciente_responsaveis", "avisos_tutor"]], clinico: ["Prontuário", ["atendimentos", "prescricoes", "vacinas_aplicadas", "exames"]],
-    dinheiro: ["Contas e financeiro", ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"]], equipe: ["Equipe", ["equipe", "funcionarios"]], empresa: ["Empresa e serviços", ["empresas", "unidades", "servicos"]] };
+    dinheiro: ["Contas e financeiro", ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"]], equipe: ["Equipe", ["equipe", "funcionarios"]], empresa: ["Empresa e serviços", ["empresas", "unidades", "servicos", "assinaturas"]] };
   var OQUE_HIST = { agendamentos: "um horário de", clientes: "o cliente", pacientes: "o paciente", atendimentos: "um atendimento de", prescricoes: "a receita de", vacinas_aplicadas: "a vacina de", exames: "o exame de",
     equipe: "o acesso de", funcionarios: "o cadastro de", empresas: "os dados de", unidades: "a unidade", servicos: "o serviço", produtos: "o produto", estoque_movimentos: "o estoque", lancamentos: "o lançamento", cobrancas: "a conta de", conta_itens: "o item", conta_pagamentos: "o pagamento de", paciente_saude: "a saúde de", paciente_responsaveis: "o responsável de", avisos_tutor: "o lembrete de" };
   var CAMPOS_HIST = { motivo_encerramento: "motivo", relacao: "relação", autoriza: "autoriza procedimentos", retorno: "retorno previsto", retorno_motivo: "retorno previsto", valor: "valor", forma: "forma", vencimento: "vencimento", pago_em: "pagamento", descricao: "descrição", categoria: "categoria", quantidade: "quantidade", desconto: "desconto", motivo_desconto: "motivo do desconto", motivo_retirada: "motivo", motivo_estorno: "motivo", prioridade: "prioridade", encaixe: "encaixe", motivo_cancelamento: "motivo", nome: "nome", cargo: "cargo", status: "situação", inicio: "início", fim: "fim", profissional: "profissional", preco: "preço", duracao_min: "duração", ativo: "ativo", ativa: "ativa", papel: "função principal", funcoes: "outras funções",
@@ -1006,6 +1012,7 @@
     }
     if (h.tabela === "paciente_saude") return (h.acao === "INSERT" ? "registrou na ficha de" : "encerrou na ficha de") + de;
     if (h.tabela === "paciente_responsaveis") return (h.acao === "INSERT" ? "incluiu o responsável" : "removido_em" in c ? "retirou o responsável" : "alterou o responsável") + de;
+    if (h.tabela === "assinaturas") return "atualizou a assinatura:" + de;
     if (h.tabela === "avisos_tutor") return "dispensou o lembrete" + de;
     if (h.tabela === "pacientes" && c.obito_em) return (c.obito_em[1] ? "registrou o óbito de" : "desfez o registro de óbito de") + de;
     if (h.tabela === "conta_pagamentos") return (h.acao === "INSERT" ? "recebeu de" : "estornou o pagamento de") + de;
@@ -1103,7 +1110,7 @@
       '<div class="mensagem" id="u-msg" role="alert"></div></form>';
     t.innerHTML = cabeca(estado.empresa.nome, "Unidades") +
       (pode ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Nova unidade</h2></div>' +
-        (business ? "" : '<div class="cc-alerta cc-alerta-info" style="margin-bottom:16px">' + icone("predio") + "<span><b>Mais de uma unidade é do plano Business.</b> A agenda, o estoque e o financeiro passam a ser separados por unidade. Para mudar de plano, fale com a gente em <a href=\"mailto:contato@abano.com.br\">contato@abano.com.br</a>.</span></div>") +
+        (business ? "" : '<div class="cc-alerta cc-alerta-info" style="margin-bottom:16px">' + icone("predio") + "<span><b>Mais de uma unidade é do plano Business.</b> A agenda, o estoque e o financeiro passam a ser separados por unidade. <a href=\"#plano\">Ver planos</a></span></div>") +
         form + "</div>" : "") +
       '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Unidade</th><th>Cidade</th><th>WhatsApp</th><th>Status</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
       '<div class="mensagem" id="un-msg" role="alert"></div>';
@@ -1133,12 +1140,63 @@
     });
   }
 
+  // ---------- Plano e prazo ----------
+  function tituloPlano(s) {
+    var p = s.planos.filter(function (x) { return x.id === s.escolhido; })[0];
+    if (s.situacao === "ativa") return "Plano " + (PLANOS[estado.empresa.plano] || "ativo");
+    if (s.situacao === "cortesia") return s.motivo === "fundadora" ? "Clínica fundadora: uso grátis" : "Uso grátis por parceria";
+    if (s.situacao === "teste") return "Teste grátis" + (s.dias > 0 ? ": " + (s.dias === 1 ? "falta 1 dia" : "faltam " + s.dias + " dias") : ": último dia");
+    return "Teste terminado" + (p ? ", plano " + p.nome + " escolhido" : "");
+  }
+  function fimPlano(s) { return (s.situacao === "vencida" ? "terminou em " : "até ") + data(s.ate); }
+  function vespera(iso) { var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - 1); return data(isoDia(d)); }
+  function faixaPlano() {
+    var s = estado.assinatura, f = $("faixa-plano"), txt = "";
+    if (s && s.bloqueada) txt = "<b>Só consulta.</b> O período de uso terminou e tudo continua guardado. " + (gestor() ? "" : "Fale com o dono da empresa.");
+    else if (s && gestor() && s.situacao === "vencida" && s.cobranca) txt = "O teste terminou. Escolha um plano até <b>" + vespera(s.trava_em) + "</b> para continuar registrando. ";
+    else if (s && gestor() && (s.situacao === "teste" || s.situacao === "cortesia") && s.dias <= 5) txt = (s.situacao === "teste" ? "O teste grátis" : "O uso grátis") + " termina <b>" + (s.dias > 1 ? "em " + s.dias + " dias" : s.dias === 1 ? "amanhã" : "hoje") + "</b>. ";
+    f.hidden = !txt; f.classList.toggle("travada", !!(s && s.bloqueada));
+    f.innerHTML = txt && "<span>" + txt + "</span>" + (gestor() ? '<a href="#plano">Ver planos</a>' : "");
+  }
+  function telaPlano(t, nada, aba, recado) {
+    var s = estado.assinatura;
+    if (!gestor() || !s) { semAcesso(t, "Plano"); return; }
+    var unid = { start: "Uma unidade", pro: "Uma unidade", business: "Várias unidades" };
+    t.innerHTML = cabeca(estado.empresa.nome, "Plano") +
+      '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>' + esc(tituloPlano(s)) + '</h2><span class="cc-selo cc-selo-' + (s.situacao === "vencida" ? "atencao" : "sucesso") + '">' + esc(fimPlano(s)) + "</span></div>" +
+      '<p class="exportar-texto">' + plural(s.pessoas, "pessoa usa", "pessoas usam") + " o sistema hoje. " +
+      (s.bloqueada ? "O painel está só para consulta: dá para ver e exportar tudo, mas não registrar nada novo."
+        : s.cobranca ? "Quando o prazo termina sem um plano pago, o painel fica só para consulta. Nada é apagado."
+          : s.situacao === "vencida" ? "A cobrança ainda não começou, então você continua usando normalmente. Avisamos aqui antes de qualquer mudança."
+          : "A cobrança ainda não começou: quando este prazo acabar, você continua usando normalmente. Avisamos aqui antes de qualquer mudança.") + "</p></div>" +
+      '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>' + (s.situacao === "ativa" ? "Planos" : "Escolha o seu plano") + '</h2></div><ul class="linhas planos-lista">' +
+      s.planos.map(function (p) {
+        var meu = p.id === s.escolhido, cabe = s.pessoas <= p.pessoas;
+        return '<li><span class="linha-info"><b>' + esc(p.nome) + "</b><small>Até " + esc(p.pessoas) + " pessoas com acesso · " + unid[p.id] + "</small>" + (cabe ? "" : "<small>Sua equipe tem mais pessoas do que este plano permite</small>") + "</span>" +
+          '<span class="plano-preco"><b>' + dinheiro(p.preco) + "</b><small>por mês</small></span>" +
+          (meu ? '<span class="cc-selo cc-selo-sucesso">Escolhido</span>' : ehDono() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-plano="' + esc(p.id) + '"' + (cabe ? "" : " disabled") + ' aria-label="Escolher o plano ' + esc(p.nome) + '">Escolher</button>' : "") + "</li>";
+      }).join("") + '</ul><div class="mensagem" id="pl-msg" role="status"></div><p class="exportar-texto">' +
+      (ehDono() ? "Escolher não cobra nada agora, e você pode trocar quando quiser." : "Só o dono da empresa escolhe o plano.") + "</p></div>";
+    if (recado) aviso($("pl-msg"), "sucesso", recado);
+    t.querySelectorAll("[data-plano]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var emp = estado.empresa.id;
+        ocupado(b, true);
+        D.escolherPlano(emp, b.dataset.plano).then(function (novo) {
+          if (emp !== estado.empresa.id) return;
+          estado.assinatura = novo; faixaPlano();
+          if (t.isConnected) telaPlano(t, null, null, "<b>Plano guardado.</b> Nada foi cobrado.");
+        }).catch(function (e) { ocupado(b, false); aviso($("pl-msg"), "erro", esc(traduzir(e))); });
+      });
+    });
+  }
+
   // Tela: Dados da clínica
   function telaClinica(t) {
     var e = estado.empresa, pode = gestor();
     var zap = String(e.whatsapp || "").replace(/^55/, "");
-    var plano = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Plano</h2><span class="cc-selo cc-selo-info">' + esc(PLANOS[e.plano] || e.plano) + "</span></div>" +
-      "<p style=\"font-size:14px;color:var(--texto-apoio)\">Start para quem está começando, Pro para a gestão completa e Business para várias unidades. Para mudar de plano, fale com a gente em <a href=\"mailto:contato@abano.com.br\">contato@abano.com.br</a>.</p></div>";
+    var sit = estado.assinatura, plano = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Plano</h2>' + (pode && sit ? '<a class="cc-link" href="#plano">Ver planos</a>' : "") + "</div>" +
+      '<p class="exportar-texto">' + (sit ? esc(tituloPlano(sit)) + "." : esc(PLANOS[e.plano] || e.plano)) + "</p></div>";
     var exporta = !PERM.acao(meuAcesso(), "exportar") ? "" :
       '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Exportar os dados</h2></div>' +
       '<p class="exportar-texto">Os dados são da empresa. Baixe quando quiser: para guardar uma cópia, usar em outro programa ou levar para outro sistema.</p>' +
@@ -2517,8 +2575,8 @@
   var FORMAS = { pix: "Pix", dinheiro: "Dinheiro", cartao_debito: "Cartão de débito", cartao_credito: "Cartão de crédito", transferencia: "Transferência", boleto: "Boleto", convenio: "Convênio ou plano", outro: "Outra forma" };
   var CATEG_DESPESA = { aluguel: "Aluguel", salarios: "Salários e encargos", fornecedores: "Fornecedores", laboratorios: "Laboratórios", medicamentos: "Medicamentos", materiais: "Materiais", consumo: "Água, luz e internet", terceirizados: "Serviços terceirizados", impostos: "Impostos", outras: "Outras despesas" };
   var STATUS_CONTA = { aberta: ["Aberta", "info"], a_receber: ["A receber", "atencao"], parcial: ["Paga em parte", "atencao"], paga: ["Paga", "sucesso"], cancelada: ["Cancelada", "neutro"] };
-  function recebe() { return PERM.acao(meuAcesso(), "receber"); }
-  function veContas() { return recebe() || ve("financeiro"); }
+  function recebe() { return !travada() && PERM.acao(meuAcesso(), "receber"); }
+  function veContas() { return PERM.acao(meuAcesso(), "receber") || ve("financeiro"); }
   function lancaConta() { return recebe() || edita("financeiro") || clinicoEdita() || edita("agenda"); }
   function contaDaVez(a) { return (a.cobrancas || []).filter(function (c) { return c.status !== "cancelada"; })[0] || null; }
   function seloConta(c) { var s = STATUS_CONTA[c.status]; return '<span class="cc-selo cc-selo-' + s[1] + '">' + s[0] + "</span>"; }
@@ -2945,7 +3003,7 @@
 
   function clinico() { return ehClinica() && ve("clinico"); }
   function clinicoEdita() { return ehClinica() && edita("clinico"); }
-  function assina() { return PERM.acao(meuAcesso(), "assinar"); }
+  function assina() { return !travada() && PERM.acao(meuAcesso(), "assinar"); }
   function dataHora(iso) { return iso ? new Date(iso).toLocaleDateString("pt-BR") + " " + hora(iso) : ""; }
   function hojeIso() { return isoDia(new Date()); }
   function situacaoAtend(a) {
