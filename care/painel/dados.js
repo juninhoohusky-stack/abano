@@ -8,7 +8,9 @@
   "use strict";
 
   var busca = new URLSearchParams(location.search);
-  if (busca.get("demo") === "1") sessionStorage.setItem("care-demo", "1");
+  // ?demo=1 abre a clínica de exemplo; ?demo=vazio começa do zero, para ver o cadastro
+  if (busca.get("demo") === "1" || busca.get("demo") === "vazio") sessionStorage.setItem("care-demo", "1");
+  if (busca.get("demo")) sessionStorage[busca.get("demo") === "vazio" ? "setItem" : "removeItem"]("care-demo-vazio", "1");
   if (busca.get("demo") === "0") sessionStorage.removeItem("care-demo");
   var DEMO = sessionStorage.getItem("care-demo") === "1";
 
@@ -266,9 +268,23 @@
     var CHAVE = "care-demo-dados";
     var EU = { id: "demo-eu", email: "camila@exemplo.com", nome: "Camila Rocha", arroba: "camila" };
     function ler() {
-      try { return JSON.parse(localStorage.getItem(CHAVE)) || novo(); } catch (e) { return novo(); }
+      var txt = null, b = null;
+      try { txt = localStorage.getItem(CHAVE); b = JSON.parse(txt); } catch (e) {}
+      if (b && !(b.empresas || []).length && !sessionStorage.getItem("care-demo-vazio")) b = null;   // visita antiga que não cadastrou nada
+      if (b && b.exemplo && b.exemplo.dia < hojeDia()) b = outroDia(b, txt);
+      else if (b) return b;
+      b = b || novo();
+      try { localStorage.setItem(CHAVE, JSON.stringify(b)); } catch (e) {}
+      return b;
     }
-    function novo() {
+    // Voltou em outro dia: sem mudanças, monta de novo; com mudanças, anda com todas as datas para a agenda não ficar no passado
+    function outroDia(b, txt) {
+      if (!b.auditoria.some(function (a) { return a.id > b.exemplo.ultima && a.acao !== "LEITURA"; })) return null;
+      var hoje = hojeDia(), n = Math.round((Date.parse(hoje) - Date.parse(b.exemplo.dia)) / 864e5);
+      return JSON.parse(txt.replace(/"(\d{4}-\d\d-\d\d)(T[\d:.]+Z)?"/g, function (_, d, h) { return '"' + new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10) + (h || "") + '"'; }));
+    }
+    function novo() { return sessionStorage.getItem("care-demo-vazio") ? vazio() : exemplo(); }
+    function vazio() {
       return {
         empresas: [], unidades: [], equipe: [], clientes: [], pacientes: [], vinculos: [], servicos: [], agendamentos: [], atendimentos: [], prescricoes: [], vacinas: [], exames: [],
         // Um convite de exemplo, para ver como a pessoa convidada aceita
@@ -321,7 +337,8 @@
       anotar(b, p.empresa, "pacientes", p.id, "LEITURA", p.nome); localStorage.setItem(CHAVE, JSON.stringify(b));
     }
     function id() { return "demo-" + Math.random().toString(36).slice(2, 10); }
-    function agora() { return new Date().toISOString(); }
+    var relogio = null;   // só a clínica de exemplo acerta o relógio, para criar o passado
+    function agora() { return (relogio || new Date()).toISOString(); }
     function espera(v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, 120); }); }
     function falha(e) { return new Promise(function (ok, no) { setTimeout(function () { no(e); }, 120); }); }
     function copia(v) { return JSON.parse(JSON.stringify(v)); }
@@ -680,6 +697,98 @@
       if (!d.nome || d.nome.trim().length < 2) throw erro("O nome precisa ter pelo menos 2 letras.", "23514");
     }
 
+    // ----- Clínica de exemplo: passa pelas mesmas regras das telas, com o relógio acertado -----
+    // Pessoas, telefones (DDD 00 não existe) e e-mails são inventados
+    function exemplo() {
+      var b = vazio(); b.convites = []; base(b);
+      var MIN = 60000, ja = new Date(), hoje0 = new Date(ja); hoje0.setHours(0, 0, 0, 0);
+      var dias = function (n, h, m) { var x = new Date(hoje0); x.setDate(x.getDate() + n); x.setHours(h == null ? 9 : h, m || 0, 0, 0); return x; };
+      var dd = function (n) { return diaDe(dias(n, 12)); };
+      relogio = dias(-95);
+      var e = novaEmpresa(b, { id: "demo-exemplo", nome: "Clínica Vida Animal", tipo: "clinica", whatsapp: "5500999990000", email: "contato@exemplo.com", cidade: "Santos", estado: "SP" }, "dono").id, un = b.unidades[0].id;
+      b.equipe[0].crmv = "SP-00001";
+      var gente = function (uid, nome, papel, crmv) { b.equipe.push({ empresa: e, usuario: uid, nome: nome, arroba: uid.slice(5), papel: papel, funcoes: [], permissoes: {}, funcionario: null, unidade: null, crmv: crmv || null, ativo: true, aceito_em: agora(), criado_em: agora() }); return uid; };
+      var CA = EU.id, RA = gente("demo-rafael", "Rafael Nunes", "veterinario", "SP-00002"), BE = gente("demo-beatriz", "Beatriz Lima", "recepcao"); gente("demo-juliana", "Juliana Reis", "auxiliar");
+      b.funcionarios.push({ id: id(), empresa: e, nome: "Antônio Vieira", cargo: "Limpeza", whatsapp: null, email: null, ativo: true, criado_em: agora() });
+      var serv = function (nome, tipo, min, preco) { var x = { id: id(), empresa: e, nome: nome, tipo: tipo, duracao_min: min, preco: preco, unidade: null, ativo: true }; b.servicos.push(x); return x.id; };
+      var S = { con: serv("Consulta", "consulta", 30, 150), ret: serv("Retorno", "consulta", 20, 60), v10: serv("Vacina V10", "vacina", 20, 95), rai: serv("Vacina antirrábica", "vacina", 20, 80), v4: serv("Vacina V4", "vacina", 20, 110), cur: serv("Curativo", "consulta", 20, 70) };
+      serv("Hemograma completo", "exame", 15, 90); serv("Ultrassom abdominal", "exame", 40, 220); serv("Glicemia", "exame", 10, 45);
+      var zap = 0, T = {}, A = {};
+      var tutor = function (k, nome, ha, mais) { relogio = dias(-ha, 10); zap++; T[k] = Object.assign({ id: id(), empresa: e, tutor: null, vinculo: null, nome: nome, whatsapp: "55009999900" + ("0" + zap).slice(-2), email: null, cpf: null, cidade: "Santos", estado: "SP", endereco: null, observacoes: null, criado_em: agora() }, mais); b.clientes.push(T[k]); };
+      var pet = function (k, t, nome, especie, raca, sexo, anos, meses, mais) { relogio = new Date(T[t].criado_em); var n = new Date(hoje0); n.setMonth(n.getMonth() - anos * 12 - meses); A[k] = Object.assign({ id: id(), empresa: e, cliente: T[t].id, pet: null, nome: nome, especie: especie, raca: raca, sexo: sexo, nascimento: diaDe(n), idade_tutor: null, castrado: anos > 1, microchip: null, tipo_sanguineo: null, pelagem: null, obito_em: null, observacoes: null, criado_em: agora() }, mais); b.pacientes.push(A[k]); };
+      tutor("marina", "Marina Alves", 90, { email: "marina@exemplo.com" }); tutor("carlos", "Carlos Moreira", 88); tutor("fernanda", "Fernanda Duarte", 80, { email: "fernanda@exemplo.com" }); tutor("joao", "João Pedro Martins", 70); tutor("patricia", "Patrícia Gomes", 66);
+      tutor("rodrigo", "Rodrigo Teles", 50); tutor("aline", "Aline Costa", 45); tutor("bruno", "Bruno Farias", 30); tutor("helena", "Helena Prado", 21); tutor("gustavo", "Gustavo Ramos", 12, { whatsapp: null }); tutor("sonia", "Sônia Batista", 60); tutor("tati", "Tatiane Rocha", 1);
+      pet("thor", "marina", "Thor", "cachorro", "Golden retriever", "macho", 6, 2, { pet: "pet-marina-1" }); pet("mia", "marina", "Mia", "gato", "SRD", "femea", 2, 5, { pet: "pet-marina-2" }); pet("bob", "carlos", "Bob", "cachorro", "SRD", "macho", 4, 0); pet("luna", "fernanda", "Luna", "cachorro", "Shih tzu", "femea", 3, 7);
+      pet("zeca", "joao", "Zeca", "cachorro", "Buldogue francês", "macho", 0, 4); pet("nina", "patricia", "Nina", "gato", "Siamês", "femea", 5, 1); pet("tom", "patricia", "Tom", "gato", "SRD", "macho", 7, 3); pet("rex", "rodrigo", "Rex", "cachorro", "Pastor alemão", "macho", 8, 0);
+      pet("mel", "aline", "Mel", "cachorro", "Poodle", "femea", 10, 2); pet("kiwi", "bruno", "Kiwi", "ave", "Calopsita", "macho", 1, 6, { castrado: null }); pet("amora", "helena", "Amora", "gato", "Persa", "femea", 1, 3); pet("pipoca", "gustavo", "Pipoca", "pequeno_mamifero", "Coelho", "femea", 2, 0);
+      pet("fred", "sonia", "Fred", "cachorro", "Beagle", "macho", 12, 4); pet("bela", "tati", "Bela", "cachorro", "Spitz alemão", "femea", 1, 1);
+      // Tutora que já usa o Abanô: cadastro ligado pela Conexão
+      relogio = dias(-90); T.marina.tutor = "tutor-marina"; T.marina.vinculo = id();
+      b.vinculos.push({ id: T.marina.vinculo, empresa: e, tutor: "tutor-marina", status: "autorizado", escopos: ["perfil", "pets", "vacinas"], respondido_em: agora(), revogado_em: null, demoTutor: { nome: "Marina Alves", email: "marina@exemplo.com", cidade: "Santos", estado: "SP", pets: [{ id: "pet-marina-1", nome: "Thor", especie: "cachorro", raca: "Golden retriever", sexo: "macho", idade: "6 anos", tipo_sanguineo: null }, { id: "pet-marina-2", nome: "Mia", especie: "gato", raca: "SRD", sexo: "femea", idade: "2 anos", tipo_sanguineo: null }] } });
+      var saude = function (p, tipo, txt) { relogio = new Date(A[p].criado_em); b.saude.push({ id: id(), empresa: e, paciente: A[p].id, tipo: tipo, descricao: txt, encerrado_em: null, encerrado_por: null, motivo_encerramento: null, criado_por: CA, criado_em: agora() }); };
+      saude("luna", "alergia", "Dipirona"); saude("mel", "doenca", "Diabetes"); saude("mel", "remedio", "Insulina, duas vezes ao dia"); saude("rex", "cuidado", "Não gosta de outros cães na espera"); saude("fred", "doenca", "Artrose no quadril");
+      b.responsaveis.push({ id: id(), empresa: e, paciente: A.luna.id, nome: "Paulo Duarte", whatsapp: null, relacao: "Pai", autoriza: true, removido_em: null, criado_por: BE, criado_em: agora() });
+
+      var marcar = function (quando, p, sv, quem, status, mais) {
+        relogio = new Date(Math.min(quando.getTime() - 2 * 864e5, ja.getTime())); var s = b.servicos.filter(function (x) { return x.id === sv; })[0];
+        var a = Object.assign({ id: id(), empresa: e, unidade: un, paciente: A[p].id, servico: sv, profissional: quem, inicio: quando.toISOString(), fim: new Date(quando.getTime() + s.duracao_min * MIN).toISOString(), status: "agendado", origem: "care", observacoes: null, encaixe: false, retorno: null, criado_em: agora() }, mais);
+        regrasAgendamento(b, a, null); b.agendamentos.push(a); if (status) mudarHorario(b, a, { status: status }); return a;
+      };
+      var mais = function (d, min) { return new Date(d.getTime() + min * MIN); };
+      var abrir = function (a, em, d) {
+        relogio = em; var at = Object.assign({ id: id(), empresa: e, unidade: un, paciente: a.paciente, agendamento: a.id, profissional: a.profissional, original: null, tipo: "consulta", realizado_em: agora(), peso_kg: null, temperatura_c: null, anamnese: null, exame_fisico: null, diagnostico: null, conduta: null, retorno_em: null, retorno_motivo: null, assinado_em: null, cancelado_em: null, criado_em: agora() }, d);
+        b.atendimentos.push(at); moverFila(b, at, "em_atendimento", ["chegou"]); contaDoAtendimento(b, at); return at;
+      };
+      // d: campos do prontuário · x: { rx: [receita], vac: [nome, dias até a próxima], ex: [nome, categoria, resultado ou null], paga: [forma, valor], aberta: true }
+      var atender = function (quando, p, sv, quem, d, x) {
+        x = x || {}; var a = marcar(quando, p, sv, quem, "confirmado"); relogio = mais(quando, -8); mudarHorario(b, a, { status: "chegou" });
+        var at = abrir(a, mais(quando, 2), d);
+        (x.rx || []).forEach(function (r) { b.prescricoes.push({ id: id(), empresa: e, atendimento: at.id, medicamento: r[0], dose: r[1], via: r[2], frequencia: r[3], duracao: r[4], uso_controlado: false, criado_em: agora() }); });
+        if (x.vac) { var v = { id: id(), empresa: e, atendimento: at.id, paciente: at.paciente, vacina: x.vac[0], fabricante: null, lote: "EX-" + (100 + b.vacinas.length), validade_lote: null, aplicada_em: diaDe(quando), proxima_dose: x.vac[1] == null ? null : dd(x.vac[1]), rotina_lembrete: null, rotina_registro: null, criado_em: agora() }; b.vacinas.push(v); itemClinico(b, v, at, true); }
+        if (x.ex) { var k = { id: id(), empresa: e, unidade: un, paciente: at.paciente, atendimento: at.id, servico: null, nome: x.ex[0], categoria: x.ex[1], laboratorio: null, status: "solicitado", solicitado_por: quem, solicitado_em: agora(), coletado_em: null, resultado_em: null, resultado: null, valores: null, observacoes: null, criado_em: agora() }; b.exames.push(k); itemClinico(b, k, at, false); if (x.ex[2]) { k.status = "resultado"; k.coletado_em = agora(); k.resultado_em = mais(quando, 1440).toISOString(); k.resultado = x.ex[2]; } }
+        relogio = mais(quando, 25); at.assinado_em = agora(); moverFila(b, at, "concluido", ["em_atendimento"]);
+        if (at.retorno_em) b.retornos.push({ id: id(), empresa: e, unidade: un, paciente: at.paciente, atendimento: at.id, previsto_em: at.retorno_em, motivo: at.retorno_motivo, agendamento: null, criado_em: agora() });
+        var c = contaViva(b, "atendimento", at.id); if (!c || x.aberta) return;
+        relogio = mais(quando, 32); c.vencimento = diaDe(quando); c.fechada_em = agora(); c.fechada_por = BE;
+        var pg = x.paga || ["pix"], valor = pg[1] || c.subtotal; b.conta_pagamentos.push({ id: id(), empresa: e, conta: c.id, valor: valor, forma: pg[0], parcelas: pg[2] || 1, recebido_em: agora(), estornado_em: null, estornado_por: null, motivo_estorno: null, criado_por: BE }); recalcular(b, c);
+      };
+      // Meses anteriores
+      atender(dias(-88, 10), "bob", S.v10, RA, { tipo: "vacina", peso_kg: 14.2, conduta: "Vacinação de rotina. Sem reação." }, { vac: ["V10", -4], paga: ["dinheiro"] });
+      atender(dias(-80, 15), "luna", S.con, CA, { peso_kg: 6.1, temperatura_c: 38.4, anamnese: "Coceira há uma semana, pior à noite.", exame_fisico: "Pele avermelhada na barriga e nas patas.", diagnostico: "Dermatite alérgica", conduta: "Troca do xampu e controle de pulgas." }, { rx: [["Xampu dermatológico", "Uso no banho", "Tópica", "1 vez por semana", "4 semanas"]], paga: ["cartao_credito", null, 2] });
+      atender(dias(-60, 11), "fred", S.con, RA, { peso_kg: 13.8, temperatura_c: 38.6, anamnese: "Dificuldade para subir no sofá.", exame_fisico: "Dor ao mexer o quadril direito.", diagnostico: "Artrose no quadril", conduta: "Controle de peso e fisioterapia." }, { paga: ["cartao_debito"] });
+      atender(dias(-44, 9, 30), "mel", S.con, CA, { peso_kg: 7.4, temperatura_c: 38.2, anamnese: "Bebendo muita água e emagrecendo.", exame_fisico: "Mucosas normais, leve perda de massa.", diagnostico: "Diabetes", conduta: "Início do tratamento e da dieta. Orientação para aplicar em casa." }, { ex: ["Glicemia", "laboratorial", "Glicemia acima do valor de referência."], paga: ["pix"] });
+      // Este mês
+      atender(dias(-20, 10), "amora", S.v4, CA, { tipo: "vacina", peso_kg: 3.1, conduta: "Primeira dose. Sem reação." }, { vac: ["V4", 2], paga: ["pix"] });
+      atender(dias(-17, 14), "zeca", S.v10, RA, { tipo: "vacina", peso_kg: 5.2, conduta: "Segunda dose. Sem reação." }, { vac: ["V10", 4], paga: ["cartao_debito"] });
+      atender(dias(-14, 16), "thor", S.con, RA, { peso_kg: 33.5, temperatura_c: 38.7, anamnese: "Balançando a cabeça e coçando a orelha direita.", exame_fisico: "Orelha direita avermelhada, com secreção.", diagnostico: "Otite externa", conduta: "Limpeza diária. Voltar para reavaliar.", retorno_em: dd(1), retorno_motivo: "Reavaliar a orelha" }, { rx: [["Solução otológica", "4 gotas na orelha direita", "Otológica", "A cada 12 horas", "10 dias"]], paga: ["cartao_credito"] });
+      atender(dias(-9, 11), "mel", S.ret, CA, { tipo: "retorno", peso_kg: 7.6, temperatura_c: 38.3, anamnese: "Mais disposta. Aplicações em dia.", exame_fisico: "Sem alterações.", diagnostico: "Diabetes em controle", conduta: "Manter o tratamento.", retorno_em: dd(5), retorno_motivo: "Controle da diabetes" }, { ex: ["Glicemia", "laboratorial", "Glicemia dentro do esperado para o tratamento."], paga: ["pix"] });
+      atender(dias(-5, 9), "tom", S.con, RA, { peso_kg: 4.9, temperatura_c: 38.5, anamnese: "Vomitou duas vezes ontem.", exame_fisico: "Barriga sem dor. Hidratado.", diagnostico: "Gastrite leve", conduta: "Dieta leve por três dias." }, { ex: ["Ultrassom abdominal", "imagem", "Sem alterações."], paga: ["cartao_credito", null, 3] });
+      atender(dias(-2, 15), "pipoca", S.con, CA, { peso_kg: 1.9, anamnese: "Comendo menos feno.", exame_fisico: "Dentes da frente compridos.", diagnostico: "Dentes crescidos", conduta: "Ajuste feito. Mais feno e menos ração.", retorno_em: dd(12), retorno_motivo: "Conferir os dentes" }, { paga: ["dinheiro"] });
+      atender(dias(-1, 10), "nina", S.rai, CA, { tipo: "vacina", peso_kg: 4, conduta: "Vacinação de rotina. Sem reação." }, { vac: ["Antirrábica", 364], paga: ["pix"] });
+      // Hoje, em volta da hora em que a pessoa abriu
+      var t0 = new Date(ja); t0.setMinutes(t0.getMinutes() < 30 ? 0 : 30, 0, 0); t0 = new Date(Math.max(dias(0, 4).getTime(), Math.min(t0.getTime(), dias(0, 20).getTime())));
+      atender(mais(t0, -180), "bob", S.rai, CA, { tipo: "vacina", peso_kg: 14.6, conduta: "Vacinação de rotina. Sem reação." }, { vac: ["Antirrábica", 365], paga: ["pix"] });
+      atender(mais(t0, -150), "rex", S.con, CA, { peso_kg: 36.4, temperatura_c: 38.8, anamnese: "Mancando da pata de trás desde domingo.", exame_fisico: "Pequeno corte entre os dedos.", diagnostico: "Corte na pata", conduta: "Limpeza e curativo. Evitar passeio por cinco dias." }, { ex: ["Hemograma completo", "laboratorial", null], paga: ["cartao_debito", 100] });
+      atender(mais(t0, -90), "fred", S.con, CA, { peso_kg: 13.5, temperatura_c: 38.5, anamnese: "Caminhando melhor depois da fisioterapia.", exame_fisico: "Menos dor no quadril.", diagnostico: "Artrose em acompanhamento", conduta: "Manter a fisioterapia.", retorno_em: dd(60), retorno_motivo: "Acompanhar a artrose" }, { aberta: true });
+      marcar(mais(t0, -60), "tom", S.ret, RA, "faltou");
+      var at = marcar(mais(t0, -30), "thor", S.ret, RA, "confirmado", { retorno: b.retornos[0].id }); retornoDaAgenda(b, at, null); relogio = mais(ja, -38); mudarHorario(b, at, { status: "chegou" });
+      abrir(at, mais(ja, -15), { tipo: "retorno", peso_kg: 33.8, temperatura_c: 38.5, anamnese: "Parou de coçar. Terminou as gotas ontem." });
+      at = marcar(t0, "luna", S.con, CA, "confirmado"); relogio = mais(ja, -22); mudarHorario(b, at, { status: "chegou" });
+      at = marcar(new Date(Math.max(hoje0, mais(ja, -9))), "kiwi", S.con, null, null, { encaixe: true, observacoes: "Parou de cantar e está quieto" }); relogio = mais(ja, -9); mudarHorario(b, at, { status: "chegou", prioridade: 1 });
+      marcar(mais(t0, 60), "zeca", S.cur, RA, "confirmado"); marcar(mais(t0, 90), "amora", S.con, CA, "confirmado"); marcar(mais(t0, 120), "bela", S.con, RA); marcar(mais(t0, 180), "mia", S.v4, CA);
+      // Próximos dias, sem domingo
+      var prox = [[9, 0, "nina", S.con, CA, "confirmado"], [10, 0, "bob", S.con, RA], [14, 30, "mia", S.con, CA], [9, 30, "rex", S.cur, CA, "confirmado"], [11, 0, "tom", S.ret, RA], [15, 0, "luna", S.ret, CA], [9, 0, "bela", S.v10, RA], [10, 30, "kiwi", S.ret, CA], [16, 0, "fred", S.cur, RA]], n = 0;
+      for (var i = 1; i < 6 && n < prox.length; i++) if (dias(i).getDay()) for (var j = 0; j < 3 && n < prox.length; j++, n++) marcar(dias(i, prox[n][0], prox[n][1]), prox[n][2], prox[n][3], prox[n][4], prox[n][5]);
+      // Financeiro
+      relogio = dias(-6); var lanc = function (desc, valor, cat, pago, venc) { b.lancamentos.push({ id: id(), empresa: e, unidade: un, tipo: "despesa", descricao: desc, valor: valor, categoria: cat, vencimento: venc == null ? null : dd(venc), pago_em: pago == null ? null : dd(pago), forma: pago == null ? null : "pix", cancelado_em: null, motivo_cancelamento: null, criado_por: CA, criado_em: agora() }); };
+      lanc("Compra de vacinas", 380, "fornecedores", -6); lanc("Material de limpeza", 64.9, "materiais", 0); lanc("Internet", 119.9, "consumo", null, -1); lanc("Conta de luz", 286.4, "consumo", null, 4); lanc("Aluguel", 2400, "aluguel", null, 9);
+      // Histórico de atividades
+      [[-1, BE, "clientes", T.tati.id, "INSERT", "Tatiane Rocha"], [-1, BE, "pacientes", A.bela.id, "INSERT", "Bela"], [0, BE, "agendamentos", at.id, "INSERT", "Kiwi"]].forEach(function (h) {
+        relogio = h[0] ? dias(h[0], 16) : mais(ja, -9); anotar(b, e, h[2], h[3], h[4], h[5]); var u = b.auditoria[b.auditoria.length - 1]; u.usuario = h[1]; u.quem = um(b.equipe.map(function (q) { return { id: q.usuario, nome: q.nome }; }), h[1]).nome;
+      });
+      relogio = null; b.exemplo = { dia: hojeDia(), ultima: b.auditoria.length }; return b;
+    }
+
     return Object.assign(CONTA, {
       demo: true,
       sessao: function () { var e = copia(EU); e.meta = {}; return espera(e); },
@@ -694,7 +803,7 @@
       marcarSeVeioPorEmail: function () { return espera(false); },
       aceitarTermos: function (versao, comunidade) { var b = ler(); b.semAceite = false; b.soCare = !comunidade; gravar(b); return espera({ ativa: true, comunidade: !!comunidade }); },
       aoSair: function () {},
-      sair: function () { localStorage.removeItem(CHAVE); sessionStorage.removeItem("care-demo"); return espera(); },
+      sair: function () { localStorage.removeItem(CHAVE); sessionStorage.removeItem("care-demo"); sessionStorage.removeItem("care-demo-vazio"); return espera(); },
       empresas: function () {
         var b = ler();
         return espera(copia(b.empresas.filter(function (e) { return papelDe(b, e.id); }).sort(function (x, y) { return x.nome.localeCompare(y.nome); })));

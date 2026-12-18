@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/">
 <title>Primeiros passos no Abanô Care</title>
-<meta name="description" content="Guia rápido para a clínica começar no Abanô Care: entrar, cadastrar a clínica, a equipe, os serviços, os clientes e fazer o primeiro atendimento.">
+<meta name="description" content="Guia rápido para a clínica começar no Abanô Care: entrar, cadastrar a clínica, a equipe e os serviços, atender, assinar e receber.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#203B59">
 <link rel="icon" href="care/img/favicon.svg" type="image/svg+xml">
@@ -55,7 +55,7 @@
     <div class="envolve">
       <p class="selo">Guia do piloto</p>
       <h1>Primeiros passos no Abanô Care</h1>
-      <p>Do primeiro acesso ao primeiro atendimento assinado, em uns 20 minutos. Siga na ordem: cada passo usa o que foi feito no anterior.</p>
+      <p>Do primeiro acesso ao primeiro pagamento registrado. Siga na ordem: cada passo usa o que foi feito no anterior.</p>
       <nav class="guia-indice" aria-label="Passos do guia">
         <ol>
           <li><a href="care/guia/#entrar">Entrar</a></li>
@@ -64,7 +64,9 @@
           <li><a href="care/guia/#servicos">Serviços</a></li>
           <li><a href="care/guia/#clientes">Clientes</a></li>
           <li><a href="care/guia/#agenda">Agenda</a></li>
+          <li><a href="care/guia/#fila">Fila</a></li>
           <li><a href="care/guia/#atendimento">Atendimento</a></li>
+          <li><a href="care/guia/#conta">Conta</a></li>
         </ol>
       </nav>
     </div>
@@ -79,8 +81,9 @@
     <section class="guia-passo" id="entrar">
       <span class="guia-num" aria-hidden="true">1</span>
       <div>
-        <h2>Entrar com a Conta Abanô</h2>
-        <p>Abra <a href="care/painel/">abano.com.br/care/painel</a> e clique em <b>Entrar com a Conta Abanô</b>. Se ainda não tem conta, crie uma ali mesmo: é gratuita e é a mesma conta da comunidade Abanô.</p>
+        <h2>Criar a conta e entrar</h2>
+        <p>Abra <a href="care/entrar/">abano.com.br/care/entrar</a> e crie a conta com o Google ou com e-mail. Quem já tem conta na Comunidade Abanô usa o mesmo login.</p>
+        <p>Se escolher e-mail, confirme pela mensagem que enviamos. Ela pode cair no spam.</p>
         <p class="guia-obs">Cada pessoa da equipe entra com a própria conta. Não compartilhe a sua senha: o sistema registra quem fez cada coisa, e isso protege a clínica.</p>
       </div>
     </section>
@@ -89,7 +92,7 @@
       <span class="guia-num" aria-hidden="true">2</span>
       <div>
         <h2>Cadastrar a clínica</h2>
-        <p>No primeiro acesso aparece o cadastro: nome, tipo de negócio, cidade, estado e WhatsApp. Quem cadastra vira o <b>dono</b> da clínica no sistema. A unidade principal é criada sozinha.</p>
+        <p>No primeiro acesso aparece o cadastro: nome, ramo, WhatsApp, cidade e estado. Só o nome e o ramo são obrigatórios. Quem cadastra vira o <b>dono</b> da clínica no sistema. A unidade principal é criada sozinha.</p>
         <p>Depois, em <b>Dados da clínica</b>, dá para completar o CNPJ e o e-mail de contato.</p>
       </div>
     </section>
@@ -98,15 +101,16 @@
       <span class="guia-num" aria-hidden="true">3</span>
       <div>
         <h2>Chamar a equipe</h2>
-        <p>Em <b>Equipe</b>, convide cada pessoa pelo e-mail ou pelo @usuario da Conta Abanô e escolha o papel. A pessoa vê o convite quando entra no Abanô Care e só passa a ter acesso depois de aceitar.</p>
+        <p><b>Primeiro, cada pessoa cria a própria conta</b>, como no passo 1. Depois, em <b>Equipe</b> → <b>Adicionar pessoa</b>, convide pelo e-mail ou @usuario dessa conta e escolha a função. A pessoa vê o convite ao entrar no Abanô Care e só passa a ter acesso depois de aceitar.</p>
         <ul class="guia-lista">
           <li><b>Administração:</b> cuida de tudo, como o dono.</li>
           <li><b>Veterinário(a):</b> agenda, prontuário e assinatura dos atendimentos.</li>
           <li><b>Auxiliar:</b> agenda e prontuário, sem assinar.</li>
-          <li><b>Recepção:</b> clientes e agenda. Não vê o prontuário.</li>
-          <li><b>Financeiro:</b> vai usar o financeiro, quando ele chegar.</li>
+          <li><b>Recepção:</b> clientes, agenda, fila e recebimento. Não vê o prontuário.</li>
+          <li><b>Financeiro:</b> contas, recebimentos e despesas.</li>
         </ul>
-        <p>Na mesma tela, preencha o <b>CRMV</b> de quem assina, no formato SP-12345. Ele sai na receita impressa.</p>
+        <p>A mesma pessoa pode ter mais de uma função. Para mudar o que ela vê, abra o nome dela em <b>Equipe</b>.</p>
+        <p>Na página de quem assina, preencha o <b>CRMV</b>, no formato SP-12345. Ele sai na receita impressa.</p>
       </div>
     </section>
 
@@ -135,16 +139,24 @@
       <span class="guia-num" aria-hidden="true">6</span>
       <div>
         <h2>Marcar na agenda</h2>
-        <p>Em <b>Agenda</b> → <b>Novo horário</b>, busque o paciente, escolha o serviço, o profissional e a hora. O sistema não deixa marcar dois horários ao mesmo tempo para a mesma pessoa.</p>
-        <p>Em cada horário dá para mudar o estado (confirmado, chegou, faltou…), <b>Remarcar</b> e <b>Lembrar no WhatsApp</b>, que abre uma mensagem pronta para o tutor.</p>
+        <p>Em <b>Agenda</b> → <b>Novo horário</b>, busque o paciente, escolha o serviço, o profissional e a hora. Se for a primeira vez, use <b>Cadastro rápido</b> e preencha tutor e animal ali mesmo. O sistema não deixa marcar dois horários ao mesmo tempo para a mesma pessoa.</p>
+        <p>Em cada horário dá para mudar a situação (confirmado, aguardando, faltou…), <b>Remarcar</b> e <b>Lembrar no WhatsApp</b>, que abre uma mensagem pronta para o tutor.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="fila">
+      <span class="guia-num" aria-hidden="true">7</span>
+      <div>
+        <h2>Receber quem chega</h2>
+        <p>Em <b>Fila</b>, clique em <b>Registrar chegada</b> quando o tutor aparecer. O tempo de espera começa a contar e a equipe clínica vê quem está aguardando. Para quem veio sem hora marcada, use <b>Encaixe</b>.</p>
       </div>
     </section>
 
     <section class="guia-passo" id="atendimento">
-      <span class="guia-num" aria-hidden="true">7</span>
+      <span class="guia-num" aria-hidden="true">8</span>
       <div>
         <h2>Atender e assinar</h2>
-        <p>No horário, clique em <b>Atender</b>. Abre o atendimento como rascunho: peso, temperatura, anamnese, exame físico, diagnóstico e conduta. Salve quantas vezes quiser.</p>
+        <p>Na fila ou na agenda, clique em <b>Atender</b>. Abre o atendimento como rascunho: peso, temperatura, anamnese, exame físico, diagnóstico e conduta. Ele se salva sozinho enquanto você escreve.</p>
         <ul class="guia-lista">
           <li><b>Receita:</b> uma linha por medicamento, com dose, via, frequência e duração.</li>
           <li><b>Vacinas:</b> com lote e data da próxima dose.</li>
@@ -152,6 +164,16 @@
         </ul>
         <p>Ao terminar, clique em <b>Assinar atendimento</b>. Depois de assinado, ele não muda mais: para acrescentar algo, use <b>Criar adendo</b>. Aí aparece <b>Imprimir receita</b>, e o horário na agenda vira concluído.</p>
         <p class="guia-obs">Só veterinário(a), dono ou administração assinam. O histórico completo fica na página do paciente.</p>
+      </div>
+    </section>
+
+    <section class="guia-passo" id="conta">
+      <span class="guia-num" aria-hidden="true">9</span>
+      <div>
+        <h2>Fechar a conta e receber</h2>
+        <p>Depois de assinado, aparece <b>Fechar conta</b> na fila. Confira os itens, feche e registre como o tutor pagou. Se ele pagar só uma parte, o que falta fica anotado no nome dele.</p>
+        <p>Em <b>Financeiro</b> ficam as entradas e as despesas do dia e do mês.</p>
+        <p class="guia-obs">O sistema registra o pagamento, mas não cobra: use a maquininha ou o Pix da clínica. Controle de estoque e nota fiscal ainda não fazem parte do Abanô Care.</p>
       </div>
     </section>
 
