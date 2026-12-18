@@ -324,7 +324,7 @@
     clinica: [],
     hospedagem: [["Reservas", "agenda"], ["Check-in / Check-out", "entrar"], ["Rotina dos pets", "pata"]],
     banho_tosa: [["Pacotes", "estoque"]],
-    petshop: [["Vendas", "loja"], ["Estoque", "estoque"]],
+    petshop: [["Vendas", "loja"]],
     adestramento: [["Planos e turmas", "capelo"]],
     outro: []
   };
@@ -335,7 +335,7 @@
     var html = grupo("Dia a dia", link("inicio", "casa", "Início") + (ve("agenda") ? link("agenda", "agenda", "Agenda") + link("fila", "fila", "Fila") : "") + (clinico() ? link("atendimentos", "prontuario", "Atendimentos") : "") + (podeLembrar() ? link("lembretes", "sino", "Lembretes") : "") +
         BREVE[seg].map(function (b) { return '<a class="breve" aria-disabled="true" tabindex="-1"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + b[1] + '"/></svg>' + b[0] + '<span class="tag">Em breve</span></a>'; }).join("")) +
       grupo("Cadastros", ve("cadastros") ? link("clientes", "pessoas", "Clientes") + link("pacientes", "pata", clin ? "Pacientes" : "Pets") + link("conexao", "conexao", "Conexão Abanô") : "") +
-      grupo("Gestão", (veContas() ? link("contas", "recibo", "Contas") : "") + (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + link("servicos", "relatorio", "Serviços")) +
+      grupo("Gestão", (veContas() ? link("contas", "recibo", "Contas") : "") + (ve("financeiro") ? link("financeiro", "financeiro", "Financeiro") : "") + (ve("estoque") ? link("estoque", "estoque", "Estoque") : "") + link("servicos", "relatorio", "Serviços")) +
       grupo("Administração", link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") + link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? (estado.assinatura ? link("plano", "recibo", "Plano") : "") + link("historico", "relogio", "Histórico") : ""));
     $("menu-itens").innerHTML = html;
     marcarMenu(); contarFila(); montarNovo();
@@ -389,10 +389,10 @@
   });
 
   var TELAS = { inicio: telaInicio, equipe: telaEquipe, membro: telaMembro, funcionario: telaFuncionario, historico: telaHistorico, plano: telaPlano, unidades: telaUnidades, clinica: telaClinica,
-    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
-  var MENU_DE = { conta: "contas", cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos", membro: "equipe", funcionario: "equipe" };
+    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, estoque: telaEstoque, produto: telaProduto, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
+  var MENU_DE = { produto: "estoque", conta: "contas", cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos", membro: "equipe", funcionario: "equipe" };
   // Área de cada tela (o prontuário tem aviso próprio)
-  var AREA = { financeiro: ["financeiro", "Financeiro"], agenda: ["agenda", "Agenda"], fila: ["agenda", "Fila"], clientes: ["cadastros", "Clientes"], cliente: ["cadastros", "Cliente"], pacientes: ["cadastros", "Pacientes"], paciente: ["cadastros", "Paciente"], conexao: ["cadastros", "Conexão Abanô"] };
+  var AREA = { estoque: ["estoque", "Estoque"], produto: ["estoque", "Produto"], financeiro: ["financeiro", "Financeiro"], agenda: ["agenda", "Agenda"], fila: ["agenda", "Fila"], clientes: ["cadastros", "Clientes"], cliente: ["cadastros", "Cliente"], pacientes: ["cadastros", "Pacientes"], paciente: ["cadastros", "Paciente"], conexao: ["cadastros", "Conexão Abanô"] };
   var telaAtual = "inicio";
   function marcarMenu() {
     var doMenu = MENU_DE[telaAtual] || telaAtual;
@@ -498,6 +498,7 @@
     if (clinicoEdita()) l.push(["atendimento", "prontuario", "Atendimento", ""]);
     if (edita("cadastros")) l.push(["novo-cliente", "pessoas", "Cliente", "clientes"], ["novo-paciente", "pata", ehClinica() ? "Paciente" : "Pet", "pacientes"]);
     if (recebe()) l.push(["nova-conta", "recibo", "Conta avulsa", "contas"]);
+    if (edita("estoque")) l.push(["novo-produto", "estoque", "Produto", "estoque"]);
     if (edita("financeiro")) l.push(["novo-lanc", "financeiro", "Despesa ou entrada", "financeiro"]);
     $("caixa-novo").hidden = !l.length;
     $("novo-lista").innerHTML = l.map(function (x) { return '<li><button type="button" data-novo="' + x[0] + '" data-tela="' + x[3] + '">' + icone(x[1]) + x[2] + "</button></li>"; }).join("");
@@ -638,7 +639,8 @@
       se(dinheiroVe, function () { return D.caixa(emp, uni, mes1, mes2); }),
       se(veContas() && uni && visao === "recepcao", function () { return D.contas(emp, uni, "abertas"); }),
       se(veContas() && uni && visao === "recepcao", function () { return D.contas(emp, uni, "receber"); }),
-      se(clinico() && visao === "meu", function () { return D.examesLista(emp, "resultados"); })
+      se(clinico() && visao === "meu", function () { return D.examesLista(emp, "resultados"); }),
+      se(ve("estoque") && uni, function () { return D.estoque(emp, uni); })
     ]).then(function (r) {
       if (!corpo.isConnected) return;
       var hojeI = hojeIso(), agora = new Date(), x = r[1] || {}, para = r[2], exa = r[3], rasc = r[4], cx = r[5], contas = r[6], receber = r[7], prontos = (r[8] || []).filter(function (e) { return new Date(e.resultado_em) > somaDias(hoje, -7); });
@@ -685,6 +687,12 @@
       if (visao === "meu") lados = cartao("Para acompanhar", [lExa, clinico() && linha("Exames com resultado", r[8] && prontos.length, "últimos 7 dias", "#atendimentos/resultados"), lRet, lVac]);
       if (visao === "recepcao") lados = cartao("Para resolver", [veContas() && lVac, lRet, veContas() && linha("Falta receber", receber && dinheiro(receber.reduce(function (s, c) { return s + falta(c); }, 0)), receber ? plural(receber.length, "conta", "contas") : "", "#contas/receber"), x.sem_whatsapp ? linha("Clientes sem WhatsApp", x.sem_whatsapp, "completar o cadastro", "#clientes/sem-whatsapp") : ""]);
       if (visao === "gestao" && clin) lados += cartao("Cadastros", [linha("Clientes novos no mês", x.novos, "", "#clientes/novos"), linha(pac, x.pacientes, "cadastrados", "#pacientes")]);
+
+      // Estoque: só aparece quando há algo para resolver, ou para quem cuida dele
+      if (r[9] && r[9].length) {
+        var baixos = r[9].filter(acabando).length, vencem = r[9].filter(vencendo).length;
+        if (baixos || vencem || visao === "basico") lados += cartao("Estoque", [linha("Produtos acabando", baixos, "no mínimo ou abaixo", "#estoque/acabando", baixos ? "medio" : ""), linha("Vencidos ou vencendo", vencem, "próximos 30 dias", "#estoque/validade", vencem ? "medio" : "")]);
+      }
 
       // Avisos de gestão e primeiros passos
       var pend = estado.equipe.filter(function (q) { return q.pendente; }).length, av = [];
@@ -843,7 +851,7 @@
   var MODULOS = {
     cadastros: ["Clientes e pacientes", "Cadastro e Conexão Abanô"], agenda: ["Agenda", "Ver, marcar e remarcar horários"],
     clinico: ["Prontuário", "Atendimentos, receitas, vacinas e exames"], servicos: ["Serviços e preços", "Todos da equipe veem a tabela"],
-    financeiro: ["Financeiro", "Caixa, despesas e resultado"]
+    financeiro: ["Financeiro", "Caixa, despesas e resultado"], estoque: ["Estoque", "Produtos, entradas, saídas e contagem"]
   };
   function telaMembro(t, uid, recado) {
     var q = estado.equipe.filter(function (x) { return x.usuario === uid; })[0];
@@ -969,10 +977,10 @@
 
   // Tela: Histórico de atividades (dono e administração)
   var GRUPOS_HIST = { agenda: ["Agenda", ["agendamentos"]], cadastros: ["Clientes e pacientes", ["clientes", "pacientes", "paciente_saude", "paciente_responsaveis", "avisos_tutor"]], clinico: ["Prontuário", ["atendimentos", "prescricoes", "vacinas_aplicadas", "exames"]],
-    dinheiro: ["Contas e financeiro", ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"]], equipe: ["Equipe", ["equipe", "funcionarios"]], empresa: ["Empresa e serviços", ["empresas", "unidades", "servicos", "assinaturas"]] };
+    dinheiro: ["Contas e financeiro", ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"]], estoque: ["Estoque", ["produtos", "estoque_movimentos"]], equipe: ["Equipe", ["equipe", "funcionarios"]], empresa: ["Empresa e serviços", ["empresas", "unidades", "servicos", "assinaturas"]] };
   var OQUE_HIST = { agendamentos: "um horário de", clientes: "o cliente", pacientes: "o paciente", atendimentos: "um atendimento de", prescricoes: "a receita de", vacinas_aplicadas: "a vacina de", exames: "o exame de",
     equipe: "o acesso de", funcionarios: "o cadastro de", empresas: "os dados de", unidades: "a unidade", servicos: "o serviço", produtos: "o produto", estoque_movimentos: "o estoque", lancamentos: "o lançamento", cobrancas: "a conta de", conta_itens: "o item", conta_pagamentos: "o pagamento de", paciente_saude: "a saúde de", paciente_responsaveis: "o responsável de", avisos_tutor: "o lembrete de" };
-  var CAMPOS_HIST = { motivo_encerramento: "motivo", relacao: "relação", autoriza: "autoriza procedimentos", retorno: "retorno previsto", retorno_motivo: "retorno previsto", valor: "valor", forma: "forma", vencimento: "vencimento", pago_em: "pagamento", descricao: "descrição", categoria: "categoria", quantidade: "quantidade", desconto: "desconto", motivo_desconto: "motivo do desconto", motivo_retirada: "motivo", motivo_estorno: "motivo", prioridade: "prioridade", encaixe: "encaixe", motivo_cancelamento: "motivo", nome: "nome", cargo: "cargo", status: "situação", inicio: "início", fim: "fim", profissional: "profissional", preco: "preço", duracao_min: "duração", ativo: "ativo", ativa: "ativa", papel: "função principal", funcoes: "outras funções",
+  var CAMPOS_HIST = { preco_venda: "preço de venda", custo: "custo", estoque_min: "quantidade mínima", codigo: "código", marca: "marca", fornecedor: "fornecedor", local: "onde fica", motivo_encerramento: "motivo", relacao: "relação", autoriza: "autoriza procedimentos", retorno: "retorno previsto", retorno_motivo: "retorno previsto", valor: "valor", forma: "forma", vencimento: "vencimento", pago_em: "pagamento", descricao: "descrição", categoria: "categoria", quantidade: "quantidade", desconto: "desconto", motivo_desconto: "motivo do desconto", motivo_retirada: "motivo", motivo_estorno: "motivo", prioridade: "prioridade", encaixe: "encaixe", motivo_cancelamento: "motivo", nome: "nome", cargo: "cargo", status: "situação", inicio: "início", fim: "fim", profissional: "profissional", preco: "preço", duracao_min: "duração", ativo: "ativo", ativa: "ativa", papel: "função principal", funcoes: "outras funções",
     permissoes: "permissões", crmv: "CRMV", plano: "plano", obito_em: "óbito", whatsapp: "WhatsApp", email: "e-mail", cpf: "CPF", cnpj: "CNPJ", cidade: "cidade", estado: "estado", endereco: "endereço", observacoes: "observações", servico: "serviço",
     especie: "espécie", raca: "raça", sexo: "sexo", nascimento: "nascimento", castrado: "castração", microchip: "microchip", pelagem: "pelagem", tipo_sanguineo: "tipo sanguíneo", cliente: "tutor", anamnese: "anamnese", exame_fisico: "exame físico",
     diagnostico: "diagnóstico", conduta: "conduta", peso_kg: "peso", temperatura_c: "temperatura", tipo: "tipo", resultado: "resultado", coletado_em: "coleta", unidade: "unidade", laboratorio: "laboratório" };
@@ -985,9 +993,9 @@
     if (campo === "inicio" || campo === "fim") return dataHora(v);
     if (campo === "obito_em") return diaTexto(v);
     if (campo === "profissional") return nomeProfissional(v) || "outra pessoa";
-    if (campo === "preco" || campo === "valor" || campo === "desconto") return dinheiro(v);
+    if (campo === "preco" || campo === "preco_venda" || campo === "valor" || campo === "desconto") return dinheiro(v);
     if (campo === "forma") return FORMAS[v] || v;
-    if (campo === "categoria") return CATEG_DESPESA[v] || v;
+    if (campo === "categoria") return CATEG_DESPESA[v] || CATEG_PRODUTO[v] || v;
     if (campo === "vencimento" || campo === "pago_em") return data(v);
     if (campo === "duracao_min") return duracaoTexto(v);
     if (campo === "plano") return PLANOS[v] || v;
@@ -1013,6 +1021,8 @@
     if (h.tabela === "paciente_saude") return (h.acao === "INSERT" ? "registrou na ficha de" : "encerrou na ficha de") + de;
     if (h.tabela === "paciente_responsaveis") return (h.acao === "INSERT" ? "incluiu o responsável" : "removido_em" in c ? "retirou o responsável" : "alterou o responsável") + de;
     if (h.tabela === "assinaturas") return "atualizou a assinatura:" + de;
+    if (h.tabela === "estoque_movimentos") return "mexeu no estoque:" + de;
+    if (h.tabela === "produtos" && h.acao === "INSERT") return "cadastrou o produto" + de;
     if (h.tabela === "avisos_tutor") return "dispensou o lembrete" + de;
     if (h.tabela === "pacientes" && c.obito_em) return (c.obito_em[1] ? "registrou o óbito de" : "desfez o registro de óbito de") + de;
     if (h.tabela === "conta_pagamentos") return (h.acao === "INSERT" ? "recebeu de" : "estornou o pagamento de") + de;
@@ -2069,6 +2079,234 @@
     }).catch(function (e) { falhou(t, "Serviços", e); });
   }
 
+  // ---------- Estoque ----------
+  var CATEG_PRODUTO = { vacina: "Vacina", medicamento: "Medicamento", material: "Material", higiene: "Higiene", alimento: "Alimento", acessorio: "Acessório", outro: "Outro" };
+  var MEDIDAS = { un: ["unidade", "unidades"], dose: ["dose", "doses"], comprimido: ["comprimido", "comprimidos"], frasco: ["frasco", "frascos"], caixa: ["caixa", "caixas"], pacote: ["pacote", "pacotes"], ml: ["ml", "ml"], g: ["g", "g"], kg: ["kg", "kg"] };
+  var MOV = { inicial: "Estoque inicial", compra: "Compra", devolucao: "Devolução de cliente", venda: "Venda", uso_clinico: "Usado em atendimento", uso_interno: "Uso interno", perda: "Perda ou quebra", vencido: "Vencido, descartado", devolucao_fornecedor: "Devolvido ao fornecedor", ajuste: "Contagem", estorno: "Desfeito" };
+  function numeroTxt(n) { return Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 }); }
+  function qtdTxt(n, un) { var m = MEDIDAS[un] || [un, un]; return numeroTxt(n) + " " + m[Math.abs(Number(n)) === 1 ? 0 : 1]; }
+  function temTxt(p) { return p.saldo > 0 ? "tem " + numeroTxt(p.saldo) : "sem estoque"; }
+  function acabando(p) { return p.ativo && (p.saldo < 0 || (p.estoque_min > 0 && p.saldo <= p.estoque_min)); }
+  function vencendo(p) { return p.ativo && (p.vencido > 0 || (!!p.vence_em && p.vence_em <= isoDia(somaDias(new Date(), 30)))); }
+  function semEstoqueAinda(e) { return e && (e.code === "PGRST202" || e.code === "42883"); }   // sql/013 ainda não rodou
+  // Para escolher um produto em outra tela. Sem acesso ou sem estoque, a tela segue como sempre
+  function produtosAtivos(unidade) { return ve("estoque") ? D.estoque(estado.empresa.id, unidade).then(function (l) { return l.filter(function (p) { return p.ativo; }); }, function () { return []; }) : Promise.resolve([]); }
+  function avisoSaldo(p, q) {
+    if (!p || !q) return "";
+    if (q > p.saldo) return "No estoque " + (p.saldo > 0 ? "só há " + esc(qtdTxt(p.saldo, p.unidade)) : "não há nenhum") + ". Dá para lançar mesmo assim; confira a contagem depois.";
+    return p.vencido && q > p.saldo - p.vencido ? "Atenção: há produto <b>vencido</b> neste saldo. Confira a validade antes de usar." : "";
+  }
+  function seloProduto(p) {
+    if (!p.ativo) return '<span class="cc-selo cc-selo-neutro">Desativado</span>';
+    if (p.saldo < 0) return '<span class="cc-selo cc-selo-erro">Conferir</span>';
+    if (p.vencido > 0) return '<span class="cc-selo cc-selo-erro">Vencido</span>';
+    if (p.saldo === 0 && p.estoque_min > 0) return '<span class="cc-selo cc-selo-erro">Acabou</span>';
+    if (acabando(p)) return '<span class="cc-selo cc-selo-atencao">Acabando</span>';
+    if (vencendo(p)) return '<span class="cc-selo cc-selo-atencao">Vence ' + esc(quandoDia(p.vence_em)) + "</span>";
+    return "";
+  }
+  function camposProduto(p, novo) {
+    var campo = function (id, rot, v, mais, op) { return '<div class="cc-campo"><label for="' + id + '">' + rot + (op ? ' <span class="opcional">(opcional)</span>' : "") + '</label><input id="' + id + '" autocomplete="off" value="' + esc(v == null ? "" : v) + '" ' + (mais || "") + "></div>"; };
+    var med = {}; Object.keys(MEDIDAS).forEach(function (k) { med[k] = MEDIDAS[k][0].charAt(0).toUpperCase() + MEDIDAS[k][0].slice(1); }); if (p.unidade && !med[p.unidade]) med[p.unidade] = p.unidade;
+    var extra = campo("pd-codigo", "Código", p.codigo, 'maxlength="60" placeholder="De barras ou interno"', true) + campo("pd-marca", "Marca", p.marca, 'maxlength="80"', true) + campo("pd-fornecedor", "Fornecedor", p.fornecedor, 'maxlength="120"', true) + campo("pd-local", "Onde fica", p.local, 'maxlength="80" placeholder="Ex.: Geladeira 1"', true);
+    return campo("pd-nome", "Nome", p.nome, 'maxlength="120" placeholder="Ex.: Vacina V10"') +
+      '<div class="cc-campos-3"><div class="cc-campo"><label for="pd-cat">Tipo</label><select id="pd-cat">' + opcoes(CATEG_PRODUTO, p.categoria || (ehClinica() ? "medicamento" : "outro")) + '</select></div><div class="cc-campo"><label for="pd-un">Contado em</label><select id="pd-un">' + opcoes(med, p.unidade || "un") + "</select></div>" +
+      campo("pd-preco", "Preço de venda", valorCampo(p.preco_venda), 'inputmode="decimal" placeholder="0,00"', true) + campo("pd-min", "Avisar quando chegar em", p.estoque_min ? numeroTxt(p.estoque_min).replace(/\./g, "") : "", 'inputmode="decimal" placeholder="Ex.: 5"', true) + "</div>" +
+      (novo ? '<div class="cc-campos-3">' + campo("pd-qtd", "Quanto tem hoje", "", 'inputmode="decimal" placeholder="0"', true) + campo("pd-custo", "Custo de cada", "", 'inputmode="decimal" placeholder="0,00"', true) + campo("pd-lote", "Lote", "", 'maxlength="40"', true) + campo("pd-val", "Validade", "", 'type="date"', true) + "</div>" : "") +
+      "<details" + (!novo && (p.codigo || p.fornecedor || p.local || p.marca) ? " open" : "") + '><summary>Mais dados</summary><div class="cc-campos-3">' + (novo ? "" : campo("pd-custo", "Custo de cada", valorCampo(p.custo), 'inputmode="decimal" placeholder="0,00"', true)) + extra + "</div></details>";
+  }
+  // Lê o formulário; devolve null e mostra o erro quando algo não confere
+  function lerProduto(msg, novo) {
+    var txt = function (id) { return $(id).value.trim() || null; }, ruim = function (id, m) { aviso(msg, "erro", m); $(id).focus(); return null; };
+    var d = { nome: txt("pd-nome"), categoria: $("pd-cat").value, unidade: $("pd-un").value, preco_venda: lerValor($("pd-preco").value), estoque_min: lerValor($("pd-min").value) || 0, custo: lerValor($("pd-custo").value), codigo: txt("pd-codigo"), marca: txt("pd-marca"), fornecedor: txt("pd-fornecedor"), local: txt("pd-local") };
+    if (!d.nome || d.nome.length < 2) return ruim("pd-nome", "Preencha o nome do produto.");
+    if (d.preco_venda != null && isNaN(d.preco_venda)) return ruim("pd-preco", "Confira o preço. Exemplo: 39,90");
+    if (isNaN(lerValor($("pd-min").value) || 0)) return ruim("pd-min", "Confira a quantidade mínima. Exemplo: 5");
+    if (d.custo != null && isNaN(d.custo)) return ruim("pd-custo", "Confira o custo. Exemplo: 18,50");
+    if (novo) {
+      var q = lerValor($("pd-qtd").value); if (q != null && isNaN(q)) return ruim("pd-qtd", "Confira a quantidade. Exemplo: 10");
+      if (!q && ($("pd-lote").value.trim() || $("pd-val").value)) return ruim("pd-qtd", "Informe quanto tem deste lote.");
+      d = { produto: d, inicial: q ? { motivo: "inicial", quantidade: q, lote: txt("pd-lote"), validade: $("pd-val").value || null, custo: d.custo } : null };
+    }
+    return d;
+  }
+  var filtroEst = { texto: "", tipo: "" };
+  function telaEstoque(t, aba) {
+    if (!estado.unidade) { falhou(t, "Estoque", { message: "Nenhuma unidade ativa." }); return; }
+    if (["acabando", "validade", "desativados"].indexOf(aba) < 0) aba = "";
+    var pode = edita("estoque"), emp = estado.empresa.id, uni = estado.unidade.id, deles = estado.unidades.filter(function (u) { return u.ativa; }).length > 1 ? " · " + estado.unidade.nome : "";
+    t.innerHTML = cabeca(estado.empresa.nome + deles, "Estoque", pode ? '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="button" id="novo-produto" aria-expanded="false" aria-controls="caixa-produto">' + icone("mais") + "Produto</button>" : "") +
+      '<div class="cc-cartao" id="caixa-produto" hidden></div><div id="es-corpo" class="pilha"><p class="carregando" role="status">Carregando…</p></div>';
+    if (pode) $("novo-produto").addEventListener("click", function () {
+      var cx = $("caixa-produto"), b = $("novo-produto");
+      if (!cx.hidden) { cx.hidden = true; cx.innerHTML = ""; b.setAttribute("aria-expanded", "false"); return; }
+      cx.hidden = false; b.setAttribute("aria-expanded", "true");
+      cx.innerHTML = '<div class="cc-cartao-topo"><h2>Novo produto</h2></div><form class="cc-campos" novalidate>' + camposProduto({}, true) + '<div class="mensagem" role="alert"></div><div><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Cadastrar</button></div></form>';
+      $("pd-nome").focus();
+      cx.querySelector("form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var msg = cx.querySelector(".mensagem"), s = cx.querySelector("button[type=submit]"), d = lerProduto(msg, true); if (!d) return;
+        ocupado(s, true);
+        D.salvarProduto(emp, null, d.produto).then(function (id) {
+          if (!d.inicial) { location.hash = "produto/" + id; return; }
+          return D.movimentarEstoque(id, uni, d.inicial).then(function () { location.hash = "produto/" + id; }, function (e) { recadoProduto = "O produto foi cadastrado, mas a quantidade não entrou: " + traduzir(e) + " Use Entrada."; location.hash = "produto/" + id; });
+        }).catch(function (e) { ocupado(s, false); aviso(msg, "erro", esc(traduzir(e))); });
+      });
+    });
+    abrirPedido();
+    D.estoque(emp, uni).then(function (l) {
+      var corpo = $("es-corpo"); if (!corpo) return;
+      if (!l.length) {
+        corpo.innerHTML = '<div class="cc-cartao vazio"><p>Nenhum produto ainda.</p><p>' + (pode ? "Comece pelo que mais faz falta quando acaba: " + (ehClinica() ? "vacinas e medicamentos" : "o que mais vende") + ". O saldo baixa sozinho quando o produto entra na conta" + (ehClinica() ? " ou é usado no atendimento." : ".") : "Quem cuida do estoque cadastra os produtos aqui.") + "</p></div>"; return;
+      }
+      var vivos = l.filter(function (p) { return p.ativo; }), listas = { "": vivos, acabando: vivos.filter(acabando), validade: vivos.filter(vencendo), desativados: l.filter(function (p) { return !p.ativo; }) };
+      if (aba === "validade") listas.validade.sort(function (x, y) { return (y.vencido > 0) - (x.vencido > 0) || String(x.vence_em).localeCompare(String(y.vence_em)); });
+      var rot = { "": "Todos", acabando: "Acabando", validade: "Validade", desativados: "Desativados" }, tipos = Object.keys(CATEG_PRODUTO).filter(function (k) { return listas[aba].some(function (p) { return p.categoria === k; }); });
+      if (tipos.indexOf(filtroEst.tipo) < 0) filtroEst.tipo = "";
+      var valor = vivos.reduce(function (s, p) { return s + (p.custo && p.saldo > 0 ? p.custo * p.saldo : 0); }, 0);
+      corpo.innerHTML = '<nav class="segmento rolavel" aria-label="O que mostrar">' + Object.keys(rot).filter(function (k) { return k !== "desativados" || listas[k].length; }).map(function (k) { return '<a href="#estoque' + (k ? "/" + k : "") + '"' + (k === aba ? ' aria-current="true"' : "") + ">" + rot[k] + (k ? " (" + listas[k].length + ")" : "") + "</a>"; }).join("") + "</nav>" +
+        '<section class="cc-cartao">' + (listas[aba].length > 6 ? '<div class="es-filtros"><label class="so-leitor" for="es-busca">Procurar</label><input id="es-busca" type="search" autocomplete="off" placeholder="Nome, marca ou código" value="' + esc(filtroEst.texto) + '">' + (tipos.length > 1 ? '<label class="so-leitor" for="es-tipo">Tipo</label><select id="es-tipo">' + opcoes(tipos.reduce(function (m, k) { m[k] = CATEG_PRODUTO[k]; return m; }, {}), filtroEst.tipo, "Todos os tipos") + "</select>" : "") + "</div>" : "") +
+        '<ul class="linhas" id="es-lista"></ul></section>' + (valor && !aba ? '<p class="apoio">Pelo custo, há ' + dinheiro(valor) + " em produtos.</p>" : "");
+      var desenhar = function () {
+        var q = $("es-busca") ? filtroEst.texto : "", tipo = $("es-tipo") ? filtroEst.tipo : "", v = listas[aba].filter(function (p) { return (!tipo || p.categoria === tipo) && casa(semAcento([p.nome, p.marca, p.codigo, p.fornecedor].filter(Boolean).join(" ")), q); });
+        $("es-lista").innerHTML = v.map(function (p) {
+          var sub = [CATEG_PRODUTO[p.categoria], p.marca, aba === "validade" ? [p.vencido ? qtdTxt(p.vencido, p.unidade) + " vencido" + (p.vencido === 1 ? "" : "s") : "", p.vence_em ? "vence em " + diaTexto(p.vence_em) : ""].filter(Boolean).join(", ") : aba === "acabando" && p.estoque_min ? "mínimo " + numeroTxt(p.estoque_min) : ""].filter(Boolean).join(" · ");
+          return '<li><a class="linha-link" href="#produto/' + esc(p.id) + '"><span class="linha-info"><b>' + esc(p.nome) + "</b><small>" + esc(sub) + "</small></span>" + seloProduto(p) + '<b class="valor">' + esc(qtdTxt(p.saldo, p.unidade)) + "</b>" + icone("seta-dir") + "</a></li>";
+        }).join("") || '<li><p class="apoio">' + (listas[aba].length ? "Nenhum produto encontrado." : aba === "acabando" ? "Nada acabando. O aviso aparece quando o saldo chega na quantidade mínima de cada produto." : "Nada vencido nem vencendo nos próximos 30 dias.") + "</p></li>";
+      };
+      desenhar();
+      if ($("es-busca")) $("es-busca").addEventListener("input", function () { filtroEst.texto = $("es-busca").value; desenhar(); });
+      if ($("es-tipo")) $("es-tipo").addEventListener("change", function () { filtroEst.tipo = $("es-tipo").value; desenhar(); });
+    }).catch(function (e) {
+      if (!$("es-corpo")) return;
+      $("es-corpo").innerHTML = '<div class="cc-alerta cc-alerta-' + (semEstoqueAinda(e) ? "info" : "erro") + '">' + icone(semEstoqueAinda(e) ? "sino" : "alerta") + "<span>" + (semEstoqueAinda(e) ? "O estoque está sendo ligado. Tente de novo daqui a pouco." : esc(traduzir(e))) + "</span></div>";
+      if (semEstoqueAinda(e) && $("novo-produto")) $("novo-produto").hidden = true;
+    });
+  }
+
+  // Tela: um produto (saldo, lotes e cada entrada e saída)
+  var recadoProduto = "";
+  function telaProduto(t, pid) {
+    carregando(t, "Produto");
+    if (!estado.unidade) { falhou(t, "Produto", { message: "Nenhuma unidade ativa." }); return; }
+    var uni = estado.unidade.id, recarregar = function (m) { recadoProduto = m || ""; return telaProduto(t, pid); };
+    return D.produto(pid, uni).then(function (p) {
+      if (!t.isConnected) return;
+      var pode = edita("estoque"), mexe = pode && p.ativo, hj = hojeIso(), usa = p.lotes.some(function (l) { return l.lote || l.validade; });
+      var acao = function (k, ic, rot) { return '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-mexer="' + k + '" aria-expanded="false" aria-controls="pr-caixa">' + (ic ? icone(ic) : "") + rot + "</button>"; };
+      var dados = [["Tipo", CATEG_PRODUTO[p.categoria]], ["Preço de venda", p.preco_venda == null ? "Não definido" : dinheiro(p.preco_venda)], ["Custo", "custo" in p && p.custo != null ? dinheiro(p.custo) : ""], ["Avisar em", p.estoque_min ? qtdTxt(p.estoque_min, p.unidade) : ""], ["Marca", p.marca], ["Fornecedor", p.fornecedor], ["Onde fica", p.local], ["Código", p.codigo]].filter(function (x) { return x[1]; });
+      t.innerHTML = '<a class="voltar cc-link" href="#estoque">← Estoque</a>' + cabeca(estado.unidades.filter(function (u) { return u.ativa; }).length > 1 ? estado.unidade.nome : CATEG_PRODUTO[p.categoria], p.nome, seloProduto(p)) +
+        '<div class="conta-grade"><div class="pilha"><section class="cc-cartao"><p class="es-saldo"><small>No estoque</small><b class="' + (p.saldo < 0 ? "muito" : "") + '">' + esc(qtdTxt(p.saldo, p.unidade)) + "</b></p>" +
+        (p.saldo < 0 ? '<p class="apoio">Saiu mais do que havia registrado. Conte o que tem na prateleira e use <b>Contar</b>.</p>' : "") +
+        (mexe ? '<div class="es-acoes">' + acao("entrada", "mais", "Entrada") + acao("saida", "", "Saída") + acao("contar", "", "Contar") + "</div>" : "") +
+        '<div class="mensagem" id="pr-msg" role="status"></div><div id="pr-caixa" class="fila-opcoes" hidden></div>' +
+        (usa ? '<h3 class="es-sub">Lotes</h3><ul class="linhas">' + p.lotes.map(function (l, i) {
+          var v = l.validade && l.validade < hj;
+          return '<li><div class="linha-info"><b>' + esc(l.lote ? "Lote " + l.lote : "Sem lote") + "</b><small" + (v ? ' class="muito"' : "") + ">" + esc(l.validade ? (v ? "Venceu " : "Vence ") + quandoDia(l.validade) + " (" + diaTexto(l.validade) + ")" : "Sem validade") + '</small></div><b class="valor">' + esc(qtdTxt(l.saldo, p.unidade)) + "</b>" +
+            (v && mexe ? '<div class="linha-acoes"><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-descartar="' + i + '">Descartar</button></div>' : "") + "</li>";
+        }).join("") + "</ul>" + (p.lotes.length > 1 ? '<p class="apoio">Sai primeiro o que vence antes.</p>' : "") : "") + "</section>" +
+        '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>Entradas e saídas</h2></div>' + (p.movimentos.length ? '<ul class="linhas">' + p.movimentos.map(function (m) {
+          var sub = [dataHora(m.criado_em), nomeProfissional(m.criado_por), m.paciente, m.lote ? "lote " + m.lote : "", m.observacao].filter(Boolean).join(" · "), val = (m.quantidade > 0 ? "+ " : "− ") + numeroTxt(Math.abs(m.quantidade));
+          var nome = esc(MOV[m.motivo] || m.motivo); if (m.conta && veContas()) nome = '<a class="cc-link" href="#conta/' + esc(m.conta) + '">' + nome + "</a>"; else if (m.atendimento && clinico()) nome = '<a class="cc-link" href="#atendimento/' + esc(m.atendimento) + '">' + nome + "</a>";
+          return '<li><div class="linha-info">' + (m.desfeito ? "<s>" + nome + "</s>" : "<b>" + nome + "</b>") + "<small>" + esc(sub) + "</small></div>" + (m.desfeito ? '<s class="valor">' + val + "</s>" : '<b class="valor ' + (m.quantidade > 0 ? "entrada" : "") + '">' + val + "</b>") +
+            (m.manual && !m.desfeito && pode ? '<div class="linha-acoes"><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-desfazer="' + esc(m.id) + '" aria-label="Desfazer ' + esc(MOV[m.motivo] + " de " + numeroTxt(Math.abs(m.quantidade))) + '">Desfazer</button></div>' : "") + "</li>";
+        }).join("") + "</ul>" + (p.quantos > p.movimentos.length ? '<p class="apoio">Mostrando os 200 mais recentes. O saldo conta todos.</p>' : "") : '<p class="apoio">Nada registrado ainda.' + (mexe ? " Comece por <b>Entrada</b>." : "") + "</p>") + "</section></div>" +
+        '<section class="cc-cartao" id="pr-dados"><div class="cc-cartao-topo"><h2>Dados</h2>' + (pode ? '<button class="cc-link botao-link" type="button" id="pr-editar">Editar</button>' : "") + '</div><dl class="dl">' + dados.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl></section></div>";
+      var msg = $("pr-msg"), cx = $("pr-caixa");
+      if (recadoProduto) { aviso(msg, /não entrou/.test(recadoProduto) ? "atencao" : "sucesso", esc(recadoProduto)); recadoProduto = ""; }
+      if (!pode) return;
+      var fechar = function () { cx.hidden = true; cx.innerHTML = ""; cx.dataset.aberto = ""; t.querySelectorAll("[data-mexer]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); }); };
+      var correr = function (b, pedido, m, alvo) { ocupado(b, true, "…"); pedido.then(function () { return recarregar(m); }).catch(function (e) { ocupado(b, false); aviso(alvo || msg, "erro", esc(traduzir(e))); }); };
+      t.querySelectorAll("[data-mexer]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var k = b.dataset.mexer, era = cx.dataset.aberto === k; fechar(); aviso(msg, "", ""); if (era) { return; }
+          cx.hidden = false; cx.dataset.aberto = k; b.setAttribute("aria-expanded", "true");
+          var campo = function (id, rot, mais, op) { return '<div class="cc-campo"><label for="' + id + '">' + rot + (op ? ' <span class="opcional">(opcional)</span>' : "") + '</label><input id="' + id + '" autocomplete="off" ' + (mais || "") + "></div>"; };
+          var motivos = k === "entrada" ? { compra: "Compra", devolucao: "Devolução de cliente" } : { uso_interno: "Uso interno", venda: "Venda sem conta", perda: "Perda ou quebra", vencido: "Vencido", devolucao_fornecedor: "Devolução ao fornecedor" };
+          cx.innerHTML = '<form novalidate><div class="cc-campos-3">' + (k === "contar" ? campo("mv-qtd", "Quanto tem de verdade", 'inputmode="decimal" placeholder="' + esc(numeroTxt(Math.max(p.saldo, 0))) + '"') :
+              '<div class="cc-campo"><label for="mv-mot">Motivo</label><select id="mv-mot">' + opcoes(motivos) + "</select></div>" + campo("mv-qtd", "Quantidade", 'inputmode="decimal" placeholder="0"')) +
+            (k === "entrada" ? campo("mv-lote", "Lote", 'maxlength="40"', true) + campo("mv-val", "Validade", 'type="date"', true) + campo("mv-custo", "Custo de cada", 'inputmode="decimal" placeholder="0,00" value="' + valorCampo(p.custo) + '"', true) : "") + campo("mv-obs", "Observação", 'maxlength="200"', true) + "</div>" +
+            (k === "saida" ? '<p class="apoio">O que vai para a conta do cliente' + (ehClinica() ? " ou é usado no atendimento" : "") + " já sai sozinho. Use aqui só para o resto.</p>" : "") +
+            '<div class="mensagem" role="alert"></div><div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">' + { entrada: "Dar entrada", saida: "Dar saída", contar: "Acertar o saldo" }[k] + '</button><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button">Fechar</button></div></form>';
+          (k === "contar" ? $("mv-qtd") : $("mv-mot")).focus();
+          cx.querySelector("button[type=button]").addEventListener("click", function () { fechar(); b.focus(); });
+          cx.querySelector("form").addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            var m2 = cx.querySelector(".mensagem"), s = cx.querySelector("button[type=submit]"), q = lerValor($("mv-qtd").value), obs = $("mv-obs").value.trim() || null, c = $("mv-custo") ? lerValor($("mv-custo").value) : null;
+            if (q == null || isNaN(q) || (!q && k !== "contar")) { aviso(m2, "erro", "Confira a quantidade. Exemplo: 10"); $("mv-qtd").focus(); return; }
+            if (c != null && isNaN(c)) { aviso(m2, "erro", "Confira o custo. Exemplo: 18,50"); $("mv-custo").focus(); return; }
+            if (k === "contar") return correr(s, D.contarEstoque(pid, uni, q, obs), q === Number(p.saldo) ? "A contagem bateu com o sistema." : "Saldo acertado para " + qtdTxt(q, p.unidade) + ".", m2);
+            if (k === "saida" && q > p.saldo) { aviso(m2, "erro", "Só há " + esc(qtdTxt(Math.max(p.saldo, 0), p.unidade)) + ". Se a contagem está errada, use <b>Contar</b>."); $("mv-qtd").focus(); return; }
+            var val = $("mv-val") ? $("mv-val").value || null : null;
+            if (val && val < hj && !window.confirm("Essa validade já passou (" + diaTexto(val) + "). Dar entrada mesmo assim?")) return;
+            correr(s, D.movimentarEstoque(pid, uni, { motivo: $("mv-mot").value, quantidade: q, lote: $("mv-lote") ? $("mv-lote").value.trim() || null : null, validade: val, custo: c, observacao: obs }), (k === "entrada" ? "Entrada" : "Saída") + " de " + qtdTxt(q, p.unidade) + " registrada.", m2);
+          });
+        });
+      });
+      t.querySelectorAll("[data-descartar]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var l = p.lotes[Number(b.dataset.descartar)]; if (!window.confirm("Descartar " + qtdTxt(l.saldo, p.unidade) + (l.lote ? " do lote " + l.lote : "") + "? Sai do estoque como vencido.")) return;
+          correr(b, D.movimentarEstoque(pid, uni, { motivo: "vencido", quantidade: l.saldo, lote: l.lote, validade: l.validade }), "Lote vencido descartado.");
+        });
+      });
+      t.querySelectorAll("[data-desfazer]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var m = p.movimentos.filter(function (x) { return x.id === b.dataset.desfazer; })[0];
+          if (!window.confirm("Desfazer " + MOV[m.motivo].toLowerCase() + " de " + dataHora(m.criado_em) + "? O registro continua no histórico.")) return;
+          correr(b, D.desfazerMovimento(m.id), "Movimento desfeito.");
+        });
+      });
+      $("pr-editar").addEventListener("click", function () {
+        var a = $("pr-dados");
+        a.innerHTML = '<div class="cc-cartao-topo"><h2>Editar produto</h2></div><form class="cc-campos" novalidate>' + camposProduto(p) + '<div class="mensagem" role="alert"></div><div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Salvar</button><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-sair>Cancelar</button>' +
+          '<button class="cc-botao cc-botao-texto cc-botao-pequeno' + (p.ativo ? " perigo" : "") + '" type="button" data-ativar>' + (p.ativo ? "Desativar" : "Reativar") + "</button></div></form>";
+        var m2 = a.querySelector(".mensagem"); $("pd-nome").focus();
+        a.querySelector("[data-sair]").addEventListener("click", function () { recarregar(); });
+        a.querySelector("[data-ativar]").addEventListener("click", function () {
+          if (p.ativo && !window.confirm("Desativar " + p.nome + "? Ele some das listas, mas o histórico fica guardado.")) return;
+          correr(this, D.salvarProduto(estado.empresa.id, pid, { ativo: !p.ativo }), p.ativo ? "Produto desativado." : "Produto reativado.", m2);
+        });
+        a.querySelector("form").addEventListener("submit", function (ev) {
+          ev.preventDefault(); var d = lerProduto(m2); if (!d) return;
+          correr(a.querySelector("button[type=submit]"), D.salvarProduto(estado.empresa.id, pid, d), "Produto salvo.", m2);
+        });
+      });
+    }).catch(function (e) { falhou(t, "Produto", e); });
+  }
+
+  // Cartão do atendimento: o que foi usado do estoque, cobrado ou não
+  function usadosNoAtendimento(a, pac, saude) {
+    var alvo = $("at-usados"); if (!alvo || !clinico()) return;
+    Promise.all([D.usadosNoAtendimento(a.id), clinicoEdita() ? produtosAtivos(a.unidade) : []]).then(function (r) {
+      if (!alvo.isConnected || (!r[0].length && !r[1].length)) return;
+      var usados = r[0], prods = r[1], de = function () { return usadosNoAtendimento(a, pac, saude); };
+      alvo.hidden = false;
+      alvo.innerHTML = '<div class="cc-cartao-topo"><h2>Usado do estoque</h2></div>' + (usados.length ? '<ul class="linhas">' + usados.map(function (u) {
+        return '<li><div class="linha-info"><b>' + esc(u.nome) + "</b><small>" + esc([u.lote ? "lote " + u.lote : "", nomeProfissional(u.criado_por), u.cobrado ? "cobrado na conta" : "sem cobrar"].filter(Boolean).join(" · ")) + '</small></div><b class="valor">' + esc(qtdTxt(u.quantidade, u.unidade)) + "</b>" +
+          (!u.cobrado && clinicoEdita() ? '<div class="linha-acoes"><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-devolver="' + esc(u.id) + '" aria-label="Retirar ' + esc(u.nome) + '">Retirar</button></div>' : "") + "</li>";
+      }).join("") + "</ul>" : "") +
+        (prods.length ? '<form class="cc-campos form-item" novalidate><div class="cc-campos-3"><div class="cc-campo"><label for="us-prod">Produto</label><select id="us-prod"><option value="">Escolha</option>' + prods.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + " · " + temTxt(p)) + "</option>"; }).join("") + "</select></div>" +
+          '<div class="cc-campo"><label for="us-qtd" id="us-qtd-rot">Quantidade</label><input id="us-qtd" inputmode="decimal" value="1"></div><label class="cc-check"><input type="checkbox" id="us-cobrar"> Cobrar na conta</label></div><p class="apoio" id="us-dica" role="status" hidden></p>' +
+          '<div class="mensagem" id="us-msg" role="alert"></div><div><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="submit">' + icone("mais") + "Adicionar</button></div></form>" : "") + (prods.length ? "" : '<div class="mensagem" id="us-msg" role="alert"></div>');
+      var msg = $("us-msg");
+      alvo.querySelectorAll("[data-devolver]").forEach(function (b) { b.addEventListener("click", function () { ocupado(b, true, "…"); D.desfazerMovimento(b.dataset.devolver).then(de).catch(function (e) { ocupado(b, false); aviso(msg, "erro", esc(traduzir(e))); }); }); });
+      if (!prods.length) return;
+      var qual = function () { return prods.filter(function (p) { return p.id === $("us-prod").value; })[0]; };
+      var dica = function () { var d = avisoSaldo(qual(), lerValor($("us-qtd").value)); $("us-dica").hidden = !d; $("us-dica").innerHTML = d; };
+      $("us-prod").addEventListener("change", function () { var p = qual(); $("us-qtd-rot").textContent = p ? "Quantidade (" + (MEDIDAS[p.unidade] || [p.unidade, p.unidade])[1] + ")" : "Quantidade"; $("us-cobrar").checked = !!(p && p.preco_venda != null); dica(); });
+      $("us-qtd").addEventListener("input", dica);
+      alvo.querySelector("form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var p = qual(), q = lerValor($("us-qtd").value), b = alvo.querySelector("button[type=submit]"), cobrar = $("us-cobrar").checked;
+        if (!p) { aviso(msg, "erro", "Escolha o produto."); $("us-prod").focus(); return; }
+        if (!q) { aviso(msg, "erro", "Confira a quantidade. Exemplo: 1"); $("us-qtd").focus(); return; }
+        var al = alergiaAoRemedio(saude(), p.nome);
+        if (al && !window.confirm("Atenção: " + pac.nome + " tem alergia registrada: " + al.descricao + ". Usar " + p.nome + " mesmo assim?")) return;
+        ocupado(b, true); D.usarProduto(a.id, { produto: p.id, quantidade: q, cobrar: cobrar }).then(function () { if (cobrar) contaNoAtendimento(a); return de(); }).catch(function (e) { ocupado(b, false); aviso(msg, "erro", esc(traduzir(e))); });
+      });
+    }).catch(function () {});
+  }
+
   // Tela: Agenda
   var vistaAgenda = { dia: dia(new Date()), modo: "dia", profissional: "" };
   function telaAgenda(t, ir) {
@@ -2617,7 +2855,7 @@
     var qtd = function (n) { return String(Number(n)).replace(".", ","); };
     alvo.innerHTML = (ativos.length ? '<ul class="linhas">' + ativos.map(function (i) {
       var semPreco = i.preco == null, tira = mexe && (recebe() || (i.origem === "manual" && i.criado_por === estado.eu.id));
-      return '<li><div class="linha-info"><b>' + esc(i.descricao) + "</b><small>" + esc([Number(i.quantidade) !== 1 ? qtd(i.quantidade) + " × " + (semPreco ? "sem valor" : dinheiro(i.preco)) : "", origem[i.origem], nomeProfissional(i.criado_por)].filter(Boolean).join(" · ")) + "</small></div>" +
+      return '<li><div class="linha-info"><b>' + esc(i.descricao) + "</b><small>" + esc([Number(i.quantidade) !== 1 ? qtd(i.quantidade) + " × " + (semPreco ? "sem valor" : dinheiro(i.preco)) : "", i.produto ? "Do estoque" : origem[i.origem], nomeProfissional(i.criado_por)].filter(Boolean).join(" · ")) + "</small></div>" +
         (semPreco ? '<span class="cc-selo cc-selo-atencao">Sem preço</span>' : '<b class="valor">' + dinheiro(i.quantidade * i.preco) + "</b>") +
         (mexe ? '<div class="linha-acoes">' + (semPreco || PERM.acao(meuAcesso(), "desconto") || recebe() ? '<button class="cc-botao cc-botao-' + (semPreco ? "secundario" : "texto") + ' cc-botao-pequeno" type="button" data-preco="' + esc(i.id) + '" aria-label="' + (semPreco ? "Definir" : "Mudar") + " o valor de " + esc(i.descricao) + '">' + (semPreco ? "Definir valor" : "Mudar valor") + "</button>" : "") +
           (tira ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-retirar="' + esc(i.id) + '" aria-label="Retirar ' + esc(i.descricao) + '">Retirar</button>' : "") + "</div>" : "") +
@@ -2664,21 +2902,25 @@
     bn.addEventListener("click", function () {
       if (!cx.hidden) { cx.hidden = true; cx.innerHTML = ""; bn.setAttribute("aria-expanded", "false"); return; }
       cx.hidden = false; bn.setAttribute("aria-expanded", "true"); cx.innerHTML = '<p class="carregando" role="status">Carregando…</p>';
-      D.servicos(estado.empresa.id).then(function (l) {
-        l = l.filter(function (s) { return s.ativo && (!s.unidade || s.unidade === c.unidade); });
-        cx.innerHTML = '<form novalidate><div class="cc-campos-2"><div class="cc-campo"><label for="ni-serv">O que cobrar</label><select id="ni-serv">' + l.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nome + " · " + (s.preco == null ? "sem preço" : dinheiro(s.preco))) + "</option>"; }).join("") + '<option value="">Outro item…</option></select></div>' +
+      Promise.all([D.servicos(estado.empresa.id), produtosAtivos(c.unidade)]).then(function (r) {
+        var l = r[0].filter(function (s) { return s.ativo && (!s.unidade || s.unidade === c.unidade); }), prods = r[1];
+        var grupo = function (nome, h) { return !h ? "" : prods.length ? '<optgroup label="' + nome + '">' + h + "</optgroup>" : h; };
+        cx.innerHTML = '<form novalidate><div class="cc-campos-2"><div class="cc-campo"><label for="ni-serv">O que cobrar</label><select id="ni-serv">' + grupo("Serviços", l.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nome + " · " + (s.preco == null ? "sem preço" : dinheiro(s.preco))) + "</option>"; }).join("")) +
+          grupo("Produtos do estoque", prods.map(function (s) { return '<option value="p:' + esc(s.id) + '">' + esc(s.nome + " · " + (s.preco_venda == null ? "sem preço" : dinheiro(s.preco_venda)) + " · " + temTxt(s)) + "</option>"; }).join("")) + '<option value="">Outro item…</option></select></div>' +
           '<div class="cc-campo" id="ni-desc-caixa"><label for="ni-desc">Descrição</label><input id="ni-desc" maxlength="160" placeholder="Ex.: Colar elizabetano"></div></div>' +
           '<div class="form-linha"><div class="cc-campo curto"><label for="ni-qtd">Quantidade</label><input id="ni-qtd" inputmode="decimal" value="1"></div><div class="cc-campo curto"><label for="ni-valor">Valor de cada um</label><input id="ni-valor" inputmode="decimal" placeholder="0,00"></div>' +
-          '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Lançar</button></div><div class="mensagem" role="alert"></div></form>';
-        var muda = function () { var s = l.filter(function (x) { return x.id === $("ni-serv").value; })[0]; $("ni-desc-caixa").hidden = !!s; $("ni-valor").value = s ? valorCampo(s.preco) : ""; };
-        muda(); $("ni-serv").addEventListener("change", muda); $("ni-serv").focus();
+          '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Lançar</button></div><p class="apoio" id="ni-dica" role="status" hidden></p><div class="mensagem" role="alert"></div></form>';
+        var doEstoque = function () { return prods.filter(function (x) { return "p:" + x.id === $("ni-serv").value; })[0]; };
+        var dica = function () { var d = avisoSaldo(doEstoque(), lerValor($("ni-qtd").value)); $("ni-dica").hidden = !d; $("ni-dica").innerHTML = d; };
+        var muda = function () { var s = l.filter(function (x) { return x.id === $("ni-serv").value; })[0], pr = doEstoque(); $("ni-desc-caixa").hidden = !!(s || pr); $("ni-valor").value = valorCampo(s ? s.preco : pr ? pr.preco_venda : null); dica(); };
+        muda(); $("ni-serv").addEventListener("change", muda); $("ni-qtd").addEventListener("input", dica); $("ni-serv").focus();
         cx.querySelector("form").addEventListener("submit", function (ev) {
           ev.preventDefault();
           var v = lerValor($("ni-valor").value), q = lerValor($("ni-qtd").value), msg = cx.querySelector(".mensagem"), s = cx.querySelector("button[type=submit]"), serv = $("ni-serv").value || null, desc = $("ni-desc").value.trim();
           if (!serv && !desc) { aviso(msg, "erro", "Escreva o que está sendo cobrado."); $("ni-desc").focus(); return; }
           if (!q) { aviso(msg, "erro", "Confira a quantidade."); $("ni-qtd").focus(); return; }
           if (v != null && isNaN(v)) { aviso(msg, "erro", "Confira o valor. Exemplo: 120,00"); $("ni-valor").focus(); return; }
-          ocupado(s, true, "Lançando…"); D.lancarItem(c.id, { servico: serv, descricao: serv ? null : desc, quantidade: q, preco: v }).then(recarregar).catch(function (e) { ocupado(s, false); aviso(msg, "erro", esc(traduzir(e))); });
+          ocupado(s, true, "Lançando…"); (doEstoque() ? D.lancarProduto(c.id, { produto: doEstoque().id, quantidade: q, preco: v }) : D.lancarItem(c.id, { servico: serv, descricao: serv ? null : desc, quantidade: q, preco: v })).then(recarregar).catch(function (e) { ocupado(s, false); aviso(msg, "erro", esc(traduzir(e))); });
         });
       }).catch(function (e) { cx.innerHTML = '<div class="mensagem"></div>'; aviso(cx.firstChild, "erro", esc(traduzir(e))); });
     });
@@ -3160,6 +3402,7 @@
           esc(["aplicada em " + data(v.aplicada_em + "T12:00:00"), v.proxima_dose ? "próxima dose " + data(v.proxima_dose + "T12:00:00") : "", v.fabricante, v.lote ? "lote " + v.lote : ""].filter(Boolean).join(" · ")) + "</small></div></li>";
       }).join("");
       var formVac = aberto ? '<form id="form-vac" class="cc-campos form-item" novalidate><div class="cc-campos-3">' +
+        '<div class="cc-campo" id="va-prod-caixa" hidden><label for="va-prod">Do estoque</label><select id="va-prod"></select></div>' +
         '<div class="cc-campo"><label for="va-nome">Vacina</label><input id="va-nome" maxlength="80" list="vacinas-lista" autocomplete="off" placeholder="Ex.: V10"><datalist id="vacinas-lista"><option value="V8"><option value="V10"><option value="Antirrábica"><option value="Gripe canina (tosse dos canis)"><option value="Giárdia"><option value="Leishmaniose"><option value="V3 felina"><option value="V4 felina"><option value="V5 felina"></datalist></div>' +
         '<div class="cc-campo"><label for="va-fab">Fabricante <span class="opcional">(opcional)</span></label><input id="va-fab" maxlength="60"></div>' +
         '<div class="cc-campo"><label for="va-lote">Lote <span class="opcional">(opcional)</span></label><input id="va-lote" maxlength="40"></div>' +
@@ -3181,13 +3424,14 @@
         '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Receita</h2></div>' + (presc ? '<ul class="lista-itens">' + presc + "</ul>" : (aberto ? "" : '<p class="apoio">Sem prescrição.</p>')) + formPresc + "</div>" +
         '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Vacinas</h2></div>' + (vacs ? '<ul class="lista-itens">' + vacs + "</ul>" : (aberto ? "" : '<p class="apoio">Nenhuma vacina neste atendimento.</p>')) + formVac + "</div>" +
         '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Exames</h2></div>' + (exs ? '<ul class="lista-exames">' + exs + "</ul>" : (aberto ? "" : '<p class="apoio">Nenhum exame pedido neste atendimento.</p>')) + formEx + "</div>" +
+        (a.cancelado_em ? "" : '<div class="cc-cartao" id="at-usados" hidden></div>') +
         (lancaConta() || veContas() ? '<div class="cc-cartao" id="at-conta"><p class="carregando">Carregando a conta…</p></div>' : "") +
         receita;
 
       var recarregar = function () { telaAtendimento(t, aid); };
       var saudeAgora = [];
       cartaoSaude($("at-saude"), p, function (l) { saudeAgora = l; });
-      contaNoAtendimento(a);
+      contaNoAtendimento(a); usadosNoAtendimento(a, p, function () { return saudeAgora; });
       ligarExames(t, function () { return aberto ? salvarAntes(function () { return Promise.resolve(); }, "ex-msg") : recarregar(); });
       if ($("imprimir")) $("imprimir").addEventListener("click", function () { window.print(); });
       if ($("adendo")) $("adendo").addEventListener("click", function () {
@@ -3257,6 +3501,7 @@
       function esquecido() {
         var l = [["pr-med", "na receita", "Adicionar à receita"], ["va-nome", "em Vacinas", "Registrar vacina"], ["ex-nome", "em Exames", "Pedir exame"]].filter(function (x) { return $(x[0]).value.trim(); })[0];
         if (l) { aviso($("at-msg"), "atencao", "Você escreveu <b>" + esc($(l[0]).value.trim()) + "</b> " + l[1] + ", mas não tocou em <b>" + l[2] + "</b>. Adicione ou apague antes de assinar."); $(l[0]).focus(); }
+        if (!l && $("us-prod") && $("us-prod").value) { l = true; aviso($("at-msg"), "atencao", "Você escolheu um produto em <b>Usado do estoque</b>, mas não tocou em <b>Adicionar</b>. Adicione ou volte para “Escolha” antes de assinar."); $("us-prod").focus(); }
         return !!l;
       }
       $("form-atend").addEventListener("submit", function (ev) {
@@ -3310,15 +3555,32 @@
           $("va-prox").value = isoDia(x);
         });
       });
+      // Vacina do estoque: preenche nome, fabricante e o lote que vence antes; ao registrar, dá baixa em 1
+      var vacsEst = [];
+      produtosAtivos(a.unidade).then(function (l) {
+        vacsEst = l.filter(function (x) { return x.categoria === "vacina"; });
+        if (!t.isConnected || !vacsEst.length) return;
+        $("va-prod").innerHTML = '<option value="">Não dar baixa</option>' + vacsEst.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome + " · " + temTxt(x)) + "</option>"; }).join("");
+        $("va-prod-caixa").hidden = false;
+        $("va-prod").addEventListener("change", function () {
+          var x = vacsEst.filter(function (y) { return y.id === $("va-prod").value; })[0]; if (!x) return;
+          $("va-nome").value = x.nome.replace(/^vacina /i, "").slice(0, 80); $("va-fab").value = (x.marca || "").slice(0, 60); $("va-lote").value = x.lote || "";
+        });
+        $("va-nome").addEventListener("change", function () {   // escreveu o nome de uma que está no estoque
+          var n = semAcento($("va-nome").value).replace(/^vacina /, ""), x = !$("va-prod").value && vacsEst.filter(function (y) { return y.saldo > 0 && semAcento(y.nome).replace(/^vacina /, "") === n; })[0];
+          if (x) { $("va-prod").value = x.id; if (!$("va-fab").value) $("va-fab").value = x.marca || ""; if (!$("va-lote").value) $("va-lote").value = x.lote || ""; }
+        });
+      });
       $("form-vac").addEventListener("submit", function (ev) {
         ev.preventDefault();
         var nome = $("va-nome").value.trim(), ap = $("va-data").value, prox = $("va-prox").value;
         if (!nome) { aviso($("va-msg"), "erro", "Preencha a vacina."); $("va-nome").focus(); return; }
         if (!ap || ap > hojeIso()) { aviso($("va-msg"), "erro", "A data de aplicação não pode ser no futuro."); $("va-data").focus(); return; }
         if (prox && prox <= ap) { aviso($("va-msg"), "erro", "A próxima dose precisa ser depois da aplicação."); $("va-prox").focus(); return; }
-        if (!window.confirm("Registrar a vacina " + nome + "? O registro de vacina não pode ser apagado depois.")) return;
-        enviarItem(ev.target, "va-msg", function () { return D.criarVacina(estado.empresa.id, { atendimento: a.id, paciente: p.id, vacina: nome, fabricante: $("va-fab").value.trim() || null,
-          lote: $("va-lote").value.trim() || null, aplicada_em: ap, proxima_dose: prox || null }); });
+        var est = vacsEst.filter(function (x) { return x.id === $("va-prod").value; })[0], velho = est && est.lote_validade && est.lote_validade < ap && $("va-lote").value.trim() === (est.lote || "");
+        if (!window.confirm((velho ? "ATENÇÃO: o lote " + (est.lote || "escolhido") + " venceu em " + diaTexto(est.lote_validade) + ".\n\n" : "") + "Registrar a vacina " + nome + "? O registro de vacina não pode ser apagado depois.")) return;
+        enviarItem(ev.target, "va-msg", function () { return D.criarVacina(estado.empresa.id, Object.assign({ atendimento: a.id, paciente: p.id, vacina: nome, fabricante: $("va-fab").value.trim() || null,
+          lote: $("va-lote").value.trim() || null, aplicada_em: ap, proxima_dose: prox || null }, est ? { produto: est.id } : {})); });
       });
       $("form-ex").addEventListener("submit", function (ev) {
         ev.preventDefault();

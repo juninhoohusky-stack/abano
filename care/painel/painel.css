@@ -595,3 +595,8 @@ small.saude-aviso { display: flex; align-items: flex-start; gap: 6px; margin-top
 .plano-preco { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .plano-preco small { display: block; color: var(--texto-apoio); font-size: 13px; line-height: 18px; }
 @media (max-width: 600px) { .planos-lista > li { flex-wrap: wrap; } .planos-lista .linha-info { flex: 1 1 100%; } .plano-preco { flex: 1; text-align: left; } }
 .planos-lista ~ .exportar-texto { margin-top: 14px; }
+
+/* Estoque */
+.es-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .es-filtros input, .es-filtros select { min-width: 0; min-height: 40px; padding: 8px 12px; border: 1.5px solid var(--borda-campo); border-radius: var(--raio-md); background: var(--branco); color: var(--texto); font: 400 15px/22px var(--font-corpo); } .es-filtros input { flex: 1 1 180px; } .es-filtros select { flex: 0 1 180px; } .es-filtros :focus { outline: none; border-color: var(--petroleo); box-shadow: 0 0 0 3px var(--foco); }
+.es-saldo { margin: 0; } .es-saldo small { display: block; font-size: 13px; line-height: 18px; color: var(--texto-apoio); } .es-saldo b { font: 700 24px/32px var(--font-titulo); color: var(--texto); } .es-saldo b.muito { color: var(--erro); }
+.es-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } #pr-msg:not(:empty) { margin-top: 12px; } .es-sub { margin: 18px 0 0; font: 600 14px/20px var(--font-corpo); color: var(--texto-apoio); }

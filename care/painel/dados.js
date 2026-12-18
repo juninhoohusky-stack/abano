@@ -185,6 +185,16 @@
       },
       contasDoCliente: function (cliente) { return r(care.from("cobrancas").select("*, clientes(id, nome, whatsapp), pacientes(id, nome)").eq("cliente", cliente).order("criado_em", { ascending: false })); },
       abrirConta: function (empresa, unidade, cliente) { return r(care.rpc("abrir_conta", { p_empresa: empresa, p_unidade: unidade, p_cliente: cliente })); },
+      // Estoque (sql/013_estoque.sql): o banco calcula o saldo e confere o acesso
+      estoque: function (empresa, unidade) { return r(care.rpc("estoque", { p_empresa: empresa, p_unidade: unidade })); },
+      produto: function (id, unidade) { return r(care.rpc("produto", { p_produto: id, p_unidade: unidade })); },
+      salvarProduto: function (empresa, id, d) { return r(care.rpc("salvar_produto", { p_empresa: empresa, p_id: id || null, p_dados: d })); },
+      movimentarEstoque: function (produto, unidade, d) { return r(care.rpc("movimentar_estoque", { p_produto: produto, p_unidade: unidade, p_motivo: d.motivo, p_quantidade: d.quantidade, p_lote: d.lote || null, p_validade: d.validade || null, p_custo: d.custo == null ? null : d.custo, p_observacao: d.observacao || null })); },
+      contarEstoque: function (produto, unidade, quantidade, obs) { return r(care.rpc("contar_estoque", { p_produto: produto, p_unidade: unidade, p_contado: quantidade, p_observacao: obs || null })); },
+      desfazerMovimento: function (id) { return r(care.rpc("desfazer_movimento", { p_movimento: id })); },
+      lancarProduto: function (conta, d) { return r(care.rpc("lancar_produto", { p_conta: conta, p_produto: d.produto, p_quantidade: d.quantidade, p_preco: d.preco })); },
+      usarProduto: function (atendimento, d) { return r(care.rpc("usar_produto", { p_atendimento: atendimento, p_produto: d.produto, p_quantidade: d.quantidade, p_cobrar: !!d.cobrar })); },
+      usadosNoAtendimento: function (atendimento) { return r(care.rpc("usados_no_atendimento", { p_atendimento: atendimento })); },
       lancarItem: function (conta, d) { return r(care.rpc("lancar_item", { p_conta: conta, p_servico: d.servico, p_descricao: d.descricao, p_quantidade: d.quantidade, p_preco: d.preco })); },
       mudarPrecoItem: function (item, v) { return r(care.rpc("mudar_preco_item", { p_item: item, p_preco: v })); },
       retirarItem: function (item, motivo) { return r(care.rpc("retirar_item", { p_item: item, p_motivo: motivo })); },
@@ -276,6 +286,7 @@
       var txt = null, b = null;
       try { txt = localStorage.getItem(CHAVE); b = JSON.parse(txt); } catch (e) {}
       if (b && !(b.empresas || []).length && !sessionStorage.getItem("care-demo-vazio")) b = null;   // visita antiga que não cadastrou nada
+      if (b && b.exemplo && !b.produtos) { semearEstoque(b); try { localStorage.setItem(CHAVE, JSON.stringify(b)); } catch (e) {} }   // demonstração aberta antes de existir o estoque
       if (b && b.exemplo && b.exemplo.dia < hojeDia()) b = outroDia(b, txt);
       else if (b) return b;
       b = b || novo();
@@ -297,10 +308,10 @@
       };
     }
     // Histórico: compara com o que estava guardado, como o gatilho care._auditar faz no banco
-    var AUDITA = { empresas: "empresas", unidades: "unidades", equipe: "equipe", funcionarios: "funcionarios", clientes: "clientes", pacientes: "pacientes", servicos: "servicos",
+    var AUDITA = { empresas: "empresas", unidades: "unidades", equipe: "equipe", funcionarios: "funcionarios", clientes: "clientes", pacientes: "pacientes", servicos: "servicos", produtos: "produtos",
       agendamentos: "agendamentos", atendimentos: "atendimentos", prescricoes: "prescricoes", vacinas: "vacinas_aplicadas", exames: "exames",
       cobrancas: "cobrancas", conta_itens: "conta_itens", conta_pagamentos: "conta_pagamentos", lancamentos: "lancamentos", saude: "paciente_saude", responsaveis: "paciente_responsaveis", avisos: "avisos_tutor" };
-    var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em", "encaixe", "prioridade", "motivo_cancelamento",
+    var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "preco_venda", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em", "encaixe", "prioridade", "motivo_cancelamento",
       "valor", "forma", "vencimento", "pago_em", "descricao", "categoria", "quantidade", "desconto", "motivo_desconto", "motivo_retirada", "motivo_estorno", "motivo_encerramento", "relacao", "autoriza"];
     function anotar(b, empresa, tabela, registro, acao, resumo, campos) {
       b.auditoria = b.auditoria || [];
@@ -376,7 +387,7 @@
     }
     function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; b.servicos = b.servicos || []; b.agendamentos = b.agendamentos || [];
       b.funcionarios = b.funcionarios || []; b.auditoria = b.auditoria || []; b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || [];
-      ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos", "saude", "responsaveis", "retornos", "avisos"].forEach(function (k) { b[k] = b[k] || []; }); }
+      ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos", "saude", "responsaveis", "retornos", "avisos", "produtos", "movimentos"].forEach(function (k) { b[k] = b[k] || []; }); }
     // Mesmas regras dos gatilhos care._bloquear_assinado e care._filho_do_atendimento
     function atendimentoAberto(b, aid, empresa) {
       var a = um(b.atendimentos, aid);
@@ -445,7 +456,9 @@
     }
     function lancar(b, c, origem, desc, sv, preco, q, extra) {
       var i = Object.assign({ id: id(), empresa: c.empresa, conta: c.id, servico: sv, vacina: null, exame: null, origem: origem, descricao: desc, quantidade: q || 1, preco: preco == null ? null : preco, retirado_em: null, criado_por: EU.id, criado_em: agora() }, extra || {});
-      b.conta_itens.push(i); c.fechada_em = null; c.fechada_por = null; recalcular(b, c); return i.id;
+      b.conta_itens.push(i); c.fechada_em = null; c.fechada_por = null; recalcular(b, c);
+      if (i.produto) baixarEstoque(b, um(b.produtos, i.produto), c.unidade, i.quantidade, "venda", { item: i.id });
+      return i.id;
     }
     function novaConta(b, d) {
       var c = Object.assign({ id: id(), cliente: null, paciente: null, agendamento: null, atendimento: null, status: "aberta", subtotal: 0, desconto: 0, motivo_desconto: null, total: 0, pago: 0, sem_preco: 0, vencimento: null, fechada_em: null, fechada_por: null, cancelada_em: null, motivo_cancelamento: null, criado_por: EU.id, criado_em: agora() }, d);
@@ -478,7 +491,66 @@
       var s = b.servicos.filter(function (y) { return y.empresa === x.empresa && y.ativo && (!y.unidade || y.unidade === c.unidade) && [n, (vacina ? "vacina " : "exame ") + n].indexOf(y.nome.trim().toLowerCase()) > -1; })[0];
       var ja = ativosDa(b, c).filter(function (i) { var y = b.servicos.filter(function (z) { return z.id === i.servico; })[0]; return i.origem === "horario" && !i.vacina && !i.exame && ((s && i.servico === s.id) || (!s && vacina && y && /^vacin/i.test(y.nome))); })[0];
       if (ja) { ja[vacina ? "vacina" : "exame"] = x.id; if (!s) ja.descricao += " · " + nome; }
-      else lancar(b, c, vacina ? "vacina" : "exame", s ? s.nome : (vacina ? "Vacina " : "") + nome, s ? s.id : null, s ? s.preco : null, 1, vacina ? { vacina: x.id } : { exame: x.id });
+      else lancar(b, c, vacina ? "vacina" : "exame", s ? s.nome : (vacina && !/^vacina/i.test(nome) ? "Vacina " : "") + nome, s ? s.id : null, s && s.preco != null ? s.preco : x.produto ? um(b.produtos, x.produto).preco_venda : null, 1, vacina ? { vacina: x.id } : { exame: x.id });
+    }
+    // ----- Estoque: mesmas regras de sql/013_estoque.sql -----
+    function saldoDe(b, pid, un) { return cent(b.movimentos.reduce(function (s, m) { return s + (m.produto === pid && m.unidade === un ? m.quantidade : 0); }, 0)); }
+    function lotesDe(b, pid, un) {
+      var g = {}, falta = 0, h = hojeDia();
+      b.movimentos.forEach(function (m) { if (m.produto !== pid || m.unidade !== un) return; var k = (m.lote || "") + "|" + (m.validade || ""); g[k] = g[k] || { lote: m.lote || null, validade: m.validade || null, saldo: 0 }; g[k].saldo = cent(g[k].saldo + m.quantidade); });
+      var ordem = function (x) { return (x.validade && x.validade < h ? "1" : "0") + (x.validade || "9999") + (x.lote || "~"); };
+      var l = Object.keys(g).map(function (k) { return g[k]; }); l.forEach(function (x) { if (x.saldo < 0) falta -= x.saldo; });
+      return l.filter(function (x) { return x.saldo > 0; }).sort(function (x, y) { return ordem(x).localeCompare(ordem(y)); }).filter(function (x) { var tira = Math.min(falta, x.saldo); falta = cent(falta - tira); x.saldo = cent(x.saldo - tira); return x.saldo > 0; });
+    }
+    function novoMov(b, p, un, q, motivo, d) {
+      var m = Object.assign({ id: id(), empresa: p.empresa, unidade: un, produto: p.id, quantidade: cent(Math.abs(q)) * (q < 0 ? -1 : 1), motivo: motivo, lote: null, validade: null, observacao: null, custo: p.custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: agora() }, d || {});
+      b.movimentos.push(m); return m;
+    }
+    function baixarEstoque(b, p, un, q, motivo, d, lote, validade) {
+      var l = lotesDe(b, p.id, un), falta = q, feito = null; d = d || {};
+      var pedido = function (x) { return (lote || validade) && x.lote === (lote || null) && (!validade || x.validade === validade) ? 0 : 1; };
+      l.map(function (x, i) { return [pedido(x), motivo === "vencido" ? x.validade || "9999" : "", i, x]; }).sort(function (x, y) { return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2]; }).forEach(function (x) {
+        if (falta <= 0) return; var v = Math.min(falta, x[3].saldo); falta = cent(falta - v); feito = novoMov(b, p, un, -v, motivo, Object.assign({}, d, { lote: x[3].lote, validade: x[3].validade }));
+      });
+      if (falta > 0) feito = novoMov(b, p, un, -falta, motivo, d);
+      return feito;
+    }
+    function desfeito(b, m) { return b.movimentos.some(function (x) { return x.estorna === m.id; }); }
+    function devolverEstoque(b, qual, obs) {
+      b.movimentos.filter(function (m) { return qual(m) && !m.estorna && !desfeito(b, m); }).forEach(function (m) {
+        novoMov(b, um(b.produtos, m.produto), m.unidade, -m.quantidade, "estorno", { lote: m.lote, validade: m.validade, observacao: obs || null, atendimento: m.atendimento, item: m.item, vacina: m.vacina, estorna: m.id, custo: m.custo });
+      });
+    }
+    function anotarEstoque(b, p, m, texto) { anotar(b, p.empresa, "estoque_movimentos", m.id, "INSERT", p.nome + " · " + texto); }
+    function num(v) { return String(v).replace(".", ","); }
+    function prodJson(b, p, un) {
+      var l = lotesDe(b, p.id, un), h = hojeDia(), q = membro(b, p.empresa), r = copia(p); delete r.empresa;
+      if (PERM.nivel(q, "estoque") < 2 && PERM.nivel(q, "financeiro") < 1) delete r.custo;
+      r.saldo = saldoDe(b, p.id, un); r.vencido = cent(l.reduce(function (s, x) { return s + (x.validade && x.validade < h ? x.saldo : 0); }, 0));
+      r.vence_em = l.filter(function (x) { return x.validade && x.validade >= h; }).map(function (x) { return x.validade; }).sort()[0] || null;
+      r.lote = l[0] ? l[0].lote : null; r.lote_validade = l[0] ? l[0].validade : null; return r;
+    }
+    function exigeEstoque(b, pid) { var p = um(b.produtos, pid); if (PERM.nivel(membro(b, p.empresa), "estoque") < 2) throw erro(NEGA); return p; }
+    function prodAtivo(b, pid, e) { var p = b.produtos.filter(function (x) { return x.id === pid && x.empresa === e && x.ativo; })[0]; if (!p) throw erro("Produto não encontrado nesta empresa."); return p; }
+    function semearEstoque(b) {
+      b.produtos = []; b.movimentos = [];
+      var e = "demo-exemplo", u = b.unidades.filter(function (x) { return x.empresa === e; })[0]; if (!u) return;
+      var n = 0, d = function (x) { return diaDe(new Date(Date.now() + x * 864e5)); };
+      var po = function (nome, cat, un, venda, custo, min, marca, entradas, saidas, mais) {
+        n++; var p = Object.assign({ id: "demo-prod-" + n, empresa: e, nome: nome, categoria: cat, codigo: null, marca: marca, fornecedor: "Distribuidora Pet Sul", local: null, unidade: un, preco_venda: venda, custo: custo, estoque_min: min, ativo: true }, mais || {}); b.produtos.push(p);
+        entradas.forEach(function (x, i) { b.movimentos.push({ id: p.id + "-e" + i, empresa: e, unidade: u.id, produto: p.id, quantidade: x[0], motivo: i ? "compra" : "inicial", lote: x[1] || null, validade: x[2] ? d(x[2]) : null, observacao: null, custo: custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: new Date(Date.now() - (60 - i * 25) * 864e5).toISOString() }); });
+        saidas.forEach(function (x, i) { var l = x[2] == null ? {} : entradas[x[2]]; b.movimentos.push({ id: p.id + "-s" + i, empresa: e, unidade: u.id, produto: p.id, quantidade: -x[0], motivo: x[1], lote: l[1] || null, validade: l[2] ? d(l[2]) : null, observacao: null, custo: custo, atendimento: null, item: null, vacina: null, estorna: null, criado_por: EU.id, criado_em: new Date(Date.now() - (20 - i * 6) * 864e5).toISOString() }); });
+      };
+      po("Vacina V10", "vacina", "dose", 95, 38, 5, "Vanguard", [[10, "VG2210", 18], [10, "VG2304", 240]], [[7, "uso_interno", 0]], { local: "Geladeira 1" });
+      po("Vacina antirrábica", "vacina", "dose", 80, 22, 8, "Defensor", [[12, "DF118", 150]], [[9, "uso_interno", 0]], { local: "Geladeira 1" });
+      po("Vacina V4", "vacina", "dose", 110, 45, 3, "Felocell", [[6, "FC77", 90]], [[2, "uso_interno", 0]], { local: "Geladeira 1" });
+      po("Cefalexina 500 mg", "medicamento", "comprimido", 4.5, 1.6, 30, "Celesporin", [[120, "CX90", 300]], [[46, "venda", 0]], { codigo: "7890000000017" });
+      po("Dipirona injetável", "medicamento", "ml", 3, 0.9, 50, null, [[100, "DP31", 120]], [[38, "uso_interno", 0]]);
+      po("Colírio lubrificante", "medicamento", "frasco", 39.9, 18, 2, null, [[4, "CL05", -6]], [[2, "venda", 0]]);
+      po("Seringa 3 ml", "material", "un", null, 0.45, 100, null, [[300]], [[230, "uso_interno"]]);
+      po("Gaze estéril", "material", "pacote", null, 1.2, 20, null, [[60]], [[18, "uso_interno"]]);
+      po("Shampoo hipoalergênico", "higiene", "frasco", 54.9, 27, 3, null, [[8, null, 500]], [[3, "venda", 0]], { codigo: "7890000000024" });
+      po("Colar elizabetano M", "acessorio", "un", 35, 14, 2, null, [[3]], [[3, "venda"]]);
     }
     function contaPara(b, cid, acao) {
       var c = um(b.cobrancas, cid);
@@ -500,6 +572,84 @@
       if (!l.pago_em && !l.vencimento) throw erro("Informe o vencimento.");
     }
     var CONTA = {
+      estoque: function (empresa, un) { return ver(function (b) { if (!PERM.nivel(membro(b, empresa), "estoque")) throw erro(NEGA); return b.produtos.filter(function (p) { return p.empresa === empresa; }).sort(porNome).map(function (p) { return prodJson(b, p, un); }); }); },
+      produto: function (pid, un) {
+        return ver(function (b) {
+          var p = um(b.produtos, pid); if (!PERM.nivel(membro(b, p.empresa), "estoque")) throw erro(NEGA);
+          var r = prodJson(b, p, un), l = b.movimentos.filter(function (m) { return m.produto === pid && m.unidade === un; }); r.lotes = lotesDe(b, pid, un); r.quantos = l.length;
+          r.movimentos = l.map(function (m, i) { return [m, i]; }).sort(function (x, y) { return y[0].criado_em.localeCompare(x[0].criado_em) || y[1] - x[1]; }).map(function (x) {
+            var m = copia(x[0]), it = m.item && um(b.conta_itens, m.item), c = it && um(b.cobrancas, it.conta), a = m.atendimento && um(b.atendimentos, m.atendimento), pac = (a || c || {}).paciente;
+            if (!("custo" in r)) delete m.custo;
+            m.conta = c ? c.id : null; m.paciente = pac ? um(b.pacientes, pac).nome : null; m.desfeito = desfeito(b, m); m.manual = !m.item && !m.vacina && !m.estorna; return m;
+          });
+          return r;
+        });
+      },
+      salvarProduto: function (empresa, pid, d) {
+        return fazer(function (b) {
+          if (PERM.nivel(membro(b, empresa), "estoque") < 2) throw erro(NEGA);
+          var p = pid ? um(b.produtos, pid) : { id: id(), empresa: empresa, nome: "", categoria: "outro", codigo: null, marca: null, fornecedor: null, local: null, unidade: "un", preco_venda: null, custo: null, estoque_min: 0, ativo: true }, n = Object.assign({}, p, d);
+          if (!n.nome || n.nome.trim().length < 2) throw erro("Preencha o nome do produto.");
+          var outros = b.produtos.filter(function (x) { return x.empresa === empresa && x.id !== p.id; });
+          if (outros.some(function (x) { return x.nome.trim().toLowerCase() === n.nome.trim().toLowerCase(); })) throw erro("Já existe um produto com este nome.");
+          if (n.codigo && outros.some(function (x) { return x.codigo === n.codigo; })) throw erro("Outro produto já usa este código.");
+          n.estoque_min = n.estoque_min || 0; Object.assign(p, n); if (!pid) b.produtos.push(p); return p.id;
+        });
+      },
+      movimentarEstoque: function (pid, un, d) {
+        return fazer(function (b) {
+          var p = exigeEstoque(b, pid), entra = ["inicial", "compra", "devolucao"].indexOf(d.motivo) > -1, s = saldoDe(b, pid, un), m;
+          if (!(d.quantidade > 0)) throw erro("Confira a quantidade.");
+          if (!entra && d.quantidade > s) throw erro("Só há " + num(Math.max(s, 0)) + " " + p.unidade + " no estoque. Se a contagem está errada, use Contar.");
+          if (entra) { m = novoMov(b, p, un, d.quantidade, d.motivo, { lote: d.lote || null, validade: d.validade || null, observacao: d.observacao || null, custo: d.custo == null ? p.custo : d.custo }); if (d.custo != null && d.motivo !== "devolucao") p.custo = d.custo; }
+          else m = baixarEstoque(b, p, un, d.quantidade, d.motivo, { observacao: d.observacao || null }, d.lote, d.validade);
+          anotarEstoque(b, p, m, (entra ? "entrada de " : "saída de ") + num(d.quantidade) + " " + p.unidade); return saldoDe(b, pid, un);
+        });
+      },
+      contarEstoque: function (pid, un, q, obs) {
+        return fazer(function (b) {
+          var p = exigeEstoque(b, pid); if (!(q >= 0)) throw erro("Confira a quantidade contada.");
+          var d = cent(Math.abs(q - saldoDe(b, pid, un))) * (q < saldoDe(b, pid, un) ? -1 : 1); if (!d) return 0;
+          var m = d < 0 ? baixarEstoque(b, p, un, -d, "ajuste", { observacao: obs || null }) : novoMov(b, p, un, d, "ajuste", { observacao: obs || null });
+          anotarEstoque(b, p, m, "contagem deu " + num(q) + " " + p.unidade + " (" + (d > 0 ? "+" : "−") + num(Math.abs(d)) + ")"); return d;
+        });
+      },
+      desfazerMovimento: function (mid) {
+        return fazer(function (b) {
+          var m = um(b.movimentos, mid), q = membro(b, m.empresa); if (PERM.nivel(q, "estoque") < 2 && !(m.atendimento && PERM.nivel(q, "clinico") === 2)) throw erro(NEGA);
+          if (m.item) throw erro("Isto foi cobrado. Retire o item na conta e o estoque volta sozinho."); if (m.vacina) throw erro("Vacina registrada no prontuário não se desfaz por aqui. Use Contar para acertar o saldo.");
+          if (m.estorna || desfeito(b, m)) throw erro("Este movimento já foi desfeito."); if (m.quantidade > saldoDe(b, m.produto, m.unidade)) throw erro("Parte desta entrada já saiu. Use Contar para acertar o saldo.");
+          devolverEstoque(b, function (x) { return x.produto === m.produto && x.unidade === m.unidade && x.criado_em === m.criado_em && x.motivo === m.motivo && !x.item && !x.vacina && x.atendimento === m.atendimento; });
+          anotarEstoque(b, um(b.produtos, m.produto), b.movimentos[b.movimentos.length - 1], "movimento desfeito");
+        });
+      },
+      lancarProduto: function (cid, d) {
+        return fazer(function (b) {
+          var c = contaPara(b, cid, "lancar"); if (c.status !== "aberta") throw erro("A conta já foi fechada. Reabra para lançar mais itens.");
+          if (!(d.quantidade > 0)) throw erro("Confira a quantidade."); var p = prodAtivo(b, d.produto, c.empresa);
+          if (d.preco != null && p.preco_venda != null && d.preco < p.preco_venda && !acaoDe(b, c.empresa, "desconto")) throw erro("Você não tem permissão para cobrar menos que a tabela.");
+          return lancar(b, c, "manual", p.nome, null, d.preco == null ? p.preco_venda : d.preco, d.quantidade, { produto: p.id });
+        });
+      },
+      usarProduto: function (aid, d) {
+        return fazer(function (b) {
+          var a = um(b.atendimentos, aid); if (PERM.nivel(membro(b, a.empresa), "clinico") < 2) throw erro(NEGA); if (a.cancelado_em) throw erro("Este atendimento foi cancelado.");
+          if (!(d.quantidade > 0)) throw erro("Confira a quantidade."); var p = prodAtivo(b, d.produto, a.empresa);
+          if (!d.cobrar) { baixarEstoque(b, p, a.unidade, d.quantidade, "uso_clinico", { atendimento: a.id }); return; }
+          var i = lancar(b, contaDoAtendimento(b, a.tipo === "adendo" && a.original ? um(b.atendimentos, a.original) : a), "manual", p.nome, null, p.preco_venda, d.quantidade, { produto: p.id });
+          b.movimentos.forEach(function (m) { if (m.item === i) { m.motivo = "uso_clinico"; m.atendimento = a.id; } });
+        });
+      },
+      usadosNoAtendimento: function (aid) {
+        return ver(function (b) {
+          var g = {}, ordem = []; b.movimentos.forEach(function (m) {
+            if (m.atendimento !== aid || m.vacina || m.estorna || desfeito(b, m)) return; var k = [m.produto, m.item, m.criado_em].join("|"), p = um(b.produtos, m.produto);
+            if (!g[k]) { g[k] = { id: m.id, nome: p.nome, unidade: p.unidade, quantidade: 0, lotes: [], cobrado: !!m.item, criado_por: m.criado_por, criado_em: m.criado_em }; ordem.push(k); }
+            g[k].quantidade = cent(g[k].quantidade - m.quantidade); if (m.lote) g[k].lotes.push(m.lote);
+          });
+          return ordem.map(function (k) { var x = g[k]; x.lote = x.lotes.join(", ") || null; delete x.lotes; return x; });
+        });
+      },
       contas: function (empresa, unidade, aba) {
         return ver(function (b) {
           if (!veContas(b, empresa)) throw erro(NEGA);
@@ -538,6 +688,7 @@
           if (!acaoDe(b, c.empresa, "receber") && (i.origem !== "manual" || i.criado_por !== EU.id)) throw erro("Só quem recebe pagamentos retira este item.");
           if (!m) throw erro("Informe o motivo da retirada.");
           i.retirado_em = agora(); i.retirado_por = EU.id; i.motivo_retirada = m; recalcular(b, c);
+          if (i.produto) devolverEstoque(b, function (x) { return x.item === i.id; }, "Retirado da conta: " + m);
         });
       },
       fecharConta: function (cid, desc, m, venc) {
@@ -557,6 +708,7 @@
         return fazer(function (b) {
           var c = contaPara(b, cid, "receber"); if (c.pago) throw erro("Esta conta tem pagamento. Estorne antes de cancelar."); if (!m) throw erro("Informe o motivo do cancelamento.");
           c.status = "cancelada"; c.cancelada_em = agora(); c.motivo_cancelamento = m;
+          ativosDa(b, c).forEach(function (i) { if (i.produto) devolverEstoque(b, function (x) { return x.item === i.id; }, "Conta cancelada"); });
         });
       },
       receber: function (cid, l) {
@@ -798,7 +950,7 @@
       [[-1, BE, "clientes", T.tati.id, "INSERT", "Tatiane Rocha"], [-1, BE, "pacientes", A.bela.id, "INSERT", "Bela"], [0, BE, "agendamentos", at.id, "INSERT", "Kiwi"]].forEach(function (h) {
         relogio = h[0] ? dias(h[0], 16) : mais(ja, -9); anotar(b, e, h[2], h[3], h[4], h[5]); var u = b.auditoria[b.auditoria.length - 1]; u.usuario = h[1]; u.quem = um(b.equipe.map(function (q) { return { id: q.usuario, nome: q.nome }; }), h[1]).nome;
       });
-      relogio = null; b.exemplo = { dia: hojeDia(), ultima: b.auditoria.length }; return b;
+      relogio = null; semearEstoque(b); b.exemplo = { dia: hojeDia(), ultima: b.auditoria.length }; return b;
     }
 
     return Object.assign(CONTA, {
@@ -1240,6 +1392,7 @@
         try {
           var b = ler(); base(b); var a = um(b.atendimentos, aid); exigirNivel(b, a.empresa, "clinico", 2); atendimentoAberto(b, aid, a.empresa);
           a.cancelado_em = agora(); moverFila(b, a, "chegou", ["em_atendimento"]);
+          devolverEstoque(b, function (m) { return m.atendimento === a.id && !m.item; }, "Atendimento cancelado");
           var ct = contaViva(b, "atendimento", a.id);
           if (ct && a.agendamento) ct.atendimento = null;
           else if (ct && ct.status === "aberta" && !ct.pago && !ativosDa(b, ct).length) { ct.status = "cancelada"; ct.cancelada_em = agora(); ct.motivo_cancelamento = "Atendimento cancelado"; }
@@ -1267,6 +1420,11 @@
           if (!d.vacina || !d.vacina.trim()) throw erro("Preencha a vacina.", "23514");
           var x = { id: id(), empresa: empresa, atendimento: d.atendimento, paciente: d.paciente, vacina: d.vacina, fabricante: d.fabricante || null, lote: d.lote || null, validade_lote: null,
             aplicada_em: d.aplicada_em || agora().slice(0, 10), proxima_dose: d.proxima_dose || null, rotina_lembrete: null, rotina_registro: null, criado_em: agora() };
+          if (d.produto) {
+            var p = prodAtivo(b, d.produto, empresa), l = lotesDe(b, p.id, a.unidade).filter(function (y) { return !x.lote || y.lote === x.lote; })[0];
+            x.produto = p.id; if (l) { x.lote = x.lote || l.lote; x.validade_lote = l.validade; }
+            baixarEstoque(b, p, a.unidade, 1, "uso_clinico", { atendimento: a.id, vacina: x.id }, x.lote, x.validade_lote);
+          }
           b.vacinas.push(x); itemClinico(b, x, a, true); gravar(b); return espera(copia(x));
         } catch (x2) { return falha(x2); }
       },
