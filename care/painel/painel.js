@@ -329,7 +329,7 @@
   function montarMenu() {
     var seg = segmentoDe(estado.empresa.tipo), clin = seg === "clinica";
     var link = function (tela, ic, rot) { return '<a href="#' + tela + '" data-tela="' + tela + '"><svg class="cc-icone" aria-hidden="true"><use href="#i-' + ic + '"/></svg>' + rot + "</a>"; };
-    var html = link("inicio", "casa", "Início") + (ve("agenda") ? link("agenda", "agenda", "Agenda") : "") +
+    var html = link("inicio", "casa", "Início") + (ve("agenda") ? link("agenda", "agenda", "Agenda") + link("fila", "fila", "Fila") : "") +
       (ve("cadastros") ? link("clientes", "pessoas", "Clientes") + link("pacientes", "pata", clin ? "Pacientes" : "Pets") : "") +
       (clinico() ? link("atendimentos", "prontuario", "Atendimentos") : "") +
       (ve("cadastros") ? link("conexao", "conexao", "Conexão Abanô") : "") +
@@ -338,7 +338,7 @@
       link("servicos", "relatorio", "Serviços") + link("equipe", "equipe", "Equipe") + link("unidades", "predio", "Unidades") +
       link("clinica", "hospital", clin ? "Dados da clínica" : "Dados da empresa") + (gestor() ? link("historico", "relogio", "Histórico") : "");
     $("menu-itens").innerHTML = html;
-    marcarMenu();
+    marcarMenu(); contarFila();
     document.querySelectorAll("#menu a").forEach(function (l) { l.title = l.textContent.replace("Em breve", " (em breve)").trim(); });
   }
 
@@ -386,10 +386,10 @@
   });
 
   var TELAS = { inicio: telaInicio, equipe: telaEquipe, membro: telaMembro, funcionario: telaFuncionario, historico: telaHistorico, unidades: telaUnidades, clinica: telaClinica,
-    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, servicos: telaServicos, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
+    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, servicos: telaServicos, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
   var MENU_DE = { cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos", membro: "equipe", funcionario: "equipe" };
   // Área de cada tela (o prontuário tem aviso próprio)
-  var AREA = { agenda: ["agenda", "Agenda"], clientes: ["cadastros", "Clientes"], cliente: ["cadastros", "Cliente"], pacientes: ["cadastros", "Pacientes"], paciente: ["cadastros", "Paciente"], conexao: ["cadastros", "Conexão Abanô"] };
+  var AREA = { agenda: ["agenda", "Agenda"], fila: ["agenda", "Fila"], clientes: ["cadastros", "Clientes"], cliente: ["cadastros", "Cliente"], pacientes: ["cadastros", "Pacientes"], paciente: ["cadastros", "Paciente"], conexao: ["cadastros", "Conexão Abanô"] };
   var telaAtual = "inicio";
   function marcarMenu() {
     var doMenu = MENU_DE[telaAtual] || telaAtual;
@@ -402,7 +402,7 @@
     if (!TELAS[nome] || (MENU_DE[nome] && !param)) nome = "inicio";
     if (!ehClinica() && (nome === "atendimentos" || nome === "atendimento")) nome = "inicio";
     telaAtual = nome;
-    marcarMenu();
+    marcarMenu(); contarFila();
     fecharMenu();
     window.scrollTo(0, 0);
     if (AREA[nome] && !ve(AREA[nome][0])) { semAcesso($("tela"), AREA[nome][1]); return; }
@@ -742,7 +742,7 @@
     equipe: ["Equipe", ["equipe", "funcionarios"]], empresa: ["Empresa e serviços", ["empresas", "unidades", "servicos"]] };
   var OQUE_HIST = { agendamentos: "um horário de", clientes: "o cliente", pacientes: "o paciente", atendimentos: "um atendimento de", prescricoes: "a receita de", vacinas_aplicadas: "a vacina de", exames: "o exame de",
     equipe: "o acesso de", funcionarios: "o cadastro de", empresas: "os dados de", unidades: "a unidade", servicos: "o serviço", produtos: "o produto", estoque_movimentos: "o estoque", lancamentos: "o lançamento" };
-  var CAMPOS_HIST = { nome: "nome", cargo: "cargo", status: "situação", inicio: "início", fim: "fim", profissional: "profissional", preco: "preço", duracao_min: "duração", ativo: "ativo", ativa: "ativa", papel: "função principal", funcoes: "outras funções",
+  var CAMPOS_HIST = { prioridade: "prioridade", encaixe: "encaixe", motivo_cancelamento: "motivo", nome: "nome", cargo: "cargo", status: "situação", inicio: "início", fim: "fim", profissional: "profissional", preco: "preço", duracao_min: "duração", ativo: "ativo", ativa: "ativa", papel: "função principal", funcoes: "outras funções",
     permissoes: "permissões", crmv: "CRMV", plano: "plano", obito_em: "óbito", whatsapp: "WhatsApp", email: "e-mail", cpf: "CPF", cnpj: "CNPJ", cidade: "cidade", estado: "estado", endereco: "endereço", observacoes: "observações", servico: "serviço",
     especie: "espécie", raca: "raça", sexo: "sexo", nascimento: "nascimento", castrado: "castração", microchip: "microchip", pelagem: "pelagem", tipo_sanguineo: "tipo sanguíneo", cliente: "tutor", anamnese: "anamnese", exame_fisico: "exame físico",
     diagnostico: "diagnóstico", conduta: "conduta", peso_kg: "peso", temperatura_c: "temperatura", tipo: "tipo", resultado: "resultado", coletado_em: "coleta", unidade: "unidade", laboratorio: "laboratório" };
@@ -750,6 +750,7 @@
     if (v == null || v === "") return "vazio";
     if (campo === "status") return STATUS[v] || (STATUS_EXAME[v] || [v])[0];
     if (campo === "papel") return PAPEIS[v] || v;
+    if (campo === "prioridade") return PRIORIDADES[v] || v;
     if (campo === "funcoes") return v.map(function (f) { return PAPEIS[f] || f; }).join(", ") || "nenhuma";
     if (campo === "inicio" || campo === "fim") return dataHora(v);
     if (campo === "obito_em") return diaTexto(v);
@@ -772,6 +773,10 @@
     if (h.acao === "EXPORTACAO") return "exportou " + ({ clientes: "clientes e pacientes", agenda: "a agenda", vacinas: "vacinas e exames", prontuarios: "os prontuários" }[h.resumo] || "dados");
     if (h.tabela === "atendimentos" && "assinado_em" in c) return "assinou o atendimento de" + de;
     if (h.tabela === "atendimentos" && "cancelado_em" in c) return "cancelou o atendimento de" + de;
+    if (h.tabela === "agendamentos" && c.status) {
+      var st = { chegou: c.status[0] === "em_atendimento" ? "devolveu para a fila" : "registrou a chegada de", em_atendimento: "iniciou o atendimento de", concluido: "concluiu o atendimento de", cancelado: "cancelou o horário de", faltou: "marcou falta de", confirmado: "confirmou o horário de" }[c.status[1]];
+      if (st) return st + de;
+    }
     if (h.tabela === "equipe") {
       if ("aceito_em" in c) return "aceitou o convite da equipe";
       if (h.acao === "INSERT") return h.usuario === h.registro ? "entrou na equipe" : "convidou" + de;
@@ -790,6 +795,7 @@
       var v = h.campos[k], rot = CAMPOS_HIST[k];
       if (!rot) return;
       if (k === "permissoes" && v) valores.push("Permissões: " + permHist(v[1]));
+      else if (k === "motivo_cancelamento" && v) { if (v[1]) valores.push("Motivo: " + v[1]); }
       else if (v) valores.push(rot.charAt(0).toUpperCase() + rot.slice(1) + ": " + valorHist(k, v[0]) + " → " + valorHist(k, v[1]));
       else nomes.push(rot);
     });
@@ -1341,7 +1347,7 @@
   }
 
   // ---------- Etapa 3: serviços e agenda ----------
-  var STATUS = { agendado: "Agendado", confirmado: "Confirmado", chegou: "Chegou", em_atendimento: "Em atendimento", concluido: "Concluído", faltou: "Faltou", cancelado: "Cancelado" };
+  var STATUS = { agendado: "Agendado", confirmado: "Confirmado", chegou: "Aguardando", em_atendimento: "Em atendimento", concluido: "Concluído", faltou: "Faltou", cancelado: "Cancelado" };
   var SELO_STATUS = { agendado: "info", confirmado: "sucesso", chegou: "atencao", em_atendimento: "atencao", concluido: "neutro", faltou: "erro", cancelado: "neutro" };
   var DURACOES = [10, 15, 20, 30, 40, 45, 60, 90, 120, 180, 240];
   var SUGESTOES = {
@@ -1503,7 +1509,11 @@
       // Mudar status
       t.querySelectorAll("select[data-status]").forEach(function (s) {
         s.addEventListener("change", function () {
-          var antes = s.dataset.antes; s.disabled = true;
+          var antes = s.dataset.antes;
+          if (s.value === "cancelado") {
+            return pedirMotivo(s.closest("li").querySelector(".fila-opcoes"), todos.filter(function (x) { return x.id === s.dataset.status; })[0], function () { telaAgenda(t); }, function () { s.value = antes; s.focus(); });
+          }
+          s.disabled = true;
           D.editarAgendamento(s.dataset.status, { status: s.value }).then(function () { telaAgenda(t); })
             .catch(function (e) { s.value = antes; s.disabled = false; aviso($("ag-msg"), "erro", esc(traduzir(e))); });
         });
@@ -1567,12 +1577,12 @@
       }
       if ($("novo-horario")) $("novo-horario").addEventListener("click", function () { if (caixa.hidden) abrirForm(null); else $("h-fechar").click(); });
       t.querySelectorAll("[data-atender]").forEach(function (b) {
+        b.addEventListener("click", function () { atender(todos.filter(function (x) { return x.id === b.dataset.atender; })[0], b, $("ag-msg")); });
+      });
+      t.querySelectorAll("[data-chegada]").forEach(function (b) {
         b.addEventListener("click", function () {
-          var a = todos.filter(function (x) { return x.id === b.dataset.atender; })[0];
-          var tipo = a.servicos && /retorno/i.test(a.servicos.nome) ? "retorno" : a.servicos && /vacin/i.test(a.servicos.nome) ? "vacina" : a.servicos && /exame|coleta/i.test(a.servicos.nome) ? "exame" : "consulta";
-          ocupado(b, true, "Abrindo…");
-          D.editarAgendamento(a.id, { status: "em_atendimento" }).catch(function () {})
-            .then(function () { return abrirAtendimento(a.pacientes.id, { agendamento: a.id, tipo: tipo }); })
+          ocupado(b, true, "…");
+          D.editarAgendamento(b.dataset.chegada, { status: "chegou" }).then(function () { contarFila(); telaAgenda(t); })
             .catch(function (e) { ocupado(b, false); aviso($("ag-msg"), "erro", esc(traduzir(e))); });
         });
       });
@@ -1584,19 +1594,20 @@
   function corpoDia(lista) {
     if (!lista.length) return '<div class="cc-cartao vazio"><p>Nenhum horário neste dia.</p>' + (edita("agenda") ? "<p>Use <b>Novo horário</b> para marcar.</p>" : "") + "</div>";
     return '<ol class="agenda-lista">' + lista.map(function (a) {
-      var tutor = (a.pacientes && a.pacientes.clientes) || {}, zap = linkWhats(a), fechado = ["cancelado", "faltou", "concluido"].indexOf(a.status) > -1;
+      var tutor = (a.pacientes && a.pacientes.clientes) || {}, zap = linkWhats(a), fechado = ["cancelado", "faltou", "concluido"].indexOf(a.status) > -1, vem = a.status === "agendado" || a.status === "confirmado";
       return '<li class="agenda-item s-' + esc(a.status) + '"><div class="agenda-hora"><b>' + hora(a.inicio) + "</b><small>até " + hora(a.fim) + "</small></div>" +
         '<div class="agenda-info"><a class="cc-link" href="#paciente/' + esc(a.pacientes.id) + '"><b>' + esc(a.pacientes.nome) + "</b></a>" +
-        (a.origem === "abano" ? ' <span class="cc-selo cc-selo-conexao">Pelo Abanô</span>' : "") +
+        (a.origem === "abano" ? ' <span class="cc-selo cc-selo-conexao">Pelo Abanô</span>' : "") + seloEncaixe(a) + (fechado ? "" : seloPrioridade(a)) +
         "<small>" + esc([a.servicos ? a.servicos.nome : "", tutor.nome ? "Tutor: " + tutor.nome : "", a.profissional ? nomeProfissional(a.profissional) : ""].filter(Boolean).join(" · ")) + "</small>" +
-        (a.observacoes ? '<small class="agenda-obs">' + esc(a.observacoes) + "</small>" : "") + "</div>" +
+        (a.observacoes ? '<small class="agenda-obs">' + esc(a.observacoes) + "</small>" : "") + (a.motivo_cancelamento ? '<small class="agenda-obs">Motivo: ' + esc(a.motivo_cancelamento) + "</small>" : "") + "</div>" +
         '<div class="agenda-acoes">' + (edita("agenda") ? '<label class="so-leitor" for="st-' + esc(a.id) + '">Situação de ' + esc(a.pacientes.nome) + "</label>" +
         '<select id="st-' + esc(a.id) + '" class="selo-select t-' + SELO_STATUS[a.status] + '" data-status="' + esc(a.id) + '" data-antes="' + esc(a.status) + '">' + opcoes(STATUS, a.status) + "</select>"
           : '<span class="cc-selo cc-selo-' + SELO_STATUS[a.status] + '">' + esc(STATUS[a.status]) + "</span>") +
-        (zap && !fechado && edita("agenda") ? '<a class="cc-botao cc-botao-texto cc-botao-pequeno" href="' + esc(zap) + '" target="_blank" rel="noopener">Lembrar no WhatsApp</a>' : "") +
-        (!fechado && clinicoEdita() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-atender="' + esc(a.id) + '">' + icone("prontuario") + "Atender</button>" : "") +
+        (vem && edita("agenda") && isoDia(a.inicio) === isoDia(new Date()) ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-chegada="' + esc(a.id) + '">Registrar chegada</button>' : "") +
+        (zap && vem && edita("agenda") ? '<a class="cc-botao cc-botao-texto cc-botao-pequeno" href="' + esc(zap) + '" target="_blank" rel="noopener">Lembrar no WhatsApp</a>' : "") +
+        (!fechado && clinicoEdita() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-atender="' + esc(a.id) + '">' + icone("prontuario") + (a.status === "em_atendimento" ? "Continuar" : "Atender") + "</button>" : "") +
         (!fechado && edita("agenda") ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-remarcar="' + esc(a.id) + '">Remarcar</button>' : "") +
-        "</div></li>";
+        '</div><div class="fila-opcoes" hidden></div></li>';
     }).join("") + "</ol>";
   }
   function corpoSemana(lista, de) {
@@ -1611,6 +1622,250 @@
           return '<li class="s-' + esc(a.status) + '"><b>' + hora(a.inicio) + "</b> " + esc(a.pacientes.nome) + (a.servicos ? "<small>" + esc(a.servicos.nome) + "</small>" : "") + "</li>";
         }).join("") + "</ul>" : "") + "</section>";
     }).join("") + "</div>";
+  }
+
+  // ---------- Recepção e fila de atendimento ----------
+  var PRIORIDADES = ["Normal", "Prioridade", "Urgente"], SELO_PRIORIDADE = ["neutro", "atencao", "erro"];
+  var MOTIVOS = ["Tutor desmarcou", "Tutor foi embora antes de ser atendido", "Profissional indisponível", "Marcado por engano", "Outro"];
+  function minutosDesde(iso) { return iso ? Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000)) : null; }
+  function seloPrioridade(a) { return a.prioridade ? ' <span class="cc-selo cc-selo-' + SELO_PRIORIDADE[a.prioridade] + '">' + PRIORIDADES[a.prioridade] + "</span>" : ""; }
+  function seloEncaixe(a) { return a.encaixe ? ' <span class="cc-selo cc-selo-info">Encaixe</span>' : ""; }
+
+  // Cancelar sempre pede o motivo (o banco também exige)
+  function pedirMotivo(caixa, a, feito, desistiu) {
+    caixa.hidden = false;
+    caixa.innerHTML = '<form class="motivo" novalidate><b>Cancelar o horário de ' + esc(a.pacientes.nome) + '?</b><div class="cc-campos-2">' +
+      '<div class="cc-campo"><label for="mo-tipo">Motivo</label><select id="mo-tipo">' + MOTIVOS.map(function (m) { return '<option value="' + m + '"' + (a.status === "chegou" && m === MOTIVOS[1] ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select></div>" +
+      '<div class="cc-campo"><label for="mo-det">Detalhe <span class="opcional">(opcional)</span></label><input id="mo-det" maxlength="140"></div></div>' +
+      '<div class="mensagem" role="alert"></div><div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Cancelar horário</button><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button">Deixar como está</button></div></form>';
+    var f = caixa.querySelector("form");
+    $("mo-tipo").focus();
+    f.querySelector("button[type=button]").addEventListener("click", function () { caixa.innerHTML = ""; caixa.hidden = true; desistiu(); });
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var tipo = $("mo-tipo").value, det = $("mo-det").value.trim(), msg = f.querySelector(".mensagem"), b = f.querySelector("button[type=submit]");
+      if (tipo === "Outro" && !det) { aviso(msg, "erro", "Escreva o motivo no detalhe."); $("mo-det").focus(); return; }
+      ocupado(b, true, "Cancelando…");
+      D.editarAgendamento(a.id, { status: "cancelado", motivo_cancelamento: tipo === "Outro" ? det : tipo + (det ? ": " + det : "") }).then(feito)
+        .catch(function (e) { ocupado(b, false); aviso(msg, "erro", esc(traduzir(e))); });
+    });
+  }
+
+  // Atender: continua o prontuário já aberto deste horário ou abre um novo. O banco muda a situação na fila.
+  function atender(a, botao, msg) {
+    var nome = a.servicos ? a.servicos.nome : "";
+    var tipo = /retorno/i.test(nome) ? "retorno" : /vacin/i.test(nome) ? "vacina" : /exame|coleta/i.test(nome) ? "exame" : "consulta";
+    ocupado(botao, true, "Abrindo…");
+    D.atendimentoDoHorario(a.id).then(function (x) {
+      if (!x) return abrirAtendimento(a.pacientes.id, { agendamento: a.id, tipo: tipo });
+      var volta = a.status === "chegou" && edita("agenda") ? D.editarAgendamento(a.id, { status: "em_atendimento" }).catch(function () {}) : Promise.resolve();
+      return volta.then(function () { location.hash = "atendimento/" + x.id; });
+    }).catch(function (e) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(e))); });
+  }
+
+  // Número de quem espera, no menu. Atualiza sozinho: é assim que o veterinário sabe que alguém chegou.
+  function contarFila() {
+    if (document.hidden || $("painel").hidden || !estado.empresa || !estado.unidade || !ve("agenda")) return;
+    var emp = estado.empresa.id, uni = estado.unidade.id;
+    D.aguardando(emp, uni, somaDias(dia(new Date()), -1).toISOString()).then(function (l) {
+      if (estado.empresa.id !== emp || !estado.unidade || estado.unidade.id !== uni) return;
+      var s = document.querySelector('#menu a[data-tela="fila"]'); if (!s) return;
+      var c = s.querySelector(".conta"); if (c) c.remove();
+      if (l.length) s.insertAdjacentHTML("beforeend", '<span class="conta">' + l.length + '<span class="so-leitor"> aguardando</span></span>');
+    }).catch(function () {});
+  }
+  setInterval(contarFila, 60000);
+
+  var relogioFila = null;
+  function telaFila(t) {
+    var titulo = ehClinica() ? "Fila de atendimento" : "Fila";
+    if (!estado.unidade) { falhou(t, titulo, { message: "Nenhuma unidade ativa." }); return; }
+    clearInterval(relogioFila);
+    var lista = [], vez = 0, pode = edita("agenda"), profs = profissionaisAtivos();
+    var varias = estado.unidades.filter(function (u) { return u.ativa; }).length > 1;
+    t.innerHTML = cabeca(estado.empresa.nome + (varias ? " · " + estado.unidade.nome : ""), titulo,
+      pode ? '<button class="cc-botao cc-botao-principal cc-botao-pequeno" type="button" id="novo-encaixe" aria-expanded="false" aria-controls="caixa-encaixe">' + icone("mais") + "Encaixe</button>" : "") +
+      '<div class="cc-cartao" id="caixa-encaixe" hidden></div><div class="mensagem" id="fi-msg" role="alert"></div><div id="fi-lista"><p class="carregando" role="status">Carregando…</p></div>';
+
+    function naTela() { return !!$("fi-lista") && t.contains($("fi-lista")); }
+    function por(id) { return lista.filter(function (a) { return a.id === id; })[0]; }
+    function carregar(quieto) {
+      var minha = ++vez, hoje = dia(new Date()), emp = estado.empresa.id;
+      // Desde ontem, para não perder quem chegou antes da meia-noite
+      return D.agenda(emp, estado.unidade.id, somaDias(hoje, -1).toISOString(), somaDias(hoje, 1).toISOString()).then(function (l) {
+        if (minha !== vez || !naTela()) return;
+        lista = l.filter(function (a) { return new Date(a.inicio) >= hoje || ["chegou", "em_atendimento"].indexOf(a.status) > -1; });
+        desenhar();
+      }).catch(function (e) {
+        if (minha !== vez || !naTela()) return;
+        if (quieto) aviso($("fi-msg"), "atencao", "Não consegui atualizar a fila agora. Vou tentar de novo em instantes.");
+        else $("fi-lista").innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>";
+      });
+    }
+    function mudar(a, d, botao) {
+      ocupado(botao, true, "…");
+      return D.editarAgendamento(a.id, d).then(function () { aviso($("fi-msg"), "", ""); contarFila(); return carregar(); })
+        .catch(function (e) { ocupado(botao, false); aviso($("fi-msg"), "erro", esc(traduzir(e))); $("fi-msg").scrollIntoView({ block: "nearest" }); });
+    }
+
+    function linha(a) {
+      var tutor = a.pacientes.clientes || {}, st = a.status, min, tempo, acoes = "", alvo = esc(a.id);
+      var botao = function (acao, texto, tipo) { return '<button class="cc-botao cc-botao-' + (tipo || "secundario") + ' cc-botao-pequeno" type="button" data-fila="' + acao + '" data-id="' + alvo + '">' + texto + "</button>"; };
+      if (st === "chegou") {
+        min = minutosDesde(a.chegada_em);
+        tempo = "<b" + (min >= 60 ? ' class="muito"' : min >= 30 ? ' class="medio"' : "") + ">" + (min == null ? "—" : min ? duracaoTexto(min) : "Agora") + "</b><small>" + (a.chegada_em ? "desde " + hora(a.chegada_em) : "sem hora") + "</small>";
+        acoes = (clinicoEdita() ? '<label class="so-leitor" for="pr-' + alvo + '">Prioridade de ' + esc(a.pacientes.nome) + '</label><select id="pr-' + alvo + '" class="selo-select t-' + SELO_PRIORIDADE[a.prioridade || 0] + '" data-prioridade="' + alvo + '">' +
+          PRIORIDADES.map(function (p, i) { return '<option value="' + i + '"' + (i === (a.prioridade || 0) ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select>" + botao("atender", "Atender", "principal")
+          : !ehClinica() && pode ? botao("em_atendimento", "Iniciar", "principal") : "");
+      } else if (st === "em_atendimento") {
+        min = minutosDesde(a.atendimento_em);
+        tempo = "<b>" + (min == null ? "—" : min ? duracaoTexto(min) : "Agora") + "</b><small>" + (a.atendimento_em ? "desde " + hora(a.atendimento_em) : "sem hora") + "</small>";
+        acoes = clinicoEdita() ? botao("atender", "Continuar") : !ehClinica() && pode ? botao("concluido", "Concluir", "principal") : "";
+      } else if (st === "agendado" || st === "confirmado") {
+        min = minutosDesde(a.inicio);
+        tempo = "<b>" + hora(a.inicio) + "</b><small" + (min >= 10 ? ' class="medio">' + duracaoTexto(min) + " de atraso" : ">" + STATUS[st].toLowerCase()) + "</small>";
+        acoes = pode ? botao("chegou", "Registrar chegada") : "";
+      } else {
+        tempo = "<b>" + hora(a.inicio) + "</b>";
+        acoes = '<span class="cc-selo cc-selo-' + SELO_STATUS[st] + '">' + esc(STATUS[st]) + "</span>";
+      }
+      if (pode && ["concluido", "cancelado", "faltou"].indexOf(st) < 0) acoes += '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-opcoes="' + alvo + '" aria-expanded="false" aria-label="Opções de ' + esc(a.pacientes.nome) + '">Opções</button>';
+      var naFila = st === "chegou" || st === "em_atendimento";
+      return '<li class="fila-item" data-li="' + alvo + '"><div class="fila-tempo">' + tempo + '</div><div class="agenda-info">' +
+        (ve("cadastros") ? '<a class="cc-link" href="#paciente/' + esc(a.pacientes.id) + '"><b>' + esc(a.pacientes.nome) + "</b></a>" : "<b>" + esc(a.pacientes.nome) + "</b>") +
+        (st === "chegou" && clinicoEdita() ? "" : naFila ? seloPrioridade(a) : "") + seloEncaixe(a) +
+        "<small>" + esc([naFila && !a.encaixe ? "Horário " + hora(a.inicio) : "", a.servicos ? a.servicos.nome : "", tutor.nome ? "Tutor: " + tutor.nome : "", nomeProfissional(a.profissional) || (naFila ? "Sem profissional definido" : "")].filter(Boolean).join(" · ")) + "</small>" +
+        (a.observacoes ? '<small class="agenda-obs">' + esc(a.observacoes) + "</small>" : "") + (a.motivo_cancelamento ? '<small class="agenda-obs">Motivo: ' + esc(a.motivo_cancelamento) + "</small>" : "") + "</div>" +
+        '<div class="agenda-acoes">' + acoes + '</div><div class="fila-opcoes" hidden></div></li>';
+    }
+    function desenhar() {
+      var de = function () { var s = [].slice.call(arguments); return lista.filter(function (a) { return s.indexOf(a.status) > -1; }); };
+      var espera = de("chegou").sort(function (x, y) { return (y.prioridade || 0) - (x.prioridade || 0) || new Date(x.inicio) - new Date(y.inicio); });
+      var dentro = de("em_atendimento"), vem = de("agendado", "confirmado"), fim = de("concluido", "cancelado", "faltou");
+      var bloco = function (tit, l, vazio, sub) {
+        return '<section class="cc-cartao"><div class="cc-cartao-topo"><h2>' + tit + '</h2><span class="cc-selo cc-selo-' + (l.length ? "info" : "neutro") + '">' + l.length + "</span></div>" +
+          (l.length ? (sub ? '<p class="apoio fila-sub">' + sub + "</p>" : "") + '<ul class="fila">' + l.map(linha).join("") + "</ul>" : '<p class="apoio">' + vazio + "</p>") + "</section>";
+      };
+      var aberto = t.querySelector("details.fila-fim") && t.querySelector("details.fila-fim").open;
+      $("fi-lista").innerHTML = bloco("Aguardando", espera, "Ninguém esperando agora.", espera.length > 1 ? "Primeiro quem tem prioridade, depois pela hora marcada." : "") +
+        bloco("Em atendimento", dentro, "Ninguém em atendimento agora.") +
+        bloco("Ainda vão chegar hoje", vem, "Nenhum horário pela frente hoje." + (pode ? ' <a class="cc-link" href="#agenda">Marcar na agenda</a>' : "")) +
+        (fim.length ? '<details class="cc-cartao fila-fim"' + (aberto ? " open" : "") + "><summary>Encerrados hoje <span class=\"cc-selo cc-selo-neutro\">" + fim.length + '</span></summary><ul class="fila">' + fim.map(linha).join("") + "</ul></details>" : "");
+    }
+
+    function abrirOpcoes(b) {
+      var a = por(b.dataset.opcoes), caixa = b.closest("li").querySelector(".fila-opcoes"), abrir = caixa.hidden;
+      t.querySelectorAll(".fila-opcoes").forEach(function (c) { c.hidden = true; c.innerHTML = ""; });
+      t.querySelectorAll("[data-opcoes]").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
+      if (!abrir) return;
+      b.setAttribute("aria-expanded", "true"); caixa.hidden = false;
+      var op = function (acao, texto) { return '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-fila="' + acao + '" data-id="' + esc(a.id) + '">' + texto + "</button>"; };
+      var st = a.status, mao = ehClinica() && !clinicoEdita();
+      caixa.innerHTML = '<form novalidate><div class="cc-campos-2"><div class="cc-campo"><label for="op-prof">Profissional</label><select id="op-prof"><option value="">Sem profissional</option>' +
+        profs.map(function (q) { return '<option value="' + esc(q.usuario) + '"' + (q.usuario === a.profissional ? " selected" : "") + ">" + esc(q.nome) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="cc-campo"><label for="op-obs">Recado para a equipe</label><input id="op-obs" maxlength="500" placeholder="Ex.: avisou que atrasa 15 min" value="' + esc(a.observacoes || "") + '"></div></div>' +
+        '<div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Salvar</button>' +
+        (st === "chegou" ? (mao ? op("em_atendimento", "Marcar em atendimento") : "") + (a.encaixe ? "" : op("agendado", "Desfazer a chegada")) + op("cancelar", "Foi embora")
+          : st === "em_atendimento" ? op("chegou", "Voltar para a fila") + (ehClinica() ? op("concluido", "Concluir") : "")
+          : op("faltou", "Não veio") + op("cancelar", "Cancelar horário")) + "</div></form>";
+      caixa.querySelector("form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        mudar(a, { profissional: $("op-prof").value || null, observacoes: $("op-obs").value.trim() || null }, ev.target.querySelector("button[type=submit]"));
+      });
+      $("op-prof").focus();
+    }
+    $("fi-lista").addEventListener("click", function (ev) {
+      var o = ev.target.closest("[data-opcoes]"), b = ev.target.closest("[data-fila]");
+      if (o) return abrirOpcoes(o);
+      if (!b) return;
+      var a = por(b.dataset.id), acao = b.dataset.fila;
+      if (acao === "atender") return atender(a, b, $("fi-msg"));
+      if (acao === "cancelar") return pedirMotivo(b.closest(".fila-opcoes"), a, function () { contarFila(); return carregar(); }, function () { var x = t.querySelector('[data-opcoes="' + a.id + '"]'); x.setAttribute("aria-expanded", "false"); x.focus(); });
+      mudar(a, { status: acao }, b);
+    });
+    $("fi-lista").addEventListener("change", function (ev) {
+      var s = ev.target.closest("[data-prioridade]"); if (!s) return;
+      s.disabled = true;
+      D.priorizar(s.dataset.prioridade, Number(s.value)).then(function () { return carregar(); })
+        .catch(function (e) { aviso($("fi-msg"), "erro", esc(traduzir(e))); carregar(); });
+    });
+
+    // Encaixe: chegou sem horário
+    function abrirEncaixe() {
+      var caixa = $("caixa-encaixe"), fechar = function () { caixa.hidden = true; caixa.innerHTML = ""; $("novo-encaixe").setAttribute("aria-expanded", "false"); };
+      if (!caixa.hidden) return fechar();
+      caixa.hidden = false; $("novo-encaixe").setAttribute("aria-expanded", "true");
+      caixa.innerHTML = '<p class="carregando" role="status">Carregando…</p>';
+      Promise.all([D.pacientes(estado.empresa.id), D.servicos(estado.empresa.id)]).then(function (r) {
+        if (caixa.hidden) return;
+        var pac = r[0].filter(function (p) { return !p.obito_em; }), serv = r[1].filter(function (s) { return s.ativo && (!s.unidade || s.unidade === estado.unidade.id); });
+        var rapido = edita("cadastros"), novo = !pac.length && rapido;
+        caixa.innerHTML = '<div class="cc-cartao-topo"><h2>Encaixe: chegou sem horário</h2></div>' +
+          (rapido ? '<div class="segmento" role="group" aria-label="Cadastro"><button type="button" data-enc="tem" aria-pressed="' + !novo + '">Já tem cadastro</button><button type="button" data-enc="novo" aria-pressed="' + novo + '">Cadastro rápido</button></div>' : "") +
+          '<form id="form-encaixe" class="cc-campos" novalidate><div id="en-tem"' + (novo ? " hidden" : "") + '><div class="cc-campo"><label for="en-busca">Paciente</label><input id="en-busca" type="search" autocomplete="off" placeholder="Nome do animal, do tutor ou telefone">' +
+          '<select id="en-paciente" size="4" aria-label="Escolha o paciente"></select></div><p class="apoio" id="en-dica" role="status"></p></div>' +
+          '<div id="en-novo" class="cc-campos"' + (novo ? "" : " hidden") + '><div class="cc-campos-2"><div class="cc-campo"><label for="en-tutor">Nome do tutor</label><input id="en-tutor" maxlength="120" autocomplete="off"></div>' +
+          '<div class="cc-campo"><label for="en-zap">WhatsApp <span class="opcional">(opcional)</span></label><input id="en-zap" inputmode="tel" autocomplete="off" placeholder="(13) 99999-0000"></div>' +
+          '<div class="cc-campo"><label for="en-pet">Nome do animal</label><input id="en-pet" maxlength="40" autocomplete="off"></div><div class="cc-campo"><label for="en-especie">Espécie</label><select id="en-especie">' + opcoes(ESPECIES, "cachorro") + "</select></div></div>" +
+          '<p class="apoio">O resto do cadastro pode ser completado depois.</p></div>' +
+          '<div class="cc-campos-2"><div class="cc-campo"><label for="en-servico">Serviço <span class="opcional">(opcional)</span></label><select id="en-servico"><option value="">Sem serviço</option>' + serv.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nome) + "</option>"; }).join("") + "</select></div>" +
+          '<div class="cc-campo"><label for="en-prof">Profissional <span class="opcional">(opcional)</span></label><select id="en-prof"><option value="">Quem puder atender</option>' + profs.map(function (q) { return '<option value="' + esc(q.usuario) + '">' + esc(q.nome) + "</option>"; }).join("") + "</select></div></div>" +
+          '<div class="cc-campo"><label for="en-obs">Motivo da vinda <span class="opcional">(opcional)</span></label><input id="en-obs" maxlength="500" placeholder="Ex.: vomitando desde ontem"></div>' +
+          '<div class="mensagem" id="en-msg" role="alert"></div><div class="form-linha"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Colocar na fila</button><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" id="en-fechar">Fechar</button></div></form>';
+        var sel = $("en-paciente"), zaps = {};
+        var filtrarPac = function () {
+          var q = $("en-busca").value.trim().toLowerCase(), n = soDigitos(q), antes = sel.value;
+          sel.innerHTML = pac.filter(function (p) {
+            var c = p.clientes || {};
+            return !q || (p.nome + " " + (c.nome || "")).toLowerCase().indexOf(q) > -1 || (n.length > 3 && (zaps[c.id] || "").indexOf(n) > -1);
+          }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome + " · " + ((p.clientes || {}).nome || "")) + "</option>"; }).join("");
+          sel.value = antes;
+          if (q && sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0;
+          dica();
+        };
+        var dica = function () {
+          var h = lista.filter(function (a) { return a.paciente === sel.value && ["agendado", "confirmado"].indexOf(a.status) > -1; })[0];
+          $("en-dica").innerHTML = !sel.options.length ? "Ninguém encontrado." + (rapido ? " Use <b>Cadastro rápido</b>." : "") : h ? "<b>" + esc(h.pacientes.nome) + "</b> já tem horário hoje às " + hora(h.inicio) + ". Se veio para ele, use <b>Registrar chegada</b> na lista." : "";
+        };
+        D.clientes(estado.empresa.id).then(function (l) { l.forEach(function (c) { zaps[c.id] = c.whatsapp || ""; }); }).catch(function () {});
+        filtrarPac();
+        $("en-busca").addEventListener("input", filtrarPac); sel.addEventListener("change", dica);
+        caixa.querySelectorAll("[data-enc]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            novo = b.dataset.enc === "novo";
+            caixa.querySelectorAll("[data-enc]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+            $("en-tem").hidden = novo; $("en-novo").hidden = !novo; $(novo ? "en-tutor" : "en-busca").focus();
+          });
+        });
+        $("en-fechar").addEventListener("click", function () { fechar(); $("novo-encaixe").focus(); });
+        $("form-encaixe").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var msg = $("en-msg"), b = ev.target.querySelector("button[type=submit]"), z = soDigitos($("en-zap").value);
+          caixa.querySelectorAll(".com-erro").forEach(function (c) { c.classList.remove("com-erro"); });
+          var erroCampo = function (id, texto) { $(id).parentNode.classList.add("com-erro"); aviso(msg, "erro", texto); $(id).focus(); };
+          if (!novo && !sel.value) return erroCampo("en-busca", "Escolha o paciente na lista.");
+          if (novo && !$("en-tutor").value.trim()) return erroCampo("en-tutor", "Preencha o nome do tutor.");
+          if (novo && z && (z.length < 10 || z.length > 11)) return erroCampo("en-zap", "Confira o WhatsApp: DDD e número.");
+          if (novo && !$("en-pet").value.trim()) return erroCampo("en-pet", "Preencha o nome do animal.");
+          ocupado(b, true, "Colocando na fila…");
+          D.registrarEncaixe(estado.empresa.id, estado.unidade.id, { paciente: novo ? null : sel.value,
+            novo: novo ? { tutor: $("en-tutor").value.trim(), whatsapp: z ? "55" + z : null, pet: $("en-pet").value.trim(), especie: $("en-especie").value } : null,
+            servico: $("en-servico").value || null, profissional: $("en-prof").value || null, observacoes: $("en-obs").value.trim() || null })
+            .then(function () { fechar(); aviso($("fi-msg"), "", ""); contarFila(); return carregar(); })
+            .catch(function (e) { ocupado(b, false); aviso(msg, "erro", esc(traduzir(e))); });
+        });
+        $(novo ? "en-tutor" : "en-busca").focus();
+      }).catch(function (e) { caixa.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
+    }
+    if (pode) $("novo-encaixe").addEventListener("click", abrirEncaixe);
+
+    carregar();
+    // Atualiza sozinha, menos quando alguém está mexendo numa linha
+    relogioFila = setInterval(function () {
+      if (!naTela()) { clearInterval(relogioFila); return; }
+      if (document.hidden || t.querySelector(".fila-opcoes:not([hidden])") || $("fi-lista").contains(document.activeElement) || $("fi-lista").querySelector("button:disabled")) return;
+      carregar(true);
+    }, 30000);
   }
 
   // ---------- Etapa 4: prontuário ----------
@@ -1859,19 +2114,12 @@
         if (!window.confirm("Assinar o atendimento? Depois de assinado, ele não muda mais. Para acrescentar algo, será preciso criar um adendo.")) return;
         ocupado(b, true, "Assinando…");
         D.editarAtendimento(a.id, d).then(function () { return D.assinarAtendimento(a.id); })
-          .then(function () { return a.agendamento ? D.editarAgendamento(a.agendamento, { status: "concluido" }).catch(function () {}) : null; })
           .then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
       });
       $("cancelar-at").addEventListener("click", function () {
         if (!window.confirm("Cancelar este atendimento? Ele continua no histórico como cancelado.")) return;
         var b = $("cancelar-at"); ocupado(b, true, "Cancelando…");
         D.cancelarAtendimento(a.id)
-          .then(function () {
-            if (!a.agendamento) return null;
-            return D.agendamento(a.agendamento).then(function (ag) {
-              return ag && ag.status === "em_atendimento" ? D.editarAgendamento(a.agendamento, { status: "chegou" }) : null;
-            }).catch(function () {});
-          })
           .then(recarregar).catch(function (e) { ocupado(b, false); aviso($("at-msg"), "erro", esc(traduzir(e))); });
       });
       // Itens

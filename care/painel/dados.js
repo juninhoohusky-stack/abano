@@ -152,7 +152,14 @@
       },
       criarAgendamento: function (empresa, d) { d.empresa = empresa; return r(care.from("agendamentos").insert(d).select().single()); },
       editarAgendamento: function (id, d) { return r(care.from("agendamentos").update(d).eq("id", id).select().single()); },
-      agendamento: function (id) { return r(care.from("agendamentos").select("id, status").eq("id", id).single()); },
+      aguardando: function (empresa, unidade, de) { return r(care.from("agendamentos").select("id").eq("empresa", empresa).eq("unidade", unidade).eq("status", "chegou").gte("inicio", de)); },
+      priorizar: function (id, n) { return r(care.rpc("priorizar", { p_agendamento: id, p_prioridade: n })); },
+      registrarEncaixe: function (empresa, unidade, d) {
+        return r(care.rpc("registrar_encaixe", { p_empresa: empresa, p_unidade: unidade, p_paciente: d.paciente, p_novo: d.novo, p_servico: d.servico, p_profissional: d.profissional, p_observacoes: d.observacoes }));
+      },
+      atendimentoDoHorario: function (agendamento) {
+        return r(care.from("atendimentos").select("id").eq("agendamento", agendamento).is("cancelado_em", null).order("criado_em", { ascending: false }).limit(1)).then(function (l) { return l[0] || null; });
+      },
       // Início: vacinas com próxima dose nos próximos 30 dias e exames sem resultado (só equipe clínica enxerga)
       lembretes: function (empresa) {
         var hoje = new Date(), d = function (x) { return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -224,7 +231,7 @@
     // Histórico: compara com o que estava guardado, como o gatilho care._auditar faz no banco
     var AUDITA = { empresas: "empresas", unidades: "unidades", equipe: "equipe", funcionarios: "funcionarios", clientes: "clientes", pacientes: "pacientes", servicos: "servicos",
       agendamentos: "agendamentos", atendimentos: "atendimentos", prescricoes: "prescricoes", vacinas: "vacinas_aplicadas", exames: "exames" };
-    var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em"];
+    var COM_VALOR = ["nome", "cargo", "status", "inicio", "fim", "profissional", "preco", "duracao_min", "ativo", "ativa", "papel", "funcoes", "permissoes", "crmv", "plano", "obito_em", "encaixe", "prioridade", "motivo_cancelamento"];
     function anotar(b, empresa, tabela, registro, acao, resumo, campos) {
       b.auditoria = b.auditoria || [];
       var ult = b.auditoria[b.auditoria.length - 1];
@@ -305,17 +312,38 @@
       if (d.preco != null && d.preco < 0) throw erro("O preço não pode ser negativo.", "23514");
     }
     // Mesmas regras do gatilho care._regras_agendamento
-    function regrasAgendamento(b, a) {
+    // Mesmas regras do gatilho care._regras_agendamento (sql/005_recepcao_fila.sql)
+    function regrasAgendamento(b, a, v) {
       if (!b.pacientes.some(function (p) { return p.id === a.paciente && p.empresa === a.empresa; })) throw erro("Paciente não encontrado nesta empresa.");
       if (a.servico && !b.servicos.some(function (x) { return x.id === a.servico && x.empresa === a.empresa; })) throw erro("Serviço não encontrado nesta empresa.");
       if (!(new Date(a.fim) > new Date(a.inicio))) throw erro("O fim precisa ser depois do início.", "23514");
-      if (a.profissional) {
-        if (!b.equipe.some(function (q) { return q.empresa === a.empresa && q.usuario === a.profissional && q.ativo && q.aceito_em; })) throw erro("Esse profissional não está ativo na equipe.");
-        if (["cancelado", "faltou"].indexOf(a.status) < 0 && b.agendamentos.some(function (x) {
-          return x.empresa === a.empresa && x.profissional === a.profissional && x.id !== a.id && ["cancelado", "faltou"].indexOf(x.status) < 0 &&
-            new Date(x.inicio) < new Date(a.fim) && new Date(x.fim) > new Date(a.inicio);
-        })) throw erro("Esse profissional já tem um horário nesse período.");
+      var fora = function (st) { return ["cancelado", "faltou"].indexOf(st) > -1; }, antes = v ? v.status : null;
+      if (a.profissional && (!v || v.profissional !== a.profissional) && !b.equipe.some(function (q) { return q.empresa === a.empresa && q.usuario === a.profissional && q.ativo && q.aceito_em; })) throw erro("Esse profissional não está ativo na equipe.");
+      if (a.profissional && !a.encaixe && !fora(a.status) && (!v || fora(antes) || v.profissional !== a.profissional || v.inicio !== a.inicio || v.fim !== a.fim) && b.agendamentos.some(function (x) {
+        return x.empresa === a.empresa && x.profissional === a.profissional && x.id !== a.id && !x.encaixe && !fora(x.status) && new Date(x.inicio) < new Date(a.fim) && new Date(x.fim) > new Date(a.inicio);
+      })) throw erro("Esse profissional já tem um horário nesse período.");
+      a.prioridade = a.prioridade || 0;
+      if (a.prioridade !== ((v && v.prioridade) || 0) && PERM.nivel(membro(b, a.empresa), "clinico") < 2) throw erro("Só a equipe clínica define a prioridade.");
+      ["chegada_em", "atendimento_em", "concluido_em"].forEach(function (k) { a[k] = (v && v[k]) || null; });
+      if (a.status !== antes) {
+        if (a.status === "chegou") {
+          if (["agendado", "confirmado"].indexOf(antes || "agendado") > -1 && new Date(a.inicio).setHours(0, 0, 0, 0) > new Date().setHours(0, 0, 0, 0)) throw erro("Este horário é de outro dia. Remarque para hoje antes de registrar a chegada.");
+          a.chegada_em = a.chegada_em || agora(); a.atendimento_em = null; a.concluido_em = null;
+        } else if (a.status === "em_atendimento") { a.chegada_em = a.chegada_em || agora(); a.atendimento_em = a.atendimento_em || agora(); a.concluido_em = null; }
+        else if (a.status === "concluido") a.concluido_em = agora();
+        else if (a.status === "cancelado") { if (!String(a.motivo_cancelamento || "").trim()) throw erro("Informe o motivo do cancelamento."); }
+        else { a.chegada_em = null; a.atendimento_em = null; a.concluido_em = null; }
       }
+      if (a.status !== "cancelado") a.motivo_cancelamento = null;
+    }
+    function mudarHorario(b, a, d) { var n = Object.assign({}, a, d); regrasAgendamento(b, n, a); Object.assign(a, n); }
+    // Como o gatilho care._atendimento_move_fila: o prontuário muda a situação do horário
+    function moverFila(b, at, para, de) {
+      var g = at.agendamento && b.agendamentos.filter(function (x) { return x.id === at.agendamento; })[0];
+      if (!g || de.indexOf(g.status) < 0) return;
+      if (para === "chegou" && b.atendimentos.some(function (x) { return x.agendamento === g.id && x !== at && !x.cancelado_em; })) return;
+      mudarHorario(b, g, { status: para });
+      if (para === "em_atendimento" && !g.profissional) { try { mudarHorario(b, g, { profissional: at.profissional }); } catch (x) {} }
     }
     function comJuncao(b, a) {
       var p = b.pacientes.filter(function (x) { return x.id === a.paciente; })[0] || {};
@@ -586,8 +614,8 @@
         try {
           var b = ler(); base(b); exigirNivel(b, empresa, "agenda", 2);
           var a = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, servico: d.servico || null, profissional: d.profissional || null,
-            inicio: d.inicio, fim: d.fim, status: "agendado", origem: "care", observacoes: d.observacoes || null, criado_em: agora() };
-          regrasAgendamento(b, a); b.agendamentos.push(a); gravar(b); return espera(comJuncao(b, a));
+            inicio: d.inicio, fim: d.fim, status: "agendado", origem: "care", observacoes: d.observacoes || null, encaixe: false, criado_em: agora() };
+          regrasAgendamento(b, a, null); b.agendamentos.push(a); gravar(b); return espera(comJuncao(b, a));
         } catch (x) { return falha(x); }
       },
       exportar: function (empresa, tipo) {
@@ -626,14 +654,49 @@
           });
         } catch (x) { return falha(x); }
       },
-      agendamento: function (aid) {
-        try { var b = ler(); base(b); var a = um(b.agendamentos, aid); exigirNivel(b, a.empresa, "agenda", 1); return espera({ id: a.id, status: a.status }); } catch (x) { return falha(x); }
+      aguardando: function (empresa, unidade, de) {
+        try {
+          var b = ler(); base(b); exigirNivel(b, empresa, "agenda", 1);
+          return espera(b.agendamentos.filter(function (a) { return a.empresa === empresa && a.unidade === unidade && a.status === "chegou" && new Date(a.inicio) >= new Date(de); }).map(function (a) { return { id: a.id }; }));
+        } catch (x) { return falha(x); }
+      },
+      priorizar: function (aid, n) {
+        try {
+          var b = ler(); base(b); var a = um(b.agendamentos, aid); exigirNivel(b, a.empresa, "agenda", 1);
+          mudarHorario(b, a, { prioridade: n }); gravar(b); return espera();
+        } catch (x) { return falha(x); }
+      },
+      registrarEncaixe: function (empresa, unidade, d) {
+        try {
+          var b = ler(); base(b); exigirNivel(b, empresa, "agenda", 2);
+          var pid = d.paciente, n = d.novo, igual = function (x, y) { return String(x).trim().toLowerCase() === String(y).trim().toLowerCase(); };
+          if (!pid) {
+            if (PERM.nivel(membro(b, empresa), "cadastros") < 2) throw erro("Você não tem permissão para cadastrar clientes.");
+            if (!n || !n.tutor || !n.pet) throw erro("Preencha o nome do tutor e do animal.");
+            var c = n.whatsapp && b.clientes.filter(function (x) { return x.empresa === empresa && x.whatsapp === n.whatsapp && igual(x.nome, n.tutor); })[0];
+            if (!c) { c = { id: id(), empresa: empresa, tutor: null, vinculo: null, nome: n.tutor, whatsapp: n.whatsapp || null, email: null, cpf: null, cidade: null, estado: null, endereco: null, observacoes: null, criado_em: agora() }; b.clientes.push(c); }
+            var p = b.pacientes.filter(function (x) { return x.cliente === c.id && igual(x.nome, n.pet) && !x.obito_em; })[0];
+            if (!p) { p = { id: id(), empresa: empresa, cliente: c.id, pet: null, nome: n.pet, especie: n.especie, raca: null, sexo: null, nascimento: null, castrado: null, criado_em: agora() }; b.pacientes.push(p); }
+            pid = p.id;
+          }
+          if (b.agendamentos.some(function (a) { return a.empresa === empresa && a.paciente === pid && ["chegou", "em_atendimento"].indexOf(a.status) > -1 && Date.now() - new Date(a.chegada_em) < 864e5; })) throw erro("Este paciente já está na fila.");
+          var sv = b.servicos.filter(function (x) { return x.id === d.servico; })[0], i = new Date();
+          var novo = { id: id(), empresa: empresa, unidade: unidade, paciente: pid, servico: d.servico || null, profissional: d.profissional || null, inicio: i.toISOString(), fim: new Date(i.getTime() + ((sv && sv.duracao_min) || 30) * 60000).toISOString(),
+            status: "chegou", origem: "care", encaixe: true, observacoes: d.observacoes || null, criado_em: agora() };
+          regrasAgendamento(b, novo, null); b.agendamentos.push(novo); gravar(b); return espera(novo.id);
+        } catch (x) { return falha(x); }
+      },
+      atendimentoDoHorario: function (aid) {
+        try {
+          var b = ler(); base(b); exigirNivel(b, um(b.agendamentos, aid).empresa, "clinico", 1);
+          var l = b.atendimentos.filter(function (x) { return x.agendamento === aid && !x.cancelado_em; });
+          return espera(l.length ? { id: l[l.length - 1].id } : null);
+        } catch (x) { return falha(x); }
       },
       editarAgendamento: function (aid, d) {
         try {
           var b = ler(); base(b); var a = um(b.agendamentos, aid); exigirNivel(b, a.empresa, "agenda", 2);
-          var novo = Object.assign({}, a, d); regrasAgendamento(b, novo);
-          Object.keys(d).forEach(function (k) { a[k] = d[k]; }); gravar(b); return espera(comJuncao(b, a));
+          mudarHorario(b, a, d); gravar(b); return espera(comJuncao(b, a));
         } catch (x) { return falha(x); }
       },
       atendimentos: function (empresa, unidade) {
@@ -674,7 +737,7 @@
           var a = { id: id(), empresa: empresa, unidade: d.unidade, paciente: d.paciente, agendamento: d.agendamento || null, profissional: EU.id, original: d.original || null,
             tipo: d.tipo || "consulta", realizado_em: agora(), peso_kg: null, temperatura_c: null, anamnese: d.anamnese || null, exame_fisico: null, diagnostico: null, conduta: null,
             assinado_em: null, cancelado_em: null, criado_em: agora() };
-          b.atendimentos.push(a); gravar(b); return espera(copia(a));
+          b.atendimentos.push(a); moverFila(b, a, "em_atendimento", ["agendado", "confirmado", "chegou"]); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
       editarAtendimento: function (aid, d) {
@@ -688,13 +751,13 @@
         try {
           var b = ler(); base(b); var a = um(b.atendimentos, aid); exigirNivel(b, a.empresa, "clinico", 2); atendimentoAberto(b, aid, a.empresa);
           if (!PERM.acao(membro(b, a.empresa), "assinar")) throw erro("Você não tem permissão para assinar atendimentos.");
-          a.assinado_em = agora(); a.profissional = EU.id; gravar(b); return espera(copia(a));
+          a.assinado_em = agora(); a.profissional = EU.id; moverFila(b, a, "concluido", ["agendado", "confirmado", "chegou", "em_atendimento"]); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
       cancelarAtendimento: function (aid) {
         try {
           var b = ler(); base(b); var a = um(b.atendimentos, aid); exigirNivel(b, a.empresa, "clinico", 2); atendimentoAberto(b, aid, a.empresa);
-          a.cancelado_em = agora(); gravar(b); return espera(copia(a));
+          a.cancelado_em = agora(); moverFila(b, a, "chegou", ["em_atendimento"]); gravar(b); return espera(copia(a));
         } catch (x) { return falha(x); }
       },
       criarPrescricao: function (empresa, d) {

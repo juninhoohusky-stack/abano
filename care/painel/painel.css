@@ -506,3 +506,21 @@ a.ajuda { color: var(--verde-texto); justify-self: start; }
 .hist small { font-size: 13px; line-height: 18px; color: var(--texto-apoio); overflow-wrap: anywhere; } .hist .cc-link { font-size: 13px; flex: none; }
 @media (max-width: 600px) { .perm:not(label) { flex-direction: column; align-items: stretch; } .perm .segmento { display: flex; } .perm .segmento button { flex: 1; } .hist-filtros select { flex: 1 1 100%; } }
 @media (prefers-reduced-motion: reduce) { .interruptor, .interruptor::after { transition: none; } }
+
+/* ===== Fila de atendimento (18/12/2026) ===== */
+.cc-menu a .conta { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #fff; color: var(--petroleo-escuro); font: 700 12px/20px var(--font-corpo); text-align: center; position: relative; }
+#fi-lista { display: grid; gap: 16px; }
+.fila { list-style: none; margin: 0; padding: 0; }
+.fila-item { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 0; }
+.fila-item + .fila-item { border-top: 1px solid var(--linha); }
+.fila-tempo b { display: block; font: 700 15px/20px var(--font-titulo); font-variant-numeric: tabular-nums; } .fila-tempo small { display: block; font-size: 12px; line-height: 16px; color: var(--texto-apoio); }
+.fila-tempo .medio { color: var(--atencao); } .fila-tempo .muito { color: var(--erro); }
+.fila-sub { margin: 0 0 4px; }
+.fila-opcoes { grid-column: 1 / -1; background: var(--fundo); border-radius: 12px; padding: 14px; margin-top: 8px; }
+.fila-opcoes form { display: grid; gap: 12px; } .fila-opcoes .form-linha { flex-wrap: wrap; }
+.fila-fim summary { cursor: pointer; font: 700 15px/24px var(--font-titulo); } .fila-fim summary:focus-visible { outline: none; border-radius: 8px; box-shadow: 0 0 0 3px var(--foco); } .fila-fim .fila { margin-top: 8px; }
+#caixa-encaixe .segmento { margin-bottom: 14px; } #en-dica { margin: 6px 0 0; } #en-dica:empty { display: none; }
+@media (min-width: 901px) { .painel.menu-recolhido .cc-menu a { position: relative; } .painel.menu-recolhido .cc-menu a .conta { position: absolute; top: 2px; right: 4px; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; } }
+.fila-item .agenda-acoes { gap: 8px; }
+@media (max-width: 1180px) { .fila-item .agenda-acoes { grid-column: 2 / -1; justify-content: flex-start; } }
+@media (max-width: 700px) { .fila-item { grid-template-columns: 74px minmax(0, 1fr); } .fila-opcoes .cc-campos-2 { grid-template-columns: 1fr; } }
