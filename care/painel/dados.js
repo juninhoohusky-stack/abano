@@ -110,6 +110,8 @@
         });
       },
       aceitarTermos: function (versao, comunidade) { return r(care.rpc("aceitar_termos", { p_versao: versao, p_comunidade: !!comunidade })); },
+      // Registro de quem abriu o painel (sql/010). Nunca atrapalha o uso: se falhar, segue em silêncio
+      registrarAcesso: function (empresa) { return r(care.rpc("registrar_acesso", { p_empresa: empresa || null })).catch(function () {}); },
       aoSair: function (fn) { sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") fn(); }); },
       sair: function () { return sb.auth.signOut(); },
       empresas: function () { return r(care.from("empresas").select("*").order("nome")); },
@@ -794,6 +796,7 @@
       sessao: function () { var e = copia(EU); e.meta = {}; return espera(e); },
       // Na demonstração, ?aceite=1 mostra a tela de aceite (como quem entrou pelo Google)
       // Na demonstração: b.semEmail mostra a tela de confirmar e-mail; o código é 123456
+      registrarAcesso: function () { return Promise.resolve(); },
       minhaConta: function () { var b = ler(); return espera({ ativa: !b.semAceite, comunidade: !b.semAceite && !b.soCare, verificado: !b.semEmail }); },
       enviarCodigo: function () { return espera(); },
       confirmarCodigo: function (email, codigo) {

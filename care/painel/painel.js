@@ -83,6 +83,7 @@
       if (!eu) { mostrar("tela-entrar"); return; }
       estado.eu = eu;
       D.aoSair(function () { location.reload(); });
+      estado.acesso = D.registrarAcesso();
       return D.marcarSeVeioPorEmail().then(function () { return conferirConta(); });
     }).catch(function (e) {
       mostrar("tela-entrar");
@@ -342,6 +343,8 @@
 
   // ---------- Painel ----------
   function abrirEmpresa() {
+    var aberta = estado.empresa.id;
+    (estado.acesso || Promise.resolve()).then(function () { estado.acesso = D.registrarAcesso(aberta); });
     localStorage.setItem("care-empresa", estado.empresa.id);
     return Promise.all([D.unidades(estado.empresa.id), D.equipe(estado.empresa.id)]).then(function (r) {
       estado.unidades = r[0]; estado.equipe = r[1];

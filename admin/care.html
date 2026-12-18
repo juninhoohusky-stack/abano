@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<base href="/">
+<title>Abanô Care: cadastros e acessos | Abanô</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=20261216a">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="lista.js?v=20261121" defer></script>
+<style>
+  .painel{max-width:1120px;margin:0 auto;padding:var(--e-8) var(--e-6) var(--e-10)}
+  .topo-admin{display:flex;align-items:center;justify-content:space-between;gap:var(--e-4);max-width:1120px;margin:0 auto;padding:var(--e-3) var(--e-6)}
+  .topo-admin .quem{font-size:var(--t-sm);color:var(--suave);display:flex;align-items:center;gap:var(--e-3)}
+  h1{font-size:var(--t-h2);margin:var(--e-1) 0 var(--e-2)}
+  .sub{color:var(--suave);margin-bottom:var(--e-6)}
+  .caixa{padding:var(--e-10) var(--e-6);border-radius:var(--raio);background:var(--superficie);box-shadow:var(--sombra);text-align:center;max-width:520px;margin:var(--e-10) auto}
+  .caixa p{color:var(--suave);margin:var(--e-2) 0 var(--e-5)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,40vw),1fr));gap:var(--e-3);margin-bottom:var(--e-5)}
+  .kpi{padding:var(--e-5);border-radius:var(--raio-md);background:var(--superficie);box-shadow:var(--sombra)}
+  .kpi b{display:block;font-size:var(--t-h3);font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tinta)}
+  .kpi span{display:block;margin-top:var(--e-1);font-size:var(--t-sm);line-height:1.35;color:var(--suave);font-weight:600}
+  .kpi{display:flex;flex-direction:column;justify-content:flex-start;border:0;text-align:left;font:inherit;cursor:pointer}
+  .kpi:focus-visible,.care-abas button:focus-visible,.care-busca:focus-visible,.periodo select:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+  .card{padding:var(--e-4) var(--e-5);border-radius:var(--raio-md);background:var(--superficie);box-shadow:var(--sombra)}
+  .care-barra{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e-3);margin-bottom:var(--e-3)}
+  .care-abas{display:flex;gap:4px;padding:3px;border-radius:var(--raio-pill);background:var(--areia)}
+  .care-abas button{border:0;background:none;min-height:34px;padding:0 var(--e-3);border-radius:var(--raio-pill);font:700 var(--t-sm)/1 inherit;font-family:inherit;color:var(--suave);cursor:pointer;white-space:nowrap}
+  .care-abas button[aria-selected=true]{background:var(--superficie);color:var(--tinta)}
+  .care-busca{flex:1;min-width:160px;min-height:38px;padding:0 var(--e-3);border:1px solid var(--linha,#ddd);border-radius:var(--raio-pill);background:var(--superficie);color:var(--tinta);font:inherit;font-size:var(--t-sm)}
+  .periodo{display:flex;align-items:center;gap:var(--e-3);margin:0 0 var(--e-4)}
+  .periodo select{min-height:36px;padding:0 var(--e-3);border:1px solid var(--linha,#ddd);border-radius:var(--raio-pill);background:var(--superficie);color:var(--tinta);font:inherit;font-size:var(--t-sm)}
+  .periodo button{border:0;background:none;padding:8px;color:var(--tinta);font:inherit;font-size:var(--t-sm);font-weight:700;text-decoration:underline;cursor:pointer}
+  .care-lista{list-style:none;margin:0;padding:0}
+  .care-lista li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) minmax(0,1fr);gap:4px var(--e-4);padding:12px 0;font-size:var(--t-sm);line-height:1.45}
+  .care-lista li+li{border-top:1px solid var(--areia)}
+  .care-lista li>div{min-width:0;overflow-wrap:anywhere}
+  .care-lista b{display:block;font-size:var(--t-ui);font-weight:800}
+  .care-lista small,.care-lista span{display:block;color:var(--suave);font-size:var(--t-sm)}
+  .care-lista .fim{text-align:right;font-variant-numeric:tabular-nums}
+  .etq{display:inline-block !important;padding:1px 8px;border-radius:var(--raio-pill);background:var(--areia);color:var(--tinta) !important;font-size:var(--t-xs) !important;font-weight:700}
+  .vazio{color:var(--suave);font-size:var(--t-ui);margin:0;padding:var(--e-4) 0}
+  .nota{font-size:var(--t-xs);color:var(--suave);margin-top:var(--e-4)}
+  .nav-admin{display:flex;gap:var(--e-2);margin-bottom:var(--e-4);flex-wrap:wrap}
+  .nav-admin a{display:inline-flex;align-items:center;min-height:40px;padding:0 var(--e-4);border-radius:var(--raio-pill);background:var(--superficie);box-shadow:var(--sombra);font-weight:800;text-decoration:none;color:var(--tinta)}
+  .nav-admin a[aria-current=page]{background:var(--marca);color:var(--sobre-marca)}
+  [hidden]{display:none !important}
+  @media (max-width:800px){.kpi{padding:var(--e-4)}.kpi b{font-size:var(--t-h4)}.painel{padding:var(--e-6) var(--e-4) var(--e-8)}.topo-admin{padding:var(--e-3) var(--e-4)}}
+  @media (max-width:640px){.care-lista li{grid-template-columns:minmax(0,1fr)}.care-lista .fim{text-align:left}.care-abas{width:100%}.care-abas button{flex:1;padding:0 6px}.card{padding:var(--e-2) var(--e-4)}.care-busca{flex:1 1 100%}}
+</style>
+<script>if (window.top !== window.self) { document.documentElement.style.visibility = "hidden"; try { window.top.location.href = window.location.href; } catch (e) {} }</script>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-admin">
+    <a href="index.html" class="topo-logo" aria-label="Abanô, página inicial"><img src="logo-pata.svg" alt="" width="38" height="38"><span class="logo-nome" aria-hidden="true">aban<span class="logo-o">o<svg viewBox="0 0 26 13" aria-hidden="true"><ellipse cx="4.6" cy="8.2" rx="3.6" ry="3.9"/><ellipse cx="13" cy="4.4" rx="3.7" ry="4.1"/><ellipse cx="21.4" cy="8.2" rx="3.6" ry="3.9"/></svg></span></span></a>
+    <div class="quem" id="quem" hidden><span id="quem-email"></span><button class="btn btn-sec" id="sair" type="button">Sair</button></div>
+  </div>
+</header>
+
+<main class="painel">
+  <nav class="nav-admin" aria-label="Área administrativa">
+    <a href="admin/moderacao.html">Moderação</a>
+    <a href="admin/care.html" aria-current="page">Abanô Care</a>
+    <a href="admin/influencers.html">Pet Influencers</a>
+    <a href="admin/achadinhos.html">Achadinhos</a>
+    <a href="admin/pesquisa.html">Pesquisa dos Huskies</a>
+  </nav>
+  <h1>Abanô Care: cadastros e acessos</h1>
+  <p class="sub">Quem se cadastrou, quais empresas foram criadas e quem está usando o sistema.</p>
+
+  <div class="caixa" id="tela-entrar" hidden>
+    <h2>Entre para ver os cadastros</h2>
+    <p>Só administradores do Abanô têm acesso.</p>
+    <button class="btn" id="entrar" type="button">Entrar com o Google</button>
+  </div>
+  <div class="caixa" id="tela-negado" hidden>
+    <h2>Acesso restrito</h2>
+    <p>Esta conta não está na lista de administradores. Saia e entre com a conta de administração do Abanô.</p>
+  </div>
+  <div class="caixa" id="tela-erro" hidden><h2>Não deu para carregar</h2><p id="erro-msg"></p><button class="btn btn-sec" id="de-novo" type="button">Tentar de novo</button></div>
+  <p class="vazio" id="tela-carregando" role="status">Carregando…</p>
+
+  <section id="tela-dados" hidden>
+    <div class="periodo">
+      <select id="dias" aria-label="Período"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Último ano</option></select>
+      <button type="button" id="atualizar">Atualizar</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="care-barra">
+      <div class="care-abas" role="tablist" aria-label="Lista">
+        <button type="button" role="tab" aria-selected="true" aria-controls="lista" data-aba="empresas">Empresas</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="lista" data-aba="contas">Pessoas</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="lista" data-aba="historico">Acessos</button>
+      </div>
+      <input type="search" class="care-busca" id="busca" placeholder="Buscar nome, empresa ou e-mail" aria-label="Buscar">
+    </div>
+    <div class="card" id="lista" role="tabpanel" aria-live="polite"></div>
+    <p class="nota" id="nota"></p>
+  </section>
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, { auth: { flowType: "pkce", persistSession: true, detectSessionInUrl: true } });
+  var $ = function (id) { return document.getElementById(id); };
+  var telas = ["tela-entrar", "tela-negado", "tela-erro", "tela-carregando", "tela-dados"];
+  function mostrar(id) { telas.forEach(function (t) { $(t).hidden = t !== id; }); }
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var num = function (n) { return Number(n || 0).toLocaleString("pt-BR"); };
+  var qtd = function (n, um, varios) { return num(n) + " " + (Number(n) === 1 ? um : varios); };
+  var liso = function (s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+  var PLANO = { teste: "Em teste", start: "Start", pro: "Pro", business: "Business", suspenso: "Suspenso" };
+  var dados = null, aba = "empresas", filtro = "", pedido = 0;
+
+  function dia(x) { return new Date(x).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }); }
+  function quando(x) { return x ? new Date(x).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
+  function idade(x) {
+    var f = { timeZone: "America/Sao_Paulo" }, d = function (y) { return Date.parse(new Date(y).toLocaleDateString("en-CA", f) + "T12:00:00Z"); };
+    var n = Math.round((d(Date.now()) - d(x)) / 864e5);
+    return n <= 0 ? "criada hoje" : n === 1 ? "há 1 dia" : "há " + num(n) + " dias";
+  }
+
+  var LINHA = {
+    empresas: function (e) {
+      var tel = String(e.whatsapp || "").replace(/\D/g, ""); if (tel.length === 10 || tel.length === 11) tel = "55" + tel;
+      return "<div><b>" + esc(e.nome) + '</b><span class="etq">' + esc(PLANO[e.plano] || e.plano) + "</span><small>" + esc([e.cidade, e.estado].filter(Boolean).join(", ")) + "</small></div>" +
+        "<div>" + esc(e.dono || "Sem nome") + '<small><a href="mailto:' + esc(e.email) + '">' + esc(e.email) + "</a></small>" +
+        (tel ? '<small><a href="https://wa.me/' + esc(tel) + '" target="_blank" rel="noopener">Abrir WhatsApp</a></small>' : "") +
+        "<small>" + qtd(e.pessoas, "pessoa", "pessoas") + " · " + qtd(e.clientes, "cliente", "clientes") + " · " + qtd(e.pacientes, "animal", "animais") + " · " + qtd(e.agendamentos, "horário", "horários") + "</small></div>" +
+        '<div class="fim">' + dia(e.criado_em) + "<small>" + idade(e.criado_em) + "</small><small>" + (e.ultimo_acesso ? "Último acesso " + quando(e.ultimo_acesso) : "Sem acesso registrado") + "</small></div>";
+    },
+    contas: function (c) {
+      return "<div><b>" + esc(c.nome || "Sem nome") + '</b><small><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a></small></div>" +
+        "<div>" + (c.empresas.length ? esc(c.empresas.join(", ")) : '<span class="etq">Sem empresa</span>') + (c.confirmado ? "" : "<small>E-mail ainda não confirmado</small>") + "</div>" +
+        '<div class="fim">' + dia(c.criada_em) + "<small>" + (c.ultimo_acesso ? "Último acesso " + quando(c.ultimo_acesso) : c.ultimo_login ? "Último login " + quando(c.ultimo_login) : "Nunca entrou") + "</small></div>";
+    },
+    historico: function (h) {
+      return "<div><b>" + esc(h.nome || "Sem nome") + "</b><small>" + esc(h.email) + "</small></div><div>" + (h.empresa ? esc(h.empresa) : "<small>Ainda sem empresa</small>") + "</div>" +
+        '<div class="fim">' + quando(h.em) + "<small>" + (h.novo_login ? "Fez login" : "Voltou, já conectado") + "</small></div>";
+    }
+  };
+  var VAZIO = { empresas: "Nenhuma empresa cadastrada ainda.", contas: "Nenhuma pessoa cadastrada ainda.", historico: "Nenhum acesso neste período." };
+  var NOTA = {
+    empresas: "Todas as empresas, da mais nova para a mais antiga. Aqui só aparecem quantidades: clientes, animais e prontuários de cada empresa não são mostrados.",
+    contas: "Todas as pessoas que têm conta no Care, da mais nova para a mais antiga.",
+    historico: "Acessos do período escolhido. Um registro a cada 30 minutos, no máximo, por pessoa. Guardado por 12 meses."
+  };
+
+  function listar() {
+    var itens = dados[aba] || [], f = liso(filtro.trim());
+    var achados = f ? itens.filter(function (i) { return liso([i.nome, i.email, i.dono, i.empresa, i.cidade].concat(i.empresas || []).join(" ")).indexOf(f) > -1; }) : itens;
+    $("lista").innerHTML = achados.length ? '<ul class="care-lista">' + achados.map(function (i) { return "<li>" + LINHA[aba](i) + "</li>"; }).join("") + "</ul>" : '<p class="vazio">' + (f ? "Nada encontrado com essa busca." : VAZIO[aba]) + "</p>";
+    $("nota").textContent = NOTA[aba] + (itens.length >= 500 ? " Mostrando os 500 mais recentes." : "");
+    document.querySelectorAll("[role=tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.aba === aba)); });
+  }
+  function desenhar() {
+    $("kpis").innerHTML = [
+      ["empresas", num(dados.empresas_total), "empresas, " + qtd(dados.empresas_novas, "nova", "novas") + " no período"],
+      ["contas", num(dados.contas_total), "pessoas com conta, " + num(dados.sem_empresa) + " sem empresa"],
+      ["historico", num(dados.logins), "logins no período"],
+      ["historico", num(dados.ativas), "empresas que usaram no período"]
+    ].map(function (k) { return '<button type="button" class="kpi" data-aba="' + k[0] + '"><b>' + k[1] + "</b><span>" + esc(k[2]) + "</span></button>"; }).join("");
+    listar();
+  }
+  function carregar() {
+    var meu = ++pedido;
+    if (!dados) mostrar("tela-carregando");
+    sb.schema("care").rpc("admin_resumo", { p_dias: Number($("dias").value) }).then(function (res) {
+      if (meu !== pedido) return;
+      if (res.error) {
+        if (res.error.code === "42501") { mostrar("tela-negado"); return; }
+        $("erro-msg").textContent = /admin_resumo/.test(res.error.message || "") ? "Falta rodar o arquivo 010_registro_acessos.sql no Supabase." : "Confira a internet e tente de novo.";
+        mostrar("tela-erro"); return;
+      }
+      dados = res.data; desenhar(); mostrar("tela-dados");
+    });
+  }
+
+  document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-aba]"); if (b && dados) { aba = b.dataset.aba; listar(); } });
+  $("busca").addEventListener("input", function () { filtro = this.value; listar(); });
+  $("dias").addEventListener("change", carregar);
+  $("atualizar").addEventListener("click", carregar);
+  $("de-novo").addEventListener("click", carregar);
+  $("entrar").addEventListener("click", function () {
+    sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/admin/care.html", queryParams: { prompt: "select_account" } } });
+  });
+  $("sair").addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); });
+
+  sb.auth.getSession().then(function (r) {
+    var s = r.data.session;
+    if (!s) { mostrar("tela-entrar"); return; }
+    $("quem").hidden = false;
+    $("quem-email").textContent = s.user.email;
+    carregar();
+  });
+});
+</script>
+</body>
+</html>
