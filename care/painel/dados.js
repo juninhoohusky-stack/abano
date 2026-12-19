@@ -117,6 +117,19 @@
       // Plano e prazo (sql/011). Banco ainda sem o arquivo, ou sem internet: segue sem mostrar nada
       assinatura: function (empresa) { return r(care.rpc("minha_assinatura", { p_empresa: empresa })).catch(function () { return null; }); },
       escolherPlano: function (empresa, plano) { return r(care.rpc("escolher_plano", { p_empresa: empresa, p_plano: plano })); },
+      // Mensalidade (sql/015): quem fala com o Asaas é a função care-pagamento, no servidor
+      pagamento: function (empresa, acao, extra) {
+        return sb.auth.getSession().then(function (x) {
+          var s = x.data.session; if (!s) throw erro("Sua sessão expirou. Saia e entre de novo.");
+          return fetch(SUPABASE_URL + "/functions/v1/care-pagamento", { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_CHAVE, Authorization: "Bearer " + s.access_token },
+            body: JSON.stringify(Object.assign({ empresa: empresa, acao: acao }, extra)) });
+        }).then(function (p) {
+          return p.json().catch(function () { return {}; }).then(function (j) {
+            if (p.ok && j.assinatura) return j.assinatura;
+            throw erro(j.erro || "O pagamento ainda não está disponível. Tente de novo em instantes.");
+          });
+        });
+      },
       empresas: function () { return r(care.from("empresas").select("*").order("nome")); },
       criarEmpresa: function (d) { return r(care.from("empresas").insert(d).select().single()); },
       editarEmpresa: function (id, d) { return r(care.from("empresas").update(d).eq("id", id).select().single()); },
@@ -370,7 +383,13 @@
       var ate = new Date(); ate.setDate(ate.getDate() + 12);
       return Object.assign({ situacao: "teste", dias: 12, ate: ate.getFullYear() + "-" + ("0" + (ate.getMonth() + 1)).slice(-2) + "-" + ("0" + ate.getDate()).slice(-2), motivo: null, escolhido: (b.planos || {})[empresa] || null,
         cobranca: false, trava_em: null, bloqueada: false, pessoas: b.equipe.filter(function (q) { return q.empresa === empresa && q.ativo && q.aceito_em; }).length,
-        planos: [{ id: "start", nome: "Start", preco: 149.9, pessoas: 2 }, { id: "pro", nome: "Pro", preco: 249.9, pessoas: 5 }, { id: "business", nome: "Business", preco: 399.9, pessoas: 10 }] }, b.situacaoTeste);
+        planos: [{ id: "start", nome: "Start", preco: 149.9, pessoas: 2 }, { id: "pro", nome: "Pro", preco: 249.9, pessoas: 5 }, { id: "business", nome: "Business", preco: 399.9, pessoas: 10 }] }, b.situacaoTeste, b.pagamentoTeste ? { pagamento: pagamentoDemo(b, empresa) } : null,
+        (b.pagos || {})[empresa] ? { situacao: "ativa", ate: b.pagos[empresa].ate, plano: b.pagos[empresa].plano } : null);
+    }
+    // Pagamento só aparece na demonstração com b.pagamentoTeste ligado (usado nos testes do painel)
+    function pagamentoDemo(b, empresa) {
+      var p = (b.pagamentos || {})[empresa] || {}, e = b.empresas.filter(function (x) { return x.id === empresa; })[0] || {};
+      return { modo: "teste", desde: null, documento: e.cnpj || e.cpf || null, contrato: p.contrato || null, aguardando: p.aguardando || null, mensalidades: p.mensalidades || [] };
     }
     function papelDe(b, empresa) { var m = membro(b, empresa); return m ? m.papel : null; }
     function exigir(b, empresa, papeis) {
@@ -1081,6 +1100,27 @@
           gravar(b); return espera(situacao(b, empresa));
         } catch (x) { return falha(x); }
       },
+      pagamento: function (empresa, acao, extra) {
+        try {
+          var b = ler(), h = new Date(), dia = function (n) { var d = new Date(h.getFullYear(), h.getMonth(), h.getDate() + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+          exigir(b, empresa, ["dono"]);
+          b.pagamentos = b.pagamentos || {}; b.pagos = b.pagos || {};
+          var p = b.pagamentos[empresa] = b.pagamentos[empresa] || { mensalidades: [] }, s = situacao(b, empresa);
+          if (acao === "assinar") {
+            var pl = s.planos.filter(function (x) { return x.id === extra.plano; })[0];
+            b.planos = b.planos || {}; b.planos[empresa] = pl.id;
+            p.aguardando = { forma: extra.forma, plano: pl.id, valor: pl.preco, inicio: dia(13), expira_em: new Date(+h + 36e5).toISOString(), link: extra.forma === "cartao" ? "#plano" : null,
+              copia_cola: extra.forma === "pix" ? "00020126580014br.gov.bcb.pix-demonstracao-nao-pague" : null, imagem: null };
+          } else if (acao === "simular" && p.aguardando) {
+            var a = p.aguardando; p.aguardando = null;
+            p.contrato = { forma: a.forma, plano: a.plano, valor: a.valor, debito: "ativo", situacao: "ativo", inicio: a.inicio };
+            p.mensalidades.unshift({ valor: a.valor, vencimento: dia(0), situacao: "paga", pago_em: dia(0), cobre_de: dia(13), cobre_ate: dia(43), link: null });
+            b.pagos[empresa] = { ate: dia(43), plano: a.plano };
+          } else if (acao === "desistir") p.aguardando = null;
+          else if (acao === "cancelar") { p.contrato = null; p.aguardando = null; }
+          gravar(b); return espera(situacao(b, empresa));
+        } catch (x) { return falha(x); }
+      },
       empresas: function () {
         var b = ler();
         return espera(copia(b.empresas.filter(function (e) { return papelDe(b, e.id); }).sort(function (x, y) { return x.nome.localeCompare(y.nome); })));
@@ -1090,9 +1130,9 @@
       },
       editarEmpresa: function (eid, d) {
         try {
-          var b = ler(); exigir(b, eid, ["dono", "admin"]); validarEmpresa(d);
-          var e = b.empresas.filter(function (x) { return x.id === eid; })[0];
-          ["nome", "tipo", "cnpj", "whatsapp", "email", "cidade", "estado"].forEach(function (k) { if (k in d) e[k] = d[k]; });
+          var b = ler(); exigir(b, eid, ["dono", "admin"]); 
+          var e = b.empresas.filter(function (x) { return x.id === eid; })[0]; validarEmpresa(Object.assign({}, e, d));
+          ["nome", "tipo", "cnpj", "cpf", "whatsapp", "email", "cidade", "estado"].forEach(function (k) { if (k in d) e[k] = d[k]; });
           gravar(b); return espera(copia(e));
         } catch (x) { return falha(x); }
       },

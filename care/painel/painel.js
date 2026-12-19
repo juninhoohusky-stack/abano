@@ -1153,12 +1153,12 @@
   // ---------- Plano e prazo ----------
   function tituloPlano(s) {
     var p = s.planos.filter(function (x) { return x.id === s.escolhido; })[0];
-    if (s.situacao === "ativa") return "Plano " + (PLANOS[estado.empresa.plano] || "ativo");
+    if (s.situacao === "ativa") return "Plano " + (PLANOS[s.plano || estado.empresa.plano] || "ativo");
     if (s.situacao === "cortesia") return s.motivo === "fundadora" ? "Clínica fundadora: uso grátis" : "Uso grátis por parceria";
     if (s.situacao === "teste") return "Teste grátis" + (s.dias > 0 ? ": " + (s.dias === 1 ? "falta 1 dia" : "faltam " + s.dias + " dias") : ": último dia");
     return "Teste terminado" + (p ? ", plano " + p.nome + " escolhido" : "");
   }
-  function fimPlano(s) { return (s.situacao === "vencida" ? "terminou em " : "até ") + data(s.ate); }
+  function fimPlano(s) { return (s.situacao === "vencida" ? "terminou em " : s.situacao === "ativa" ? "pago até " : "até ") + data(s.ate); }
   function vespera(iso) { var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - 1); return data(isoDia(d)); }
   function faixaPlano() {
     var s = estado.assinatura, f = $("faixa-plano"), txt = "";
@@ -1168,37 +1168,156 @@
     f.hidden = !txt; f.classList.toggle("travada", !!(s && s.bloqueada));
     f.innerHTML = txt && "<span>" + txt + "</span>" + (gestor() ? '<a href="#plano">Ver planos</a>' : "");
   }
+  var SIT_MENSAL = { paga: ["Paga", "sucesso"], pendente: ["A vencer", "neutro"], atrasada: ["Atrasada", "erro"], devolvida: ["Devolvida", "neutro"], contestada: ["Contestada", "atencao"] };
   function telaPlano(t, nada, aba, recado) {
     var s = estado.assinatura;
     if (!gestor() || !s) { semAcesso(t, "Plano"); return; }
-    var unid = { start: "Uma unidade", pro: "Uma unidade", business: "Várias unidades" };
+    var emp = estado.empresa.id, unid = { start: "Uma unidade", pro: "Uma unidade", business: "Várias unidades" };
+    // pagamento: só vem para o dono, e só quando está ligado para esta empresa (sql/015)
+    var g = ehDono() && s.pagamento || null, c = g && g.contrato, w = g && g.aguardando, vale = c && c.situacao === "ativo";
+    var nomeDe = function (id) { return (s.planos.filter(function (p) { return p.id === id; })[0] || {}).nome || ""; };
     t.innerHTML = cabeca(estado.empresa.nome, "Plano") +
+      (g && g.modo === "teste" ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span><b>Pagamento em teste.</b> Só a administração do Abanô vê esta parte, e nenhum dinheiro é de verdade.</span></div>" : "") +
       '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>' + esc(tituloPlano(s)) + '</h2><span class="cc-selo cc-selo-' + (s.situacao === "vencida" ? "atencao" : "sucesso") + '">' + esc(fimPlano(s)) + "</span></div>" +
-      '<p class="exportar-texto">' + plural(s.pessoas, "pessoa usa", "pessoas usam") + " o sistema hoje. " +
+      (c ? cartaoContrato(c, g) : '<p class="exportar-texto">' + plural(s.pessoas, "pessoa usa", "pessoas usam") + " o sistema hoje. " +
       (s.bloqueada ? "O painel está só para consulta: dá para ver e exportar tudo, mas não registrar nada novo."
+        : s.situacao === "ativa" ? "Não há renovação marcada. Para continuar depois desta data, assine um plano abaixo."
         : s.cobranca ? "Quando o prazo termina sem um plano pago, o painel fica só para consulta. Nada é apagado."
+          : g ? "Você pode assinar agora sem perder nenhum dia grátis."
           : s.situacao === "vencida" ? "A cobrança ainda não começou, então você continua usando normalmente. Avisamos aqui antes de qualquer mudança."
-          : "A cobrança ainda não começou: quando este prazo acabar, você continua usando normalmente. Avisamos aqui antes de qualquer mudança.") + "</p></div>" +
-      '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>' + (s.situacao === "ativa" ? "Planos" : "Escolha o seu plano") + '</h2></div><ul class="linhas planos-lista">' +
+          : "A cobrança ainda não começou: quando este prazo acabar, você continua usando normalmente. Avisamos aqui antes de qualquer mudança.") + "</p>") + '<div class="mensagem" id="pl-msg" role="status"></div></div>' +
+      (w ? cartaoAguardando(w, g) : "") +
+      '<div class="cc-cartao" id="pl-planos"><div class="cc-cartao-topo"><h2>' + (vale ? "Trocar de plano" : g ? "Assinar um plano" : s.situacao === "ativa" ? "Planos" : "Escolha o seu plano") + '</h2></div><ul class="linhas planos-lista">' +
       s.planos.map(function (p) {
-        var meu = p.id === s.escolhido, cabe = s.pessoas <= p.pessoas;
+        var meu = vale ? p.id === c.plano : p.id === s.escolhido, cabe = s.pessoas <= p.pessoas, paga = g && !g.desde;
         return '<li><span class="linha-info"><b>' + esc(p.nome) + "</b><small>Até " + esc(p.pessoas) + " pessoas com acesso · " + unid[p.id] + "</small>" + (cabe ? "" : "<small>Sua equipe tem mais pessoas do que este plano permite</small>") + "</span>" +
           '<span class="plano-preco"><b>' + dinheiro(p.preco) + "</b><small>por mês</small></span>" +
-          (meu ? '<span class="cc-selo cc-selo-sucesso">Escolhido</span>' : ehDono() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-plano="' + esc(p.id) + '"' + (cabe ? "" : " disabled") + ' aria-label="Escolher o plano ' + esc(p.nome) + '">Escolher</button>' : "") + "</li>";
-      }).join("") + '</ul><div class="mensagem" id="pl-msg" role="status"></div><p class="exportar-texto">' +
-      (ehDono() ? "Escolher não cobra nada agora, e você pode trocar quando quiser." : "Só o dono da empresa escolhe o plano.") + "</p></div>";
-    if (recado) aviso($("pl-msg"), "sucesso", recado);
+          (paga ? (meu && vale ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-assinar="' + esc(p.id) + '">Mudar forma</button>' : '<button class="cc-botao cc-botao-' + (meu ? "principal" : "secundario") + ' cc-botao-pequeno" type="button" data-assinar="' + esc(p.id) + '"' + (cabe ? "" : " disabled") + ' aria-label="' + (vale ? "Trocar para o" : "Assinar o") + " plano " + esc(p.nome) + '">' + (vale ? "Trocar" : "Assinar") + "</button>")
+            : meu ? '<span class="cc-selo cc-selo-sucesso">Escolhido</span>' : ehDono() ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" data-plano="' + esc(p.id) + '"' + (cabe ? "" : " disabled") + ' aria-label="Escolher o plano ' + esc(p.nome) + '">Escolher</button>' : "") + "</li>";
+      }).join("") + '</ul><p class="exportar-texto">' +
+      (!ehDono() ? "Só o dono da empresa cuida do plano." : g && g.desde ? "O seu uso grátis ainda vai longe. Dá para assinar a partir de " + data(g.desde) + "." : g ? "Você paga todo mês, sem fidelidade, e cancela quando quiser." : "Escolher não cobra nada agora, e você pode trocar quando quiser.") + "</p></div>" +
+      (g && g.mensalidades.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Mensalidades</h2></div><ul class="linhas">' + g.mensalidades.map(function (m) {
+        var st = SIT_MENSAL[m.situacao] || ["", "neutro"];
+        return '<li><span class="linha-info"><b>' + dinheiro(m.valor) + "</b><small>" + (m.pago_em && m.situacao === "paga" ? "Paga em " + data(m.pago_em) + " · vale de " + data(m.cobre_de) + " a " + data(m.cobre_ate) : "Vence em " + data(m.vencimento)) + "</small></span>" +
+          '<span class="cc-selo cc-selo-' + st[1] + '">' + st[0] + "</span>" +
+          (m.link && /^https:\/\//.test(m.link) ? '<a class="cc-botao cc-botao-texto cc-botao-pequeno" target="_blank" rel="noopener" href="' + esc(m.link) + '">' + (m.situacao === "atrasada" ? "Pagar agora" : "Ver") + "</a>" : "") + "</li>";
+      }).join("") + "</ul></div>" : "");
+    if (recado) aviso($("pl-msg"), recado.tipo || "sucesso", recado.texto || recado);
+
+    function trocar(novo, msg) {
+      if (emp !== estado.empresa.id) return;
+      estado.assinatura = novo; faixaPlano();
+      if (t.isConnected) telaPlano(t, null, null, msg);
+    }
+    function agir(b, acao, extra, espera, msg) {
+      ocupado(b, true, espera);
+      return D.pagamento(emp, acao, extra).then(function (novo) { trocar(novo, typeof msg === "function" ? msg(novo) : msg); })
+        .catch(function (e) { if (t.isConnected && emp === estado.empresa.id) { ocupado(b, false); aviso(b.closest("#pl-forma") ? $("pf-msg") : b.closest("#pl-espera") ? $("pe-msg") : $("pl-msg"), "erro", esc(traduzir(e))); } });
+    }
     t.querySelectorAll("[data-plano]").forEach(function (b) {
       b.addEventListener("click", function () {
-        var emp = estado.empresa.id;
         ocupado(b, true);
-        D.escolherPlano(emp, b.dataset.plano).then(function (novo) {
-          if (emp !== estado.empresa.id) return;
-          estado.assinatura = novo; faixaPlano();
-          if (t.isConnected) telaPlano(t, null, null, "<b>Plano guardado.</b> Nada foi cobrado.");
-        }).catch(function (e) { ocupado(b, false); aviso($("pl-msg"), "erro", esc(traduzir(e))); });
+        D.escolherPlano(emp, b.dataset.plano).then(function (novo) { trocar(novo, "<b>Plano guardado.</b> Nada foi cobrado."); })
+          .catch(function (e) { ocupado(b, false); aviso($("pl-msg"), "erro", esc(traduzir(e))); });
       });
     });
+    t.querySelectorAll("[data-assinar]").forEach(function (b) { b.addEventListener("click", function () { formaDePagar(b.dataset.assinar); }); });
+    if ($("pl-cancelar")) $("pl-cancelar").addEventListener("click", function () {
+      if (!window.confirm("Cancelar a assinatura? Não haverá novas cobranças." + (s.situacao === "ativa" ? " Você continua usando até " + data(s.ate) + "." : "") + " Nada do que está registrado é apagado.")) return;
+      agir(this, "cancelar", null, "Cancelando…", "<b>Assinatura cancelada.</b> Não haverá novas cobranças.");
+    });
+
+    // Passo 2: Pix automático ou cartão
+    function formaDePagar(id) {
+      var p = s.planos.filter(function (x) { return x.id === id; })[0], hj = isoDia(new Date()), livre = s.situacao !== "vencida" && s.ate >= hj, ini = new Date((livre ? s.ate : hj) + "T12:00:00");
+      if (livre) ini.setDate(ini.getDate() + 1);
+      ini = data(isoDia(ini));
+      var caixa = $("pl-planos"), mesmoCartao = vale && c.forma === "cartao", atual = vale && c.plano === id ? c.forma : null;
+      var op = function (v, tit, txt) { return atual === v && c.debito !== "recusado" ? "" : '<label class="forma-opcao"><input type="radio" name="pf" value="' + v + '"><span><b>' + tit + "</b><small>" + txt + "</small></span></label>"; };
+      caixa.id = "pl-forma";
+      caixa.innerHTML = '<div class="cc-cartao-topo"><h2>Plano ' + esc(p.nome) + ": " + dinheiro(p.preco) + ' por mês</h2></div><form id="pf" novalidate><fieldset class="formas"><legend>Como você quer pagar?</legend>' +
+        op("pix", "Pix automático", "Você autoriza uma vez no aplicativo do banco e paga o primeiro mês. Depois, o valor sai sozinho todo mês." + (livre ? " O mês que você pagar agora começa em " + ini + ", depois dos dias que você já tem." : "")) +
+        op("cartao", "Cartão de crédito", mesmoCartao && !atual ? "Usa o cartão que você já cadastrou. O valor novo entra na próxima cobrança." : "Você digita o cartão na página segura do Asaas. " + (livre ? "A primeira cobrança sai em " + ini + " e depois todo mês." : "A cobrança sai hoje e depois todo mês.")) + "</fieldset>" +
+        (g.documento ? "" : '<div class="cc-campo curto forma-doc"><label for="pf-doc">CNPJ ou CPF de quem paga</label><input id="pf-doc" inputmode="numeric" autocomplete="off" maxlength="18"><span class="ajuda">Fica guardado nos dados da empresa.</span></div>') +
+        '<div class="mensagem" id="pf-msg" role="status"></div><div class="forma-botoes"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="submit">Continuar</button><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" id="pf-voltar">Voltar</button></div></form>';
+      var radios = caixa.querySelectorAll("[name=pf]"); radios[0].checked = true; radios[0].focus(); caixa.scrollIntoView({ block: "nearest" });
+      $("pf-voltar").addEventListener("click", function () { telaPlano(t); });
+      $("pf").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var b = ev.submitter || this.querySelector("[type=submit]"), forma = caixa.querySelector("[name=pf]:checked").value, guardado = Promise.resolve();
+        if (!g.documento) {
+          var doc = soDigitos($("pf-doc").value);
+          if (!documentoValido(doc)) { aviso($("pf-msg"), "erro", "Confira o CNPJ ou CPF: algum número não bate."); $("pf-doc").focus(); return; }
+          guardado = D.editarEmpresa(emp, doc.length === 14 ? { cnpj: doc } : { cpf: doc }).then(function () { g.documento = doc; estado.empresa[doc.length === 14 ? "cnpj" : "cpf"] = doc; });
+        }
+        ocupado(b, true, "Preparando…");
+        guardado.then(function () {
+          ocupado(b, false);
+          return agir(b, "assinar", { plano: id, forma: forma }, "Preparando…", function (novo) { return novo.pagamento && novo.pagamento.aguardando ? null : "<b>Plano trocado.</b> O valor novo entra na próxima cobrança."; });
+        }).catch(function (e) { ocupado(b, false); if ($("pf-msg")) aviso($("pf-msg"), "erro", esc(traduzir(e))); });
+      });
+    }
+
+    // Esperando o pagamento: a tela se atualiza sozinha
+    if (w) {
+      var pronto = function (novo) { var x = novo.pagamento; return x && !x.aguardando && x.contrato ? "<b>Tudo certo!</b> " + (x.contrato.forma === "pix" ? "Pagamento recebido." : "Cartão confirmado.") + " O plano " + esc(nomeDe(x.contrato.plano)) + " está ativo." : null; };
+      if ($("pe-copiar")) $("pe-copiar").addEventListener("click", function () {
+        var b = this, campo = $("pe-codigo");
+        (navigator.clipboard ? navigator.clipboard.writeText(campo.value) : Promise.reject()).catch(function () { campo.select(); document.execCommand("copy"); })
+          .then(function () { b.textContent = "Copiado"; setTimeout(function () { if (b.isConnected) b.textContent = "Copiar código"; }, 2500); });
+      });
+      $("pe-conferir").addEventListener("click", function () {
+        agir(this, "conferir", null, "Conferindo…", function (novo) { return pronto(novo) || { tipo: "info", texto: "O pagamento ainda não chegou. Costuma levar alguns segundos, e esta tela avisa sozinha." }; });
+      });
+      if ($("pe-simular")) $("pe-simular").addEventListener("click", function () { agir(this, "simular", null, "Simulando…", pronto); });
+      $("pe-desistir").addEventListener("click", function () { agir(this, "desistir", null, "Cancelando…", { tipo: "info", texto: "Pedido cancelado. Nada foi cobrado." }); });
+      var vezes = 0, secao = $("pl-espera"), espiar = function () {
+        if (!secao.isConnected || emp !== estado.empresa.id || ++vezes > 720) return;
+        (document.hidden ? Promise.resolve(null) : D.assinatura(emp)).then(function (novo) {
+          if (!secao.isConnected) return;
+          var x = novo && novo.pagamento;
+          if (x && !x.aguardando) trocar(novo, pronto(novo) || { tipo: "info", texto: "Esse pedido venceu e nada foi cobrado. É só escolher o plano de novo." });
+          else setTimeout(espiar, 5000);
+        });
+      };
+      setTimeout(espiar, 5000);
+    }
+    // Voltou da página do cartão
+    var volta = new URLSearchParams(location.search).get("pagamento");
+    if (volta && g) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      if (volta === "ok") { aviso($("pl-msg"), "info", "Confirmando com o Asaas…"); D.pagamento(emp, "conferir").then(function (novo) { var x = novo.pagamento; trocar(novo, x && x.contrato && !x.aguardando ? "<b>Tudo certo!</b> Cartão confirmado." : { tipo: "info", texto: "Recebemos o seu cartão. A confirmação chega em instantes nesta tela." }); }).catch(function () { aviso($("pl-msg"), "info", "A confirmação chega em instantes nesta tela."); }); }
+      else aviso($("pl-msg"), "info", "Você saiu da página do cartão. Nada foi cobrado.");
+    }
+  }
+  function cartaoContrato(c, g) {
+    var prox = g.mensalidades.filter(function (m) { return m.situacao === "pendente"; }).pop(), atrasada = g.mensalidades.filter(function (m) { return m.situacao === "atrasada"; })[0];
+    var ult = g.mensalidades.filter(function (m) { return m.situacao === "paga"; })[0], dia = prox ? prox.vencimento : ult && ult.cobre_ate ? depoisDe(ult.cobre_ate) : c.inicio;
+    var l = function (a, b) { return '<div class="contrato-linha"><span>' + a + "</span><b>" + b + "</b></div>"; };
+    if (c.situacao !== "ativo") return '<p class="exportar-texto">A assinatura está sendo cancelada. Não haverá novas cobranças.</p>';
+    return (atrasada ? '<div class="cc-alerta cc-alerta-atencao">' + icone("alerta") + "<span>A mensalidade de " + data(atrasada.vencimento) + " não foi paga. " + (c.forma === "pix" ? "Confira o saldo da conta ou pague pelo botão em Mensalidades." : "Confira o cartão ou pague pelo botão em Mensalidades.") + "</span></div>" : "") +
+      (c.debito === "recusado" ? '<div class="cc-alerta cc-alerta-atencao">' + icone("alerta") + "<span>Recebemos o seu pagamento, mas o banco não ligou o Pix automático. Para o próximo mês, toque em <b>Mudar forma</b> e autorize de novo.</span></div>" : "") +
+      l("Plano", esc(PLANOS[c.plano] || c.plano) + ", " + dinheiro(c.valor) + " por mês") + l("Pagamento", c.forma === "pix" ? "Pix automático" : "Cartão de crédito") +
+      (c.debito === "recusado" ? "" : l("Próxima cobrança", data(dia))) +
+      (c.forma === "pix" && !c.debito ? '<p class="exportar-texto">O banco está confirmando o Pix automático. Isso pode levar alguns minutos.</p>' : "") +
+      '<button class="cc-botao cc-botao-texto cc-botao-pequeno contrato-cancelar" type="button" id="pl-cancelar">Cancelar assinatura</button>';
+  }
+  function depoisDe(iso) { var d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + 1); return isoDia(d); }
+  function cartaoAguardando(w, g) {
+    var pix = w.forma === "pix", ate = new Date(w.expira_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    return '<div class="cc-cartao" id="pl-espera"><div class="cc-cartao-topo"><h2>' + (pix ? "Pague com Pix automático" : "Cadastre o cartão") + '</h2><span class="cc-selo cc-selo-atencao">vale até ' + ate + "</span></div>" +
+      (pix ? '<div class="pix-caixa">' + (w.imagem && /^[A-Za-z0-9+/=\s]+$/.test(w.imagem) ? '<img alt="QR Code do Pix" width="180" height="180" src="data:image/png;base64,' + w.imagem + '">' : "") +
+        "<div><p><b>" + dinheiro(w.valor) + "</b>, plano " + esc(PLANOS[w.plano]) + '</p><ol class="pix-passos"><li>Abra o aplicativo do seu banco e leia o QR Code, ou copie o código.</li><li>Confira e autorize o <b>Pix automático</b>.</li><li>Pronto: nos próximos meses o banco paga sozinho.</li></ol>' +
+        '<div class="pix-copia"><input id="pe-codigo" readonly aria-label="Código Pix copia e cola" value="' + esc(w.copia_cola) + '"><button class="cc-botao cc-botao-principal cc-botao-pequeno" type="button" id="pe-copiar">Copiar código</button></div></div></div>'
+        : '<p class="exportar-texto">Plano ' + esc(PLANOS[w.plano]) + ", " + dinheiro(w.valor) + " por mês. A primeira cobrança sai em " + data(w.inicio) + '. O cartão é digitado na página segura do Asaas e não passa pelo Abanô.</p><a class="cc-botao cc-botao-principal cc-botao-pequeno" href="' + esc(/^(https:\/\/|#)/.test(w.link || "") ? w.link : "#plano") + '">Ir para a página do cartão</a>') +
+      '<div class="mensagem" id="pe-msg" role="status"></div><div class="forma-botoes"><button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" id="pe-conferir">' + (pix ? "Já paguei" : "Já cadastrei") + "</button>" +
+      (g.modo === "teste" && pix ? '<button class="cc-botao cc-botao-secundario cc-botao-pequeno" type="button" id="pe-simular">Simular pagamento</button>' : "") +
+      '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" id="pe-desistir">Desistir</button></div></div>';
+  }
+  function documentoValido(d) {
+    if (/^(\d)\1*$/.test(d) || (d.length !== 11 && d.length !== 14)) return false;
+    var dv = function (n) { var s = 0, p = d.length === 11 ? n + 1 : n - 7; for (var i = 0; i < n; i++) { s += d[i] * p; p = d.length === 14 && p === 2 ? 9 : p - 1; } s = s % 11; return s < 2 ? 0 : 11 - s; };
+    return dv(d.length - 2) === +d[d.length - 2] && dv(d.length - 1) === +d[d.length - 1];
   }
 
   // Tela: Dados da clínica
