@@ -268,28 +268,94 @@
   }
   new MutationObserver((ms) => { if (ms.some((m) => m.addedNodes.length)) procurarPrevias(document); })
     .observe(document.documentElement, { childList: true, subtree: true });
-  // Música da publicação: só o nome, pequeno, embaixo do nome de quem postou. Tocar liga e desliga a prévia.
+  // Música da publicação: o nome pequeno embaixo de quem postou. Ela toca sozinha quando a publicação está na tela
+  // e para quando a pessoa rola para longe. Tocar no nome desliga (ou liga) o som de todas, e a escolha fica guardada.
   const RE_PREVIA_POST = /^https:\/\/audio-ssl\.itunes\.apple\.com\//;
   const ICO_NOTA_POST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5V6l11-2.5V16"/><circle cx="6.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
+  const ICO_SEM_SOM = '<svg class="pm-mudo" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg>';
   function musicaPost(p) {
     if (!p.musica_previa || !RE_PREVIA_POST.test(p.musica_previa)) return "";
     const nome = (p.musica_titulo || "Música") + (p.musica_artista ? " · " + p.musica_artista : "");
-    return `<button type="button" class="post-musica" data-musica="${esc(p.musica_previa)}" aria-pressed="false" aria-label="Tocar a música ${esc(nome)}">${ICO_NOTA_POST}<span>${esc(nome)}</span><i class="pm-ondas" aria-hidden="true"><b></b><b></b><b></b></i></button>`;
+    return `<button type="button" class="post-musica" data-musica="${esc(p.musica_previa)}" aria-pressed="false" aria-label="Som da música ${esc(nome)}">${ICO_NOTA_POST}<span>${esc(nome)}</span><i class="pm-ondas" aria-hidden="true"><b></b><b></b><b></b></i>${ICO_SEM_SOM}<em class="pm-dica" aria-hidden="true">Toque para ouvir</em></button>`;
   }
-  const somPost = new Audio();
-  let botaoTocando = null;
-  function pararMusicaPost() { somPost.pause(); if (botaoTocando) { botaoTocando.setAttribute("aria-pressed", "false"); botaoTocando.classList.remove("tocando"); botaoTocando = null; } }
-  somPost.addEventListener("ended", pararMusicaPost);
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest(".post-musica");
-    if (!b) return;
-    e.preventDefault();
-    const era = b === botaoTocando;
-    pararMusicaPost();
-    if (era) return;
-    somPost.src = b.dataset.musica;
-    somPost.play().then(() => { botaoTocando = b; b.setAttribute("aria-pressed", "true"); b.classList.add("tocando"); }).catch(() => {});
-  });
+  (function musicaDasPublicacoes() {
+    const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+    const som = new Audio(); som.loop = true; som.preload = "none";
+    let atual = null, mudo = false, liberado = false, bloqueado = false, espera = 0;
+    try { mudo = localStorage.getItem("abano-post-mudo") === "1"; } catch (e) {}
+    const economia = !!(navigator.connection && navigator.connection.saveData);
+    function marcar(b, estado) {
+      if (!b) return;
+      b.classList.toggle("tocando", estado === "tocando");
+      b.classList.toggle("chamando", estado === "chamando");
+      b.setAttribute("aria-pressed", String(estado === "tocando"));
+    }
+    function parar() { som.pause(); marcar(atual, ""); atual = null; }
+    function tocar(b) {
+      if (atual !== b) parar();
+      atual = b;
+      if (som.src !== b.dataset.musica) som.src = b.dataset.musica;
+      som.play().then(() => {
+        if (atual !== b) return;
+        liberado = true; bloqueado = false; marcar(b, "tocando");
+      }, (erro) => {
+        if (atual !== b) return;
+        // O navegador só libera som depois do primeiro toque na página: até lá, a publicação convida a tocar
+        if (erro && erro.name === "NotAllowedError") { bloqueado = true; marcar(b, "chamando"); }
+        else if (!erro || erro.name !== "AbortError") marcar(b, "");
+      });
+    }
+    // A publicação com música que está mais no meio da tela
+    function daVez() {
+      const alto = window.innerHeight, meio = alto / 2;
+      let melhor = null, menor = Infinity;
+      document.querySelectorAll(".post-musica").forEach((b) => {
+        const post = b.closest(".post"); if (!post) return;
+        const r = (post.querySelector(".fotos") || post).getBoundingClientRect();
+        if (!r.height) return;
+        const visivel = Math.min(r.bottom, alto) - Math.max(r.top, 0);
+        if (visivel < Math.min(r.height, alto) * 0.5) return;
+        const longe = Math.abs((r.top + r.bottom) / 2 - meio);
+        if (longe < menor) { menor = longe; melhor = b; }
+      });
+      return melhor;
+    }
+    function conferir() {
+      espera = 0;
+      const b = document.hidden || document.querySelector("dialog[open]") || document.querySelector(".msg-audio.tocando") ? null : daVez();
+      if (!b) { if (atual) parar(); return; }
+      if (mudo || economia && !liberado) { if (atual) parar(); return; }
+      if (b === atual && (!som.paused || bloqueado)) return;
+      tocar(b);
+    }
+    function agendar() { if (!espera) espera = setTimeout(conferir, 180); }
+    document.documentElement.classList.toggle("posts-mudos", mudo);
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest(".post-musica");
+      if (!b) return;
+      e.preventDefault();
+      const ligar = !b.classList.contains("tocando");
+      mudo = !ligar; liberado = liberado || ligar;
+      try { localStorage.setItem("abano-post-mudo", mudo ? "1" : "0"); } catch (x) {}
+      document.documentElement.classList.toggle("posts-mudos", mudo);
+      if (ligar) tocar(b); else parar();
+    });
+    // Primeiro toque em qualquer lugar da página libera o som (no iPhone, o mesmo tocador precisa ter sido usado num toque)
+    function liberar(e) {
+      if (liberado || mudo || economia || e.target.closest && e.target.closest(".post-musica")) return;
+      if (atual) { tocar(atual); return; }
+      som.src = SILENCIO;
+      som.play().then(() => { liberado = true; if (!atual) som.pause(); agendar(); }, () => {});
+    }
+    ["click", "touchend", "keydown"].forEach((t) => document.addEventListener(t, liberar, { passive: true }));
+    window.addEventListener("scroll", agendar, { passive: true });
+    window.addEventListener("resize", agendar);
+    window.addEventListener("pagehide", parar);
+    document.addEventListener("visibilitychange", conferir);
+    // Publicações que chegam, trocas de aba e janelas que abrem ou fecham
+    new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    agendar();
+  })();
   function blocoFotos(p) {
     const fotos = (p.fotos || []).filter((f) => String(f).indexOf(PASTA_FOTOS) === 0);
     if (!fotos.length) return "";
