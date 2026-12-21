@@ -1902,6 +1902,13 @@
           <a class="st-musica" target="_blank" rel="noopener" hidden></a>
           <a class="st-link" target="_blank" rel="noopener nofollow ugc" hidden></a>
           <button type="button" class="st-curtir" aria-pressed="false" aria-label="Curtir" hidden>${ICO_CORACAO}</button>
+          <form class="st-responder" hidden>
+            <div class="st-rapidas" hidden>${["😍", "😂", "🥹", "👏", "🐾", "🔥"].map((e) => `<button type="button" data-emoji="${e}" aria-label="Responder com ${e}">${e}</button>`).join("")}</div>
+            <p class="st-resp-aviso" hidden></p>
+            <label class="sr" for="st-resp-txt">Responder o burburinho</label>
+            <input id="st-resp-txt" type="text" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="Responder…">
+            <button type="submit" class="st-enviar" aria-label="Enviar resposta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/></svg></button>
+          </form>
           <div class="st-rodape" hidden><button type="button" class="st-vistos">${ICO_OLHO}<span></span></button><span class="st-n-curtidas" hidden>${ICO_CORACAO}<span></span></span><button type="button" class="st-apagar">Apagar burburinho</button></div>
           <div class="st-painel" hidden><div class="st-painel-cab"><h2></h2><button type="button" class="st-btn st-painel-fechar" aria-label="Fechar">&times;</button></div><div class="st-painel-corpo"></div></div>
         </div>`;
@@ -1909,7 +1916,8 @@
       const $ = (s) => d.querySelector(s);
       const img = $(".st-foto"), fundo = $(".st-fundo"), barras = $(".st-barras"), quem = $(".st-quem"), texto = $(".st-texto"),
         musica = $(".st-musica"), somBtn = $(".st-som"), rodape = $(".st-rodape"), painel = $(".st-painel"),
-        linkSt = $(".st-link"), curtirBtn = $(".st-curtir");
+        linkSt = $(".st-link"), curtirBtn = $(".st-curtir"), resp = $(".st-responder"), respTxt = $("#st-resp-txt"),
+        respEnviar = $(".st-enviar"), respAviso = $(".st-resp-aviso"), rapidas = $(".st-rapidas");
       const som = new Audio();
       som.preload = "auto";
       let mudo = false;
@@ -1974,6 +1982,10 @@
         // Curtir: só no burburinho dos outros
         curtirBtn.hidden = !!meu || !temCurtidas;
         desenharCurtir(s);
+        // Responder: a mensagem vai para o chat com quem postou
+        resp.hidden = !!meu;
+        d.querySelector(".st-palco").classList.toggle("st-com-resp", !meu);
+        respTxt.value = ""; respTxt.placeholder = "Responder a " + primeiroNome(p) + "…"; respAviso.hidden = true; rapidas.hidden = true; respEnviar.hidden = true;
         painel.hidden = true;
         dur = temMusica ? 15000 : 7000;
         gasto = 0; ini = performance.now(); pausado = false;
@@ -2026,6 +2038,53 @@
           toast(erroMsg(r.error));
         }
       }
+      // ----- Responder o burburinho (vai para o chat) -----
+      let enviando = false;
+      function abrirResposta() { pausar(true); rapidas.hidden = false; }
+      function fecharResposta() {
+        rapidas.hidden = true;
+        if (!respTxt.value.trim() && painel.hidden) pausar(false);
+      }
+      async function responder(textoResp) {
+        const s = atual(); const t = (textoResp || "").trim();
+        if (!s || !t || enviando) return;
+        if (!exigir({ tipo: "responder_burburinho" })) return;
+        enviando = true; respEnviar.disabled = true;
+        const r = await sb.rpc("responder_story", { p_story: s.id, p_texto: t });
+        enviando = false; respEnviar.disabled = false;
+        if (r.error) {
+          const msg = r.error.message || "";
+          if (/Siga este perfil/i.test(msg)) {
+            const g = grupos[gi];
+            respAviso.innerHTML = `Para responder, siga <b>@${esc(g.perfil.usuario)}</b>. <button type="button" class="st-resp-seguir">Seguir</button>`;
+            respAviso.hidden = false;
+            respAviso.querySelector("button").addEventListener("click", async (e) => {
+              e.currentTarget.disabled = true;
+              if (!est.seguindo.has(g.perfil.id)) await acoes.seguir(g.perfil.id);
+              if (est.seguindo.has(g.perfil.id)) { respAviso.hidden = true; responder(t); }
+            });
+            return;
+          }
+          toast(/responder_story/.test(msg) ? "Responder burburinhos fica disponível em instantes." : erroMsg(r.error));
+          return;
+        }
+        if (textoResp === respTxt.value) respTxt.value = "";
+        respEnviar.hidden = !respTxt.value.trim();
+        respTxt.blur(); rapidas.hidden = true;
+        respAviso.innerHTML = 'Enviado para o chat. <a href="comunidade/?v=mensagens&amp;conversa=' + encodeURIComponent(r.data.conversa) + '">Ver conversa</a>';
+        respAviso.hidden = false;
+        setTimeout(() => { if (respAviso.textContent.indexOf("Enviado") === 0) respAviso.hidden = true; }, 3500);
+        if (painel.hidden) pausar(false);
+      }
+      respTxt.addEventListener("focus", abrirResposta);
+      respTxt.addEventListener("blur", () => setTimeout(() => { if (document.activeElement && resp.contains(document.activeElement)) return; fecharResposta(); }, 150));
+      respTxt.addEventListener("input", () => { respEnviar.hidden = !respTxt.value.trim(); });
+      resp.addEventListener("submit", (e) => { e.preventDefault(); responder(respTxt.value); });
+      rapidas.addEventListener("click", (e) => { const b = e.target.closest("[data-emoji]"); if (b) responder(b.dataset.emoji); });
+      // Tocar num emoji ou em Enviar não tira o foco do campo (senão o teclado fecha antes do toque valer)
+      [rapidas, respEnviar].forEach((el) => el.addEventListener("mousedown", (e) => e.preventDefault()));
+      // Toques no campo não passam o burburinho
+      resp.addEventListener("pointerdown", (e) => e.stopPropagation());
       function pausar(sim) {
         if (sim === pausado) return;
         if (sim) { gasto += performance.now() - ini; pausado = true; som.pause(); }
@@ -2146,13 +2205,13 @@
       musica.addEventListener("click", () => pausar(true));
       d.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
       d.addEventListener("keydown", (e) => {
-        if (!painel.hidden) return;
+        if (!painel.hidden || e.target.closest && e.target.closest(".st-responder")) return;
         if (e.key === "ArrowRight") proximo();
         else if (e.key === "ArrowLeft") anterior();
         else if (e.key === " ") { e.preventDefault(); pausar(!pausado); }
       });
       window.addEventListener("popstate", () => { if (d.open) fechar(true); });
-      document.addEventListener("visibilitychange", () => { if (d.open && painel.hidden) pausar(document.hidden); });
+      document.addEventListener("visibilitychange", () => { if (d.open && painel.hidden && !resp.contains(document.activeElement)) pausar(document.hidden); });
       // Tocar à esquerda volta, à direita avança; segurar pausa; arrastar para baixo fecha
       let toque = null;
       d.querySelectorAll(".st-zona").forEach((z) => {
@@ -3569,12 +3628,20 @@
     const tempoAudio = (n) => Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
     const audioMsg = (m) => m.audio_url ? `<div class="msg-audio" data-audio="${esc(m.audio_url)}" data-seg="${Number(m.audio_seg) || 0}"><button type="button" class="aud-play" aria-label="Ouvir áudio">${ICO_CHAT.play}</button><span class="aud-barra"><span class="aud-cheio"></span></span><span class="aud-tempo">${tempoAudio(Number(m.audio_seg) || 0)}</span></div>` : "";
     const fotoMsg = (m) => m.foto_url ? `<a class="msg-foto" href="${esc(m.foto_url)}" target="_blank" rel="noopener"><img src="${esc(m.foto_url)}" alt="Foto enviada na conversa" loading="lazy"></a>` : "";
+    // Resposta a um burburinho: fotinho dele em cima da mensagem (depois de 24 horas, só o aviso)
+    const storyMsg = (m) => {
+      if (!m.story_id) return "";
+      const eu = m.autor === est.eu.id;
+      const rotulo = eu ? "Você respondeu ao burburinho de " + esc(o.nome.split(" ")[0]) : "Respondeu ao seu burburinho";
+      const noAr = m.story_expira && new Date(m.story_expira) > new Date() && m.story_foto && String(m.story_foto).indexOf(PASTA_FOTOS) === 0;
+      return `<span class="msg-story"><small>${rotulo}</small>${noAr ? `<img src="${esc(m.story_foto)}" alt="Burburinho respondido" loading="lazy">` : '<span class="msg-story-fim">Este burburinho não está mais disponível</span>'}</span>`;
+    };
     let semCoracao = false;
     const coracao = (m) => semCoracao ? "" : m.autor === est.eu.id
       ? '<span class="msg-coracao" hidden aria-label="Curtida">♥</span>'
       : `<button type="button" class="msg-curtir" data-curtir="${m.id}" aria-pressed="false" aria-label="Curtir mensagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>`;
     const avOutro = avatar(o, "msg-av");
-    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}${m.audio_url ? " com-audio" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${fotoMsg(m)}${audioMsg(m)}${(m.foto_url && m.texto === "📷 Foto") || (m.audio_url && m.texto === "🎤 Áudio") ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
+    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}${m.audio_url ? " com-audio" : ""}${m.story_id ? " com-story" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${storyMsg(m)}${fotoMsg(m)}${audioMsg(m)}${(m.foto_url && m.texto === "📷 Foto") || (m.audio_url && m.texto === "🎤 Áudio") ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
     // Corações: quem curtiu cada mensagem (as duas pessoas veem)
     async function atualizarCoracoes() {
       if (semCoracao) return;

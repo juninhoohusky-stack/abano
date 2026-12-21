@@ -1980,3 +1980,29 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .st-link.st-link-area{bottom:auto;max-width:none;padding:0;border-radius:999px;background:transparent;box-shadow:none;transition:background-color .15s}
 .st-link.st-link-area:active{background:rgba(255,255,255,.18)}
 .st-meu .st-link.st-link-area{bottom:auto}
+
+/* Responder o burburinho: campo embaixo da foto, ao lado do coração; a resposta vai para o chat */
+.st-responder{position:absolute;left:12px;right:68px;bottom:22px;z-index:4;display:flex;align-items:center;gap:6px}
+.st-responder input{flex:1;min-width:0;height:46px;padding:0 16px;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:16px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.st-responder input::placeholder{color:rgba(255,255,255,.85)}
+.st-responder input:focus{outline:none;border-color:#fff;background:rgba(0,0,0,.45)}
+.st-enviar{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#fff;color:#D10F5E;cursor:pointer}
+.st-enviar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.st-enviar:disabled{opacity:.6}
+.st-enviar:focus-visible,.st-rapidas button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.st-rapidas{position:absolute;left:0;right:-56px;bottom:56px;display:flex;justify-content:space-around;gap:4px;padding:6px;border-radius:999px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.st-rapidas[hidden],.st-resp-aviso[hidden],.st-enviar[hidden]{display:none}
+.st-rapidas button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;font-size:26px;line-height:1;cursor:pointer;transition:scale .15s}
+.st-rapidas button:active{scale:.9}
+.st-resp-aviso{position:absolute;left:0;right:-56px;bottom:56px;margin:0;padding:10px 14px;border-radius:14px;background:#fff;color:#2B1622;font-size:13.5px;font-weight:700;line-height:1.35}
+.st-rapidas:not([hidden]) ~ .st-resp-aviso{bottom:112px}
+.st-resp-aviso a,.st-resp-aviso button{color:#D10F5E;font:inherit;font-weight:800}
+.st-resp-aviso button{margin-left:4px;padding:4px 12px;border:0;border-radius:999px;background:#D10F5E;color:#fff;cursor:pointer}
+.st-com-resp .st-link:not(.st-link-area){bottom:84px}
+/* No chat: a fotinho do burburinho que a mensagem respondeu */
+.msg-story{display:flex;flex-direction:column;gap:5px;margin-bottom:4px}
+.msg-story small{font-size:12px;font-weight:700;opacity:.75}
+.msg-story img{display:block;width:92px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:rgba(0,0,0,.08)}
+.msg-story-fim{display:block;max-width:180px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.06);font-size:12.5px;font-style:italic;opacity:.8}
+.msg.minha .msg-story{align-items:flex-end}
+@media (prefers-reduced-motion:reduce){.st-rapidas button{transition:none}}
