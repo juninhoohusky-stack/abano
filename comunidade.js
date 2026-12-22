@@ -22,7 +22,7 @@
   // GIFs nos comentários: busca no GIPHY (chave pública da API, feita para ficar no site). Vazia = sem busca, só GIF do aparelho.
   const GIPHY_KEY = "";
   const GIF_OK = /^https:\/\/media\.giphy\.com\/media\/[A-Za-z0-9]+\/200\.webp$/;
-  const est = { admin: false, fixados: new Map(), sessao: null, eu: null, curtidas: new Set(), salvos: new Set(), votos: new Map(), clubes: new Set(), seguindo: new Set(), bloqueados: new Set(), posts: new Map(), previas: new Map() };
+  const est = { admin: false, fixados: new Map(), feedFixados: null, sessao: null, eu: null, curtidas: new Set(), salvos: new Set(), votos: new Map(), clubes: new Set(), seguindo: new Set(), bloqueados: new Set(), posts: new Map(), previas: new Map() };
 
   // ---------- Utilidades ----------
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -679,7 +679,7 @@
     return `<article class="post${pergunta ? " pergunta" : ""}${abano || adotou ? " post-adocao" : ""}" id="post-${esc(p.id)}" data-post="${esc(p.id)}" data-autor="${esc(p.autor)}">
       <header class="post-topo">
         ${autorHTML}
-        ${p.id === est.fixado ? `<span class="post-fixado" title="Fixado pela administração"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2h-4v6l-1 1-1-1v-6H7v-2l3-3z"/></svg>Fixado</span>` : ""}
+        ${p.id === est.fixado || est.feedFixados && est.feedFixados.has(p.id) ? `<span class="post-fixado" role="img" aria-label="Publicação fixada" title="Publicação fixada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2h-4v6l-1 1-1-1v-6H7v-2l3-3z"/></svg></span>` : ""}
         ${p.clube_info ? `<a class="post-clube" href="${linkClube(p.clube_info.id)}">${esc(p.clube_info.nome)}</a>` : ""}
         <button type="button" class="post-mais" data-acao="opcoes" data-id="${esc(p.id)}" aria-label="${ehMeu ? "Opções da sua publicação" : "Mais opções: denunciar ou bloquear"}">${ICONE.mais}</button>
       </header>
@@ -799,6 +799,12 @@
       ocupado = true; botao.hidden = true; msg.hidden = false; msg.textContent = "Carregando publicações…";
       const r = await buscar(fonte, cursor);
       ocupado = false; msg.hidden = true;
+      // As fixadas já estão no topo: não aparecem de novo no meio da lista
+      const presos = fonte.fixados ? await fonte.fixados : null;
+      if (presos && presos.size && !r.erro) {
+        if (r.fim == null) r.fim = r.posts.length < POR_PAGINA;
+        r.posts = r.posts.filter((p) => !presos.has(p.id));
+      }
       if (r.erro) { msg.hidden = false; msg.textContent = "Não deu para carregar as publicações. Verifique sua internet e tente de novo."; botao.hidden = false; botao.textContent = "Tentar de novo"; return; }
       await carregarMeusEstados(r.posts);
       caixa.insertAdjacentHTML("beforeend", r.posts.map((p) => cartao(p)).join(""));
@@ -806,7 +812,7 @@
       total += r.posts.length;
       cursor = r.proximo;
       acabou = r.fim != null ? r.fim : r.posts.length < POR_PAGINA;
-      if (!total) { caixa.innerHTML = vazio; return; }
+      if (!total && acabou && !(presos && presos.size)) { caixa.innerHTML = vazio; return; }
       if (acabou) { msg.hidden = false; msg.textContent = "Você chegou ao fim."; }
       else { botao.hidden = false; botao.textContent = "Carregar mais"; }
     }
@@ -1271,6 +1277,30 @@
     toast(fixar ? "Publicação fixada no topo do clube." : "Publicação desafixada.");
     if (q.get("c") === p.clube) telaClube(p.clube);
   }
+  // Publicações fixadas no topo do feed pela administração (a fixada por último vem primeiro)
+  async function buscarFixados() {
+    const r = await sb.from("posts_fixados").select("fixado_em, post:posts(" + SEL + ")").order("fixado_em", { ascending: false });
+    const posts = (r.data || []).map((x) => x.post).filter((p) => p && !p.removido);
+    est.feedFixados = new Set(posts.map((p) => p.id));
+    return posts;
+  }
+  async function mostrarFixados(caixa) {
+    try {
+      const posts = await buscarFixados();
+      if (!posts.length) return est.feedFixados;
+      await carregarMeusEstados(posts);
+      caixa.innerHTML = `<div class="posts">${posts.map((p) => cartao(p)).join("")}</div>`;
+      previasComentarios(posts);
+      return est.feedFixados;
+    } catch (e) { est.feedFixados = null; caixa.innerHTML = ""; return null; }
+  }
+  async function fixarNoFeed(p, fixar) {
+    const r = await sb.rpc("fixar_no_feed", { p_post: p.id, p_fixar: fixar });
+    if (r.error) { toast(/function public\.fixar_no_feed/.test(r.error.message || "") ? "Falta ativar as publicações fixadas no banco de dados." : erroMsg(r.error)); return; }
+    est.feedFixados = null;
+    toast(fixar ? "Publicação fixada no topo do feed." : "Publicação desafixada.");
+    if (document.getElementById("feed-fixados")) { telaFeed(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  }
   function urlPost(id) { return "https://abano.com.br/" + linkPost(id); }
   async function enviarLink(id) {
     const p = est.posts.get(id);
@@ -1462,10 +1492,12 @@
     return { abrir, gerar };
   })();
 
-  acoes.opcoes = (id) => {
+  acoes.opcoes = async (id) => {
     const p = est.posts.get(id); if (!p) return;
+    if (est.admin && !est.feedFixados) { try { await buscarFixados(); } catch (e) {} }
     const u = (p.perfil || {}).usuario;
     const adm = est.admin && p.clube ? [est.fixados.get(p.clube) === p.id ? ["Desafixar do clube", () => fixar(p, false)] : ["Fixar no topo do clube (regras)", () => fixar(p, true)]] : [];
+    if (est.admin) adm.unshift(est.feedFixados && est.feedFixados.has(id) ? ["Desafixar do feed", () => fixarNoFeed(p, false)] : ["Fixar no topo do feed", () => fixarNoFeed(p, true)]);
     if (est.eu && p.autor === est.eu.id) {
       const editavel = p.especial !== "adocao_abano";
       abrirOpcoes(adm.concat(editavel ? [["Editar publicação", () => acoes.editar(id)]] : [], [["Copiar link", () => copiarLink(id)], ["Apagar publicação", () => acoes.apagar(id), true]]));
@@ -2337,6 +2369,7 @@
       <nav class="abas-feed" aria-label="Filtros do feed">
         ${ABAS.map(([v, t]) => `<a href="comunidade/${v === "recentes" ? "" : "?f=" + v}"${v === f ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONE_ABA[v]}</svg>${t}</a>`).join("")}
       </nav>
+      ${f === "recentes" || f === "em-alta" ? '<div id="feed-fixados"></div>' : ""}
       <div id="feed"></div>`;
     const feed = document.getElementById("feed");
     if (f === "seguindo" && !est.eu) {
@@ -2352,7 +2385,8 @@
     };
     aniversariantesHoje();
     stories.faixa();
-    const l = lista(feed, { tipo: f }, vazios[f]);
+    const topo = document.getElementById("feed-fixados");
+    const l = lista(feed, { tipo: f, fixados: topo ? mostrarFixados(topo) : null }, vazios[f]);
     ligarPublicar((p) => { if (f !== "seguindo" && (f !== "perguntas" || p.tipo === "pergunta")) l.inserirNoTopo(p); });
   }
 

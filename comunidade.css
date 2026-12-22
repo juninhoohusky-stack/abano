@@ -813,9 +813,9 @@ a.pa-av{flex:none;display:flex;border-radius:50%}
 .lado-pessoa b{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;overflow-wrap:anywhere}
 
 /* Selo de fixado dentro da própria publicação */
-.post-fixado{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 10px 0 8px;border-radius:var(--raio-pill);background:var(--marca-clara);color:var(--marca);font-size:var(--t-xs);font-weight:800;white-space:nowrap}
-.post-fixado svg{width:14px;height:14px;fill:currentColor}
-@media (max-width:380px){.post-fixado{padding:0 7px;font-size:0;gap:0}.post-fixado svg{width:15px;height:15px}}
+.post-fixado{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--marca-clara);color:var(--marca)}
+.post-fixado svg{width:16px;height:16px;fill:currentColor}
+#feed-fixados:not(:empty){margin-bottom:var(--e-4)}
 
 /* ==========================================================================
    Visual novo da Comunidade (novembro de 2026)
