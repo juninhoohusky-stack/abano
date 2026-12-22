@@ -2089,11 +2089,22 @@
         rapidas.hidden = true;
         if (!respTxt.value.trim() && painel.hidden) pausar(false);
       }
-      async function responder(textoResp) {
+      async function responder(textoResp, reacao) {
         const s = atual(); const t = (textoResp || "").trim();
         if (!s || !t || enviando) return;
         if (!exigir({ tipo: "responder_burburinho" })) return;
         enviando = true; respEnviar.disabled = true;
+        // A mesma reação no mesmo burburinho não vai duas vezes para o chat
+        if (reacao) {
+          const ja = await sb.from("mensagens").select("id").eq("story_id", s.id).eq("autor", est.eu.id).eq("texto", t).limit(1);
+          if (!ja.error && ja.data && ja.data.length) {
+            enviando = false; respEnviar.disabled = false;
+            respTxt.blur(); fecharResposta();
+            respAviso.textContent = "Você já reagiu com " + t; respAviso.hidden = false;
+            setTimeout(() => { if (respAviso.textContent.indexOf("Você já reagiu") === 0) respAviso.hidden = true; }, 2500);
+            return;
+          }
+        }
         const r = await sb.rpc("responder_story", { p_story: s.id, p_texto: t });
         enviando = false; respEnviar.disabled = false;
         if (r.error) {
@@ -2105,7 +2116,7 @@
             respAviso.querySelector("button").addEventListener("click", async (e) => {
               e.currentTarget.disabled = true;
               if (!est.seguindo.has(g.perfil.id)) await acoes.seguir(g.perfil.id);
-              if (est.seguindo.has(g.perfil.id)) { respAviso.hidden = true; responder(t); }
+              if (est.seguindo.has(g.perfil.id)) { respAviso.hidden = true; responder(t, reacao); }
             });
             return;
           }
@@ -2124,7 +2135,7 @@
       respTxt.addEventListener("blur", () => setTimeout(() => { if (document.activeElement && resp.contains(document.activeElement)) return; fecharResposta(); }, 150));
       respTxt.addEventListener("input", () => { respEnviar.hidden = !respTxt.value.trim(); });
       resp.addEventListener("submit", (e) => { e.preventDefault(); responder(respTxt.value); });
-      rapidas.addEventListener("click", (e) => { const b = e.target.closest("[data-emoji]"); if (b) responder(b.dataset.emoji); });
+      rapidas.addEventListener("click", (e) => { const b = e.target.closest("[data-emoji]"); if (b) responder(b.dataset.emoji, true); });
       // Tocar num emoji ou em Enviar não tira o foco do campo (senão o teclado fecha antes do toque valer)
       [rapidas, respEnviar].forEach((el) => el.addEventListener("mousedown", (e) => e.preventDefault()));
       // Toques no campo não passam o burburinho
@@ -3687,7 +3698,38 @@
       ? '<span class="msg-coracao" hidden aria-label="Curtida">♥</span>'
       : `<button type="button" class="msg-curtir" data-curtir="${m.id}" aria-pressed="false" aria-label="Curtir mensagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg></button>`;
     const avOutro = avatar(o, "msg-av");
-    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}${m.audio_url ? " com-audio" : ""}${m.story_id ? " com-story" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${storyMsg(m)}${fotoMsg(m)}${audioMsg(m)}${(m.foto_url && m.texto === "📷 Foto") || (m.audio_url && m.texto === "🎤 Áudio") ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}</li>`;
+    const item = (m) => `<li class="msg${m.autor === est.eu.id ? " minha" : ""}${RE_PET_MSG.test(m.texto) ? " com-pet" : ""}${m.foto_url ? " com-foto" : ""}${m.audio_url ? " com-audio" : ""}${m.story_id ? " com-story" : ""}" data-id="${m.id}" data-dia="${new Date(m.criado_em).toDateString()}"${m.autor === est.eu.id && !m.lida ? ' data-pendente="1"' : ""}>${m.autor === est.eu.id ? "" : avOutro}${storyMsg(m)}${fotoMsg(m)}${audioMsg(m)}${(m.foto_url && m.texto === "📷 Foto") || (m.audio_url && m.texto === "🎤 Áudio") ? "" : corpoMsg(m.texto)}<span class="msg-rodape"><time datetime="${esc(m.criado_em)}" title="${esc(horaMsg(m.criado_em))}">${hora(m.criado_em)}</time>${visto(m)}</span>${coracao(m)}${m.autor === est.eu.id ? `<button type="button" class="msg-apagar" data-apagar="${m.id}"${m.foto_url ? ` data-foto="${esc(m.foto_url)}"` : ""} aria-label="Apagar mensagem" title="Apagar mensagem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.8v5M13.8 10.8v5"/></svg></button>` : ""}</li>`;
+    // Apagar: só as mensagens que a própria pessoa enviou; somem para os dois
+    async function tirarDaTela(ids) {
+      ids.forEach((mid) => { const li = ol.querySelector(`.msg[data-id="${mid}"]`); if (li) li.remove(); });
+      if (ol.querySelector(".msg")) depois(); else { ol.innerHTML = ""; await carregar(); }
+    }
+    ol.addEventListener("click", async (e) => {
+      const b = e.target.closest(".msg-apagar"); if (!b || b.disabled) return;
+      if (!confirm("Apagar esta mensagem?\n\nEla some para você e para " + o.nome.split(" ")[0] + ". Isso não pode ser desfeito.")) return;
+      b.disabled = true;
+      const li = b.closest(".msg"), audio = li.querySelector(".msg-audio");
+      const r = await sb.rpc("apagar_mensagem", { p_mensagem: Number(b.dataset.apagar) });
+      if (r.error) { b.disabled = false; toast(/function public\.apagar_mensagem/.test(r.error.message || "") ? "Apagar mensagens fica disponível em instantes." : erroMsg(r.error)); return; }
+      if (audio) {
+        if (audio._el) audio._el.pause();
+        const pasta = "/object/public/audios/", url = audio.dataset.audio, k = url.indexOf(pasta);
+        if (k > 0) sb.storage.from("audios").remove([url.slice(k + pasta.length)]).catch(() => {});
+      }
+      if (b.dataset.foto) C.apagarFoto(b.dataset.foto);
+      await tirarDaTela([b.dataset.apagar]);
+      toast("Mensagem apagada.");
+    });
+    // A outra pessoa apagou uma mensagem: some daqui também
+    async function conferirApagadas() {
+      const ids = [...ol.querySelectorAll(".msg")].slice(-80).map((li) => Number(li.dataset.id));
+      if (!ids.length) return;
+      const r = await sb.from("mensagens").select("id").eq("conversa", id).in("id", ids);
+      if (r.error || !r.data) return;
+      const ficaram = new Set(r.data.map((x) => Number(x.id)));
+      const sairam = ids.filter((x) => !ficaram.has(x));
+      if (sairam.length) await tirarDaTela(sairam);
+    }
     // Corações: quem curtiu cada mensagem (as duas pessoas veem)
     async function atualizarCoracoes() {
       if (semCoracao) return;
@@ -3813,7 +3855,7 @@
     async function novas() {
       if (document.hidden) return;
       atualizarVistos();
-      if (++voltas % 2 === 0) atualizarCoracoes();
+      if (++voltas % 2 === 0) { atualizarCoracoes(); await conferirApagadas(); }
       const r = await sb.from("mensagens").select("*").eq("conversa", id).gt("id", ultimo).order("id").limit(50);
       if (r.error || !r.data || !r.data.length) return;
       const v = ol.querySelector(".chat-vazio"); if (v) v.remove();

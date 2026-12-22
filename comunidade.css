@@ -1837,6 +1837,11 @@ textarea.com-espelho::selection{color:transparent;-webkit-text-fill-color:transp
 .msg-curtir.ativa svg{fill:currentColor}
 .msg-curtir.pulso{animation:c-pulso .35s ease}
 .msg:not(.minha){margin-right:36px}
+/* Apagar: só nas mensagens que a própria pessoa enviou */
+.msg-apagar{position:absolute;left:-46px;top:50%;display:grid;place-items:center;width:36px;height:36px;margin-top:-18px;border:0;border-radius:50%;background:none;color:var(--suave);cursor:pointer;opacity:.55;transition:opacity .2s}
+.msg-apagar:hover,.msg-apagar:focus-visible{opacity:1}
+.msg-apagar:disabled{opacity:.25}
+.msg-apagar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .msg-coracao{position:absolute;left:-10px;bottom:-8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--superficie);color:#E8184D;font-size:14px;line-height:1;box-shadow:0 0 0 1px var(--linha),0 2px 6px rgba(0,0,0,.12)}
 .msg.minha:has(.msg-coracao:not([hidden])){margin-bottom:8px}
 @keyframes c-pulso{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
