@@ -662,10 +662,21 @@
   const expandidos = new Set();
   function textoPost(p, completo) {
     if (!p.texto) return "";
-    const limite = 480;
-    if (completo || expandidos.has(p.id) || p.texto.length <= limite) return `<p class="txt">${comMencoes(fmt(p.texto))}</p>`;
-    // "mais" abre o resto do texto ali mesmo, como no Instagram
-    return `<p class="txt">${comMencoes(fmt(p.texto.slice(0, limite).replace(/\s+\S*$/, "")))}… <button type="button" class="ver-mais" data-acao="expandir" data-id="${esc(p.id)}">mais</button></p>`;
+    const inteiro = `<p class="txt">${comMencoes(fmt(p.texto))}</p>`;
+    if (completo || expandidos.has(p.id)) return inteiro;
+    // Embaixo da foto ou do vídeo, só o comecinho; sem foto, um pouco mais. "ler mais" abre o resto ali mesmo
+    const midia = (p.fotos || []).length || p.video_url;
+    const limite = midia ? 125 : 280, linhas = midia ? 3 : 6;
+    let corte = p.texto.split("\n").slice(0, linhas).join("\n");
+    if (corte.length > limite) corte = corte.slice(0, limite).replace(/\s+\S*$/, "");
+    corte = corte.trimEnd();
+    const resto = p.texto.slice(corte.length);
+    // Se falta só um pouquinho, mostra tudo de uma vez
+    if (!resto.trim() || (resto.trim().length <= 30 && resto.trim().indexOf("\n") < 0 && corte.split("\n").length < linhas)) return inteiro;
+    // Cortou no meio de um *negrito* ou _itálico_: fecha para não sobrar o sinal solto
+    const aberto = corte.match(/(?:^|[\s(])([*_])(?=\S)[^*_\n]*$/);
+    if (aberto && resto.split("\n")[0].indexOf(aberto[1]) >= 0) corte += aberto[1];
+    return `<p class="txt">${comMencoes(fmt(corte))}… <button type="button" class="ver-mais" data-acao="expandir" data-id="${esc(p.id)}" aria-label="Ler o texto todo">ler mais</button></p>`;
   }
   function cartao(p, completo) {
     est.posts.set(p.id, p);
@@ -684,8 +695,9 @@
         <button type="button" class="post-mais" data-acao="opcoes" data-id="${esc(p.id)}" aria-label="${ehMeu ? "Opções da sua publicação" : "Mais opções: denunciar ou bloquear"}">${ICONE.mais}</button>
       </header>
       ${pergunta ? '<span class="selo-pergunta">Pergunta</span>' : ""}${abano || adotou ? `<span class="selo-adocao">${abano ? "Mais um pet adotado" : "Adotou pelo Abanô"}</span>` : ""}
+      ${blocoFotos(p)}${blocoVideo(p)}
       ${textoPost(p, completo)}
-      ${blocoFotos(p)}${blocoVideo(p)}${blocoLink(p)}${blocoEnquete(p)}
+      ${blocoLink(p)}${blocoEnquete(p)}
       ${abano ? '<a class="post-cta" href="adocao.html">Conheça os pets que ainda esperam por uma família</a>' : ""}
       ${pergunta ? '<p class="nota-vet">Dúvida de saúde? A comunidade ajuda com experiências, mas só um veterinário pode examinar e tratar o seu pet. Em emergências, procure atendimento na hora.</p>' : ""}
       <footer class="post-acoes">
