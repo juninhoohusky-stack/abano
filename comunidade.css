@@ -131,6 +131,9 @@
 .voltar svg{width:22px;height:22px;fill:none;stroke:var(--marca);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .voltar:hover{background:var(--hover)}
 .voltar:active{transform:scale(.96)}
+.chats > .voltar{justify-self:start;align-self:flex-start;margin-bottom:0}
+.chat-lado > .voltar{align-self:flex-start;margin:var(--e-4) var(--e-4) 0}
+.chat-duplo .voltar{background:var(--areia);box-shadow:none}
 
 /* Comentários */
 .comentarios{margin-top:var(--e-5);background:var(--superficie);border-radius:var(--raio);padding:var(--e-5);box-shadow:var(--sombra)}

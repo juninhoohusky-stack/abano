@@ -660,10 +660,16 @@
   });
   const comMencoes = (h) => comClubes(h.replace(/(^|[\s(>,.!?])@([a-z0-9_]{3,30})\b/g, (m, antes, u) => `${antes}<a class="c-mencao" href="${linkPerfil(u)}">@${u}</a>`));
   const expandidos = new Set();
+  // Voltou para a página pelo botão do navegador: os textos abertos ficam curtos de novo
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    expandidos.clear();
+    document.querySelectorAll('.ver-mais[data-acao="recolher"]').forEach((b) => { const p = est.posts.get(b.dataset.id); if (p) b.closest(".txt").outerHTML = textoPost(p); });
+  });
   function textoPost(p, completo) {
     if (!p.texto) return "";
     const inteiro = `<p class="txt">${comMencoes(fmt(p.texto))}</p>`;
-    if (completo || expandidos.has(p.id)) return inteiro;
+    if (completo) return inteiro;
     // Embaixo da foto ou do vídeo, só o comecinho; sem foto, um pouco mais. "ler mais" abre o resto ali mesmo
     const midia = (p.fotos || []).length || p.video_url;
     const limite = midia ? 125 : 280, linhas = midia ? 3 : 6;
@@ -673,6 +679,7 @@
     const resto = p.texto.slice(corte.length);
     // Se falta só um pouquinho, mostra tudo de uma vez
     if (!resto.trim() || (resto.trim().length <= 30 && resto.trim().indexOf("\n") < 0 && corte.split("\n").length < linhas)) return inteiro;
+    if (expandidos.has(p.id)) return `<p class="txt">${comMencoes(fmt(p.texto))} <button type="button" class="ver-mais" data-acao="recolher" data-id="${esc(p.id)}" aria-label="Mostrar só o começo do texto">ler menos</button></p>`;
     // Cortou no meio de um *negrito* ou _itálico_: fecha para não sobrar o sinal solto
     const aberto = corte.match(/(?:^|[\s(])([*_])(?=\S)[^*_\n]*$/);
     if (aberto && resto.split("\n")[0].indexOf(aberto[1]) >= 0) corte += aberto[1];
@@ -838,6 +845,8 @@
   // Botão "Voltar": volta para a tela anterior da Comunidade; se a pessoa chegou
   // por um link de fora, leva para o lugar indicado (início da Comunidade ou clubes)
   const voltar = (destino) => `<a class="voltar" href="${destino || "comunidade/"}" data-voltar><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Voltar</span></a>`;
+  // Nas mensagens, "Voltar" vai sempre para o feed (nunca de volta para a conversa que a pessoa acabou de fechar)
+  const voltarFeed = '<a class="voltar" href="comunidade/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Voltar</span></a>';
   document.addEventListener("click", (e) => {
     const v = e.target.closest("[data-voltar]");
     if (!v) return;
@@ -1100,7 +1109,16 @@
     expandir(id, _o, b) {
       const p = est.posts.get(id), t = b.closest(".txt"); if (!p || !t) return;
       expandidos.add(id);
-      t.outerHTML = `<p class="txt">${comMencoes(fmt(p.texto))}</p>`;
+      t.outerHTML = textoPost(p);
+    },
+    recolher(id, _o, b) {
+      const p = est.posts.get(id), t = b.closest(".txt"); if (!p || !t) return;
+      const art = t.closest("article");
+      expandidos.delete(id);
+      t.outerHTML = textoPost(p);
+      // Texto comprido: ao encurtar, a publicação continua na tela
+      const txt = art && art.querySelector(":scope > .txt");
+      if (txt && txt.getBoundingClientRect().top < 90) (p.fotos && p.fotos.length || p.video_url ? txt : art).scrollIntoView({ block: "center" });
     },
     editar(id) {
       const p = est.posts.get(id); if (!p) return;
@@ -2380,7 +2398,7 @@
     if (!ABAS.some((a) => a[0] === f)) f = "recentes";
     definirMeta(f === "perguntas" ? "Perguntas e respostas | Comunidade Abanô" : "Comunidade Abanô | Tutores de cães, gatos e outros pets",
       "Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.", "comunidade/" + (f === "perguntas" ? "?f=perguntas" : ""));
-    centro.innerHTML = `
+    centro.innerHTML = `${f === "recentes" ? "" : voltar("comunidade/")}
       <section class="com-capa">
         <h1>Comunidade <span>Abanô</span></h1>
         <p>Um espaço para compartilhar experiências, conhecer outros tutores e descobrir o universo pet.</p>
@@ -2431,7 +2449,7 @@
     const r = await sb.from("posts").select(SEL).eq("id", id).maybeSingle();
     if (r.error || !r.data) {
       definirMeta("Publicação não encontrada | Comunidade Abanô", null, "comunidade/");
-      centro.innerHTML = vazio("Publicação não encontrada", "Ela pode ter sido apagada pelo autor.", '<a class="btn" href="comunidade/">Voltar para a Comunidade</a>');
+      centro.innerHTML = voltar("comunidade/") + vazio("Publicação não encontrada", "Ela pode ter sido apagada pelo autor.", '<a class="btn" href="comunidade/">Voltar para a Comunidade</a>');
       return;
     }
     const p = r.data;
@@ -2892,7 +2910,7 @@
 
   async function telaClubes(meus) {
     definirMeta((meus ? "Minhas comunidades" : "Clubes") + " | Comunidade Abanô", "Clubes por raça, espécie e cidade: Huskies, Golden, Spitz, Shih Tzu, Border Collie, Pug, Bulldog Francês, Gatos, tutores do RJ e de SP.", "comunidade/?v=clubes");
-    if (meus && !exigir({ tipo: "participar" })) { centro.innerHTML = vazio("Suas comunidades", "Entre na sua conta para ver os clubes de que você participa."); return; }
+    if (meus && !exigir({ tipo: "participar" })) { centro.innerHTML = voltar("comunidade/") + vazio("Suas comunidades", "Entre na sua conta para ver os clubes de que você participa."); return; }
     centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo"><h1>${meus ? "Minhas comunidades" : "Explorar clubes"}</h1><p>${meus ? "Os clubes de que você participa." : "Grupos por raça, espécie e cidade para se conectar com outros tutores, compartilhar experiências e trocar dicas do dia a dia."}</p></header><div class="grade-clubes" id="grade-clubes"><p class="carregando">Carregando…</p></div>`;
     const r = await sb.from("clubes").select("*").order("ordem");
     const g = document.getElementById("grade-clubes");
@@ -2958,7 +2976,7 @@
   async function telaClube(id) {
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
     const r = await sb.from("clubes").select("*").eq("id", id).maybeSingle();
-    if (r.error || !r.data) { centro.innerHTML = vazio("Clube não encontrado", "Veja a lista de clubes.", '<a class="btn" href="comunidade/?v=clubes">Explorar clubes</a>'); return; }
+    if (r.error || !r.data) { centro.innerHTML = voltar("comunidade/") + vazio("Clube não encontrado", "Veja a lista de clubes.", '<a class="btn" href="comunidade/?v=clubes">Explorar clubes</a>'); return; }
     const c = r.data;
     const aba = q.get("aba") === "perguntas" ? "perguntas" : "posts";
     definirMeta(c.nome + " | Clubes da Comunidade Abanô", c.descricao, linkClube(c.id));
@@ -3062,13 +3080,13 @@
   const ARTE_CAPA = '<svg viewBox="0 0 720 140" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 112c90-30 170 10 270-8s170-62 260-44 120 40 190 18" opacity=".55"/><path d="M560 128c-4-22 2-42 14-56l-6-24 18 14c8-3 17-3 25 0l18-14-6 24c12 14 18 34 14 56" opacity=".7"/><path d="M590 86h.01M626 86h.01M600 100c5 4 13 4 18 0" opacity=".7"/><path d="M660 128c0-18 4-30 12-38-4-10-2-22 4-30l6 12c6-2 12-2 18 0l6-12c6 8 8 20 4 30 8 8 12 20 12 38" opacity=".55"/><path d="M712 128c10-8 8-22-2-24" opacity=".55"/></svg>';
   async function telaPerfil(usuario) {
     if (usuario === "eu") {
-      if (!exigir({ tipo: "perfil" })) { centro.innerHTML = vazio("Seu perfil", "Entre na sua conta para ver e editar seu perfil."); return; }
+      if (!exigir({ tipo: "perfil" })) { centro.innerHTML = voltar("comunidade/") + vazio("Seu perfil", "Entre na sua conta para ver e editar seu perfil."); return; }
       usuario = est.eu.usuario;
     }
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
     let r = await sb.from("perfis").select("id,usuario,nome,bio,cidade,estado,foto_url,criado_em,instagram").eq("usuario", usuario.toLowerCase()).maybeSingle();
     if (r.error && /instagram/.test(r.error.message || "")) r = await sb.from("perfis").select("id,usuario,nome,bio,cidade,estado,foto_url,criado_em").eq("usuario", usuario.toLowerCase()).maybeSingle();
-    if (r.error || !r.data) { centro.innerHTML = vazio("Perfil não encontrado", "Esse tutor pode ter mudado o nome de usuário ou excluído a conta.", '<a class="btn" href="comunidade/">Voltar para a Comunidade</a>'); return; }
+    if (r.error || !r.data) { centro.innerHTML = voltar("comunidade/") + vazio("Perfil não encontrado", "Esse tutor pode ter mudado o nome de usuário ou excluído a conta.", '<a class="btn" href="comunidade/">Voltar para a Comunidade</a>'); return; }
     const u = r.data;
     const ehEu = est.eu && est.eu.id === u.id;
     definirMeta(u.nome + " (@" + u.usuario + ") | Comunidade Abanô", u.bio || ("Perfil de " + u.nome + " na Comunidade Abanô."), linkPerfil(u.usuario));
@@ -3406,7 +3424,7 @@
   }
   async function telaNotificacoes() {
     definirMeta("Notificações | Comunidade Abanô", null, "comunidade/?v=notificacoes");
-    if (!exigir({ tipo: "notificacoes" })) { centro.innerHTML = vazio("Suas notificações", "Entre na sua conta para ver quem curtiu, comentou e começou a seguir você."); return; }
+    if (!exigir({ tipo: "notificacoes" })) { centro.innerHTML = voltar("comunidade/") + vazio("Suas notificações", "Entre na sua conta para ver quem curtiu, comentou e começou a seguir você."); return; }
     centro.innerHTML = `${voltar("comunidade/")}<header class="tela-topo"><h1>Notificações</h1><p>Curtidas, comentários, respostas e novos seguidores.</p></header><details class="app-caixa"><summary>Receber no celular</summary><div class="app-painel" id="app-painel"></div></details><ul class="avisos" id="avisos"><li class="carregando">Carregando…</li></ul>`;
     if (window.abanoApp) window.abanoApp.painel(document.getElementById("app-painel"));
     const r = await sb.rpc("minhas_notificacoes", { p_limite: 120 });
@@ -3488,7 +3506,7 @@
   // No computador, a lista de conversas fica ao lado da conversa aberta
   async function listaLateral(atual) {
     const el = document.getElementById("chat-lado"); if (!el) return;
-    el.innerHTML = `<div class="chat-lado-topo"><h2>Mensagens</h2><button type="button" class="chat-lado-nova" id="chat-lado-nova" aria-label="Nova conversa" title="Nova conversa">${ICO_CHAT.lapis}</button></div>
+    el.innerHTML = `${voltarFeed}<div class="chat-lado-topo"><h2>Mensagens</h2><button type="button" class="chat-lado-nova" id="chat-lado-nova" aria-label="Nova conversa" title="Nova conversa">${ICO_CHAT.lapis}</button></div>
       <label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar conversas</span><input type="search" id="chat-lado-busca" placeholder="Buscar conversas" autocomplete="off"></label>
       <ul class="conversas" id="chat-lado-lista"><li class="carregando">Carregando…</li></ul>`;
     document.getElementById("chat-lado-nova").addEventListener("click", novaConversa);
@@ -3506,9 +3524,10 @@
   }
   async function telaMensagens() {
     definirMeta("Mensagens | Comunidade Abanô", null, "comunidade/?v=mensagens");
-    if (!exigir({ tipo: "mensagens" })) { centro.innerHTML = vazio("Suas mensagens", "Entre na sua conta para conversar com os tutores que você segue."); return; }
+    if (!exigir({ tipo: "mensagens" })) { centro.innerHTML = voltar("comunidade/") + vazio("Suas mensagens", "Entre na sua conta para conversar com os tutores que você segue."); return; }
     if (q.get("conversa")) return telaConversa(q.get("conversa"));
     centro.innerHTML = `<div class="chat-duplo"><section class="chats">
+      ${voltarFeed}
       <header class="chats-topo"><div><h1>Mensagens</h1><p>Converse com outros tutores, tire dúvidas e troque experiências.</p></div><span class="chats-arte">${ICO_CHAT.balao}</span></header>
       <button type="button" class="btn chats-nova" id="chats-nova">${ICO_CHAT.lapis}<span>Nova conversa</span></button>
       <label class="chats-busca">${ICO_CHAT.lupa}<span class="sr">Buscar conversas</span><input type="search" id="chats-busca" placeholder="Buscar conversas" autocomplete="off" enterkeyhint="search"></label>
@@ -3597,10 +3616,10 @@
   async function telaConversa(id) {
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
     const c = await sb.from("conversas").select("*").eq("id", id).maybeSingle();
-    if (c.error || !c.data) { centro.innerHTML = vazio("Conversa não encontrada", "Ela pode ter sido apagada.", '<a class="btn" href="comunidade/?v=mensagens">Ver mensagens</a>'); return; }
+    if (c.error || !c.data) { centro.innerHTML = voltar("comunidade/") + vazio("Conversa não encontrada", "Ela pode ter sido apagada.", '<a class="btn" href="comunidade/?v=mensagens">Ver mensagens</a>'); return; }
     const outroId = c.data.pessoa_a === est.eu.id ? c.data.pessoa_b : c.data.pessoa_a;
     const o = (await sb.from("perfis").select("id,usuario,nome,foto_url").eq("id", outroId).maybeSingle()).data;
-    if (!o) { centro.innerHTML = vazio("Perfil indisponível", "Esse tutor excluiu a conta ou o perfil não está disponível.", '<a class="btn" href="comunidade/?v=mensagens">Ver mensagens</a>'); return; }
+    if (!o) { centro.innerHTML = voltar("comunidade/") + vazio("Perfil indisponível", "Esse tutor excluiu a conta ou o perfil não está disponível.", '<a class="btn" href="comunidade/?v=mensagens">Ver mensagens</a>'); return; }
     definirMeta("Conversa com " + o.nome + " | Comunidade Abanô", null, "comunidade/?v=mensagens");
     const bloqueado = est.bloqueados.has(o.id);
     centro.innerHTML = `<div class="chat-duplo"><aside class="chat-lado" id="chat-lado" aria-label="Suas conversas"></aside><section class="chat">
@@ -4039,7 +4058,7 @@
   // Caixa no clube: chama para virar destaque e mostra os 3 que mais participam ali
   function telaSalvos() {
     definirMeta("Salvos | Comunidade Abanô", null, "comunidade/?v=salvos");
-    if (!exigir({ tipo: "salvos" })) { centro.innerHTML = vazio("Suas publicações salvas", "Entre na sua conta para ver o que você salvou."); return; }
+    if (!exigir({ tipo: "salvos" })) { centro.innerHTML = voltar("comunidade/") + vazio("Suas publicações salvas", "Entre na sua conta para ver o que você salvou."); return; }
     centro.innerHTML = voltar("comunidade/") + '<header class="tela-topo"><h1>Salvos</h1><p>Só você vê o que salvou.</p></header><div id="feed"></div>';
     lista(document.getElementById("feed"), { tipo: "salvos" }, vazio("Nada salvo ainda", "Toque no marcador de uma publicação para guardar e ler depois."));
   }
