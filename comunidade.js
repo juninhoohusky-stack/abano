@@ -2444,6 +2444,32 @@
       }).join("")}</ul></section>`;
   }
 
+  const resumoPost = (p) => (p.texto || (p.tipo === "foto" ? "Foto" : "Vídeo") + " de " + p.perfil.nome).replace(/\s+/g, " ");
+  // Dados estruturados para buscadores. Sai uma vez com o post e de novo quando os comentários carregam
+  // (o Google pede o campo "comment" sempre que a publicação tem comentários).
+  function dadosEstruturados(p, comentarios) {
+    const site = "https://abano.com.br/";
+    const pessoa = (x) => ({ "@type": "Person", "name": x.nome, "url": site + linkPerfil(x.usuario) });
+    const contador = (acao, n) => ({ "@type": "InteractionCounter", "interactionType": "https://schema.org/" + acao, "userInteractionCount": n || 0 });
+    const validos = comentarios.filter((c) => c.perfil && (c.texto || c.foto || c.gif));
+    const ids = new Set(validos.map((c) => c.id));
+    const comentario = (c) => {
+      const d = { "@type": "Comment", "datePublished": c.criado_em, "url": site + linkPost(p.id) + "#c-" + c.id, "author": pessoa(c.perfil), "interactionStatistic": contador("LikeAction", c.total_curtidas) };
+      if (c.texto) d.text = c.texto;
+      if (c.foto && String(c.foto).indexOf(PASTA_FOTOS) === 0) d.image = c.foto;
+      else if (c.gif && GIF_OK.test(c.gif)) d.image = c.gif;
+      const respostas = validos.filter((x) => x.resposta_a === c.id).map(comentario);
+      if (respostas.length) d.comment = respostas;
+      return d;
+    };
+    const resumo = resumoPost(p);
+    const dados = { "@context": "https://schema.org", "@type": "DiscussionForumPosting", "headline": resumo.slice(0, 110), "text": p.texto || "", "datePublished": p.criado_em, "url": site + linkPost(p.id), "author": pessoa(p.perfil), "interactionStatistic": [contador("LikeAction", p.total_curtidas), contador("CommentAction", p.total_comentarios)] };
+    const raiz = validos.filter((c) => !c.resposta_a || !ids.has(c.resposta_a)).map(comentario);
+    if (raiz.length) dados.comment = raiz;
+    let ld = document.getElementById("ld-post");
+    if (!ld) { ld = document.createElement("script"); ld.type = "application/ld+json"; ld.id = "ld-post"; document.head.appendChild(ld); }
+    ld.textContent = JSON.stringify(dados);
+  }
   async function telaPost(id) {
     centro.innerHTML = '<p class="carregando">Carregando…</p>';
     const r = await sb.from("posts").select(SEL).eq("id", id).maybeSingle();
@@ -2455,17 +2481,13 @@
     const p = r.data;
     if (q.get("marcado") && p.clube && est.eu && !est.admin && !est.clubes.has(p.clube) && p.autor !== est.eu.id) { portaDoClube(p); return; }
     await carregarMeusEstados([p]);
-    const resumo = (p.texto || (p.tipo === "foto" ? "Foto" : "Vídeo") + " de " + p.perfil.nome).replace(/\s+/g, " ");
+    const resumo = resumoPost(p);
     definirMeta(resumo.slice(0, 60) + (resumo.length > 60 ? "…" : "") + " | Comunidade Abanô", resumo.slice(0, 155), linkPost(p.id));
     centro.innerHTML = `
       ${voltar("comunidade/")}
       <div class="ver-post">${cartao(p, true)}</div>
       ${secaoComentarios(p)}`;
-    // Dados estruturados para buscadores
-    const ld = document.createElement("script");
-    ld.type = "application/ld+json";
-    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "DiscussionForumPosting", "headline": resumo.slice(0, 110), "text": p.texto || "", "datePublished": p.criado_em, "url": "https://abano.com.br/" + linkPost(p.id), "author": { "@type": "Person", "name": p.perfil.nome, "url": "https://abano.com.br/" + linkPerfil(p.perfil.usuario) }, "interactionStatistic": [{ "@type": "InteractionCounter", "interactionType": "https://schema.org/LikeAction", "userInteractionCount": p.total_curtidas }, { "@type": "InteractionCounter", "interactionType": "https://schema.org/CommentAction", "userInteractionCount": p.total_comentarios }] });
-    document.head.appendChild(ld);
+    dadosEstruturados(p, []);
 
     ligarComentarios(p);
     if (location.hash === "#comentarios") setTimeout(() => document.getElementById("comentarios").scrollIntoView(), 50);
@@ -2679,6 +2701,7 @@
     await lerMinhasCurtidasC(todos);
     ol._comentarios = todos;
     desenharComentarios(p, ol);
+    if (ol.id === "lista-comentarios") dadosEstruturados(p, todos);
     irAoComentario(ol);
     return true;
   }
