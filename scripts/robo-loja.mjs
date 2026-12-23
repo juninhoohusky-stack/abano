@@ -138,7 +138,8 @@ function anuncioBom(item, o, usados) {
 // Escolhe os melhores anúncios que passam em todas as regras, inclusive a da loja (checada só para os primeiros da fila).
 // A maioria dos itens do catálogo leva 1 anúncio; as rações por marca levam vários (item.quantos), um para cada peso e tipo.
 async function melhores(item, candidatos, usados, lojaConfiavel) {
-  const quantos = item.quantos || 1, escolhidos = [];
+  // Ração por marca: sem corte, entram todas as variações encontradas
+  const quantos = item.porMarca ? 300 : item.quantos || 1, escolhidos = [];
   const fila = pontuar(candidatos.filter((o) => anuncioBom(item, o, usados)));
   if (item.menorPreco) {
     // Rações: uma opção para cada variação (idade, porte, linha, sabor, peso), sempre a mais barata entre as lojas aceitas
@@ -191,7 +192,7 @@ async function shopeeGraphQL(consulta) {
 // Busca os mais vendidos e os mais relevantes (duas listas), já com o tipo e o código da loja
 // O que diferencia uma ração da outra da mesma marca: idade, porte, linha, sabor, tipo e peso.
 // Anúncios com a mesma combinação são o mesmo produto em lojas diferentes: fica só o mais barato.
-const TRACOS = new Set(["filhote", "junior", "adulto", "senior", "idoso", "mini", "pequeno", "medio", "grande", "gigante", "toy",
+const TRACOS = new Set(["life", "pro", "fresh", "filhote", "junior", "adulto", "senior", "idoso", "mini", "pequeno", "medio", "grande", "gigante", "toy",
   "castrado", "light", "obeso", "sensitive", "sensivel", "urinary", "urinario", "renal", "hipoalergenico", "dermato", "digestive",
   "hairball", "indoor", "persian", "gourmet", "prime", "ancestral", "grain", "quinoa", "pumpkin", "abobora", "roma",
   "cordeiro", "frango", "carne", "salmao", "peixe", "atum", "peru", "pato", "javali", "cervo", "mandioca", "arroz", "vegetal",
@@ -203,14 +204,23 @@ function variacao(titulo) {
   return [...new Set(t)].sort().join(" ") + " | " + gramas;
 }
 
+const incompletos = new Set();   // itens em que alguma busca falhou: os anúncios antigos deles não saem do site
 async function shopee(item) {
   const campos = "itemId productName imageUrl priceMin priceDiscountRate sales ratingStar commissionRate offerLink shopName shopId shopType";
   const vistos = new Map();
   // Além da busca principal, os itens podem ter buscas extras (ex.: cada porte e idade da ração)
   const buscas = [item.busca, ...(item.buscas || [])];
+  // Ração seca de marca: procura também os pacotes grandes, que quase nunca aparecem entre os mais vendidos
+  if (item.porMarca && !item.id.includes("-umida-")) {
+    for (const p of item.pet === "cao" ? ["adulto 15kg", "adulto 20kg", "filhote 15kg", "filhote 20kg"] : ["10kg"]) buscas.push(`${item.busca} ${p}`);
+  }
+  let falhas = 0, ultimoErro = null;
   for (const [i, busca] of buscas.entries()) {   // sortType 2 = mais vendidos
     if (i) await espera(800);
-    const d = await shopeeGraphQL(`{productOfferV2(keyword:${JSON.stringify(busca)},sortType:2,page:1,limit:50){nodes{${campos}}}}`);
+    let d;
+    // Uma busca que falha não derruba as outras: aproveita o que as demais trouxeram
+    try { d = await shopeeGraphQL(`{productOfferV2(keyword:${JSON.stringify(busca)},sortType:2,page:1,limit:50){nodes{${campos}}}}`); }
+    catch (e) { falhas++; ultimoErro = e; continue; }
     for (const n of (d.productOfferV2 && d.productOfferV2.nodes) || []) {
       if (vistos.has(n.itemId)) continue;
       const preco = Number(n.priceMin);
@@ -225,6 +235,8 @@ async function shopee(item) {
       });
     }
   }
+  if (falhas === buscas.length) throw ultimoErro;
+  if (falhas) { incompletos.add(item.id); console.log(`  (${item.nome}: ${falhas} de ${buscas.length} buscas falharam, segue com o resto)`); }
   return [...vistos.values()].filter((o) => /^https:\/\//.test(o.link || ""));
 }
 
@@ -379,7 +391,7 @@ for (const loja of LOJAS) {
         console.log(`ok   ${item.nome} → ${o.titulo.slice(0, 60)} | R$ ${o.preco} | ${o.vendas} vendas | nota ${o.avaliacao || "-"} | loja ${loja_nome || loja_id}${comissao ? ` | comissão ${(comissao * 100).toFixed(1)}%` : ""}`);
       }
       if (!achados.length) faltaram.push(item.nome);
-      else if (item.porMarca) marcasAchadas.add(item.id);
+      else if (item.porMarca && !incompletos.has(item.id)) marcasAchadas.add(item.id);
       if (linhas.length - gravadas >= 15) await gravarPendentes();
     } catch (e) {
       erros++;

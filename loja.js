@@ -190,9 +190,17 @@
   var faixa = function (id) { return FAIXAS.filter(function (f) { return f[0] === id; })[0]; };
   var naFaixa = function (o, f) { return o.preco != null && +o.preco >= f[2] && +o.preco < f[3]; };
 
+  // Busca: "20 kg", "20KG" e "20 quilos" são a mesma coisa; "de", "para", "da"... não contam
+  var texto = function (s) { return semAcento(s).replace(/(\d)\s*(?:kgs?|kilos?|quilos?)(?![a-z])/g, "$1kg").replace(/(\d)\s+(g|ml|l)(?![a-z0-9])/g, "$1$2"); };
+  var LIGACAO = /^(de|da|do|das|dos|para|pra|com|e|em|no|na|o|a|os|as)$/;
+  function termosDaBusca() {
+    var t = texto(estado.busca).split(/[^a-z0-9]+/).filter(Boolean), uteis = t.filter(function (p) { return !LIGACAO.test(p); });
+    return uteis.length ? uteis : t;
+  }
+
   // ignorar: o filtro que não entra na conta (para mostrar quantos produtos cada opção daria)
   function filtradas(ignorar) {
-    var termos = semAcento(estado.busca).split(/[^a-z0-9]+/).filter(Boolean), f = faixa(estado.preco);
+    var termos = termosDaBusca(), f = faixa(estado.preco);
     var nivel = { area: 0, cat: 1, sub: 2 }[ignorar], animal = ignorar === "animal";
     return todas.filter(function (o) {
       if (!animal && !(nivel <= 0) && estado.area && o.area !== estado.area) return false;
@@ -205,11 +213,12 @@
       if (ignorar !== "cb" && estado.cb && !custoBeneficio(o)) return false;
       if (ignorar !== "fav" && estado.fav && !ehFav(o)) return false;
       if (termos.length) {
-        var t = semAcento(o.titulo + " " + o.nomeCat + " " + o.cats.map(function (c) { return CAT[c].nome; }).join(" ") + " " + (o.sub ? SUBS[o.sub] : "") + " " + AREAS[o.area].nome);
+        var t = texto(o.titulo + " " + o.nomeCat + " " + o.cats.map(function (c) { return CAT[c].nome + (c === "cao" ? " cachorro cão" : c === "gato" ? " gato felino" : ""); }).join(" ") + " " + (o.sub ? SUBS[o.sub] : "") + " " + AREAS[o.area].nome);
         // compara pelo começo de cada palavra: "ração" não pode achar "furação"
         var palavras = t.split(/[^a-z0-9]+/);
         if (!termos.every(function (p) {
           var alts = [p];
+          if (p.length > 3 && /[^s]s$/.test(p)) alts.push(p.slice(0, -1));       // "adultos" também acha "adulto"
           if (/ao$/.test(p)) alts.push(p.slice(0, -2) + "oes", p.slice(0, -2) + "aes");
           return palavras.some(function (w) { return alts.some(function (a) { return w.indexOf(a) === 0; }); });
         })) return false;
@@ -779,12 +788,21 @@
     contarVisita();
     if (window.abanoMeta) window.abanoMeta("track", "ViewContent", { content_category: "achadinhos" });
     var cat = fetch("dados/loja-catalogo.json?v=20261215").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
-    var ofertas = C.sb.from("ofertas")
-      .select("id,titulo,loja,link,imagem_url,preco,preco_antigo,pet,categoria,produto,destaque,valido_ate,criado_em,atualizado_em,avaliacao,vendas")
-      .eq("ativo", true).limit(2000).then(function (r) {
-        // Antes de rodar o loja_afiliados.sql as colunas novas não existem: tenta o formato antigo
-        return r.error ? C.sb.from("ofertas").select("*").eq("ativo", true).limit(2000) : r;
+    // O Supabase devolve no máximo 1000 linhas por pedido: busca em partes até vir a lista inteira
+    var PARTE = 1000;
+    function parte(n) {
+      return C.sb.from("ofertas")
+        .select("id,titulo,loja,link,imagem_url,preco,preco_antigo,pet,categoria,produto,destaque,valido_ate,criado_em,atualizado_em,avaliacao,vendas")
+        .eq("ativo", true).order("id").range(n * PARTE, n * PARTE + PARTE - 1).then(function (r) { return r; });
+    }
+    function daqui(n, juntas) {
+      return Promise.all([parte(n), parte(n + 1), parte(n + 2)]).then(function (rs) {
+        if (!juntas.length && rs[0].error) return rs[0];
+        rs.forEach(function (r) { juntas = juntas.concat(r.data || []); });
+        return (rs[2].data || []).length === PARTE ? daqui(n + 3, juntas) : { data: juntas };
       });
+    }
+    var ofertas = daqui(0, []);
     Promise.all([cat, ofertas]).then(function (res) {
       (res[0].itens || []).forEach(function (i) { catalogo[i.id] = i; });
       var r = res[1];
