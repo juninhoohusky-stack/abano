@@ -322,6 +322,14 @@
   }
 
   // ---------- Fotos: reduz, tira dados de localização e envia ----------
+  // Foto em branco = nenhum ponto pintado (tudo transparente)
+  function fotoVazia(c) {
+    var m = document.createElement("canvas"); m.width = m.height = 24;
+    var x = m.getContext("2d"); x.drawImage(c, 0, 0, 24, 24);
+    var p = x.getImageData(0, 0, 24, 24).data;
+    for (var i = 3; i < p.length; i += 4) if (p[i]) return false;
+    return true;
+  }
   function prepararFoto(arquivo) {
     return new Promise(function (ok, falha) {
       if (!arquivo || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(arquivo.type)) { falha(new Error("Escolha uma foto em JPG, PNG ou WebP.")); return; }
@@ -331,14 +339,28 @@
       img.onload = function () {
         var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
         var escala = Math.min(1, max / Math.max(w, h));
-        var c = document.createElement("canvas");
-        c.width = Math.round(w * escala); c.height = Math.round(h * escala);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);   // redesenhar descarta EXIF/GPS
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) {
-          if (b && b.type === "image/webp") { ok(b); return; }
-          c.toBlob(function (j) { j ? ok(j) : falha(new Error("Não deu para ler essa foto.")); }, "image/jpeg", 0.85);
-        }, "image/webp", 0.85);
+        var semFoto = "Seu aparelho não conseguiu preparar essa foto. Feche outros aplicativos e tente de novo, ou escolha outra foto.";
+        function desenhar(fonte) {
+          var c = document.createElement("canvas");
+          c.width = Math.round(w * escala); c.height = Math.round(h * escala);
+          var x = c.getContext("2d");
+          if (!x) return null;
+          x.drawImage(fonte, 0, 0, c.width, c.height);   // redesenhar descarta EXIF/GPS
+          return fotoVazia(c) ? null : c;
+        }
+        // Com pouca memória, alguns celulares devolvem a foto em branco sem dar erro: confere e tenta de outro jeito
+        function tentar(preparo) { return function (c) { return c || preparo().then(desenhar).catch(function () { return null; }); }; }
+        Promise.resolve().then(function () { return desenhar(img); }).catch(function () { return null; })
+          .then(tentar(function () { return img.decode().then(function () { return img; }); }))
+          .then(tentar(function () { return createImageBitmap(arquivo); }))
+          .then(function (c) {
+            URL.revokeObjectURL(url);
+            if (!c) { falha(new Error(semFoto)); return; }
+            c.toBlob(function (b) {
+              if (b && b.type === "image/webp") { ok(b); return; }
+              c.toBlob(function (j) { j ? ok(j) : falha(new Error(semFoto)); }, "image/jpeg", 0.85);
+            }, "image/webp", 0.85);
+          }).catch(function () { falha(new Error(semFoto)); });
       };
       img.onerror = function () { URL.revokeObjectURL(url); falha(new Error("Não deu para ler essa foto. Tente outra em JPG ou PNG.")); };
       img.src = url;
