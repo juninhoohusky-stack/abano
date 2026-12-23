@@ -301,7 +301,7 @@
         var g = SEGMENTOS[segmentoDe(e.tipo)];
         $("pronto-titulo").textContent = e.nome + " está no Abanô Care";
         $("pronto-texto").innerHTML = g.pronto
-          ? "<p>O painel de <b>" + esc(TIPOS[e.tipo]) + "</b> está pronto: agenda, clientes e pacientes, prontuário com receita, vacinas e exames.</p><p>Próximo passo: chamar a equipe e cadastrar os serviços. O painel mostra o caminho.</p>"
+          ? "<p>O painel de <b>" + esc(TIPOS[e.tipo]) + "</b> está pronto: agenda, clientes e pacientes, prontuário com receita, vacinas e exames.</p><p>Próximo passo: chamar a equipe e cadastrar os serviços. O painel mostra o caminho. Se já usam outro programa, dá para trazer tutores, pacientes e vacinas.</p>"
           : "<p>O painel de <b>" + esc(g.nome) + "</b> está sendo construído. Enquanto isso, vocês já podem usar a agenda, os clientes e os pets, a Conexão Abanô, os serviços e a equipe.</p><p>As partes próprias do seu ramo aparecem no menu como <b>Em breve</b>, e avisamos quando chegarem.</p>";
         irEtapa(4);
       })
@@ -389,13 +389,13 @@
   });
 
   var TELAS = { inicio: telaInicio, equipe: telaEquipe, membro: telaMembro, funcionario: telaFuncionario, historico: telaHistorico, plano: telaPlano, unidades: telaUnidades, clinica: telaClinica,
-    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, estoque: telaEstoque, produto: telaProduto, relatorios: telaRelatorios, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao };
+    clientes: telaClientes, cliente: telaCliente, agenda: telaAgenda, fila: telaFila, lembretes: telaLembretes, contas: telaContas, conta: telaConta, financeiro: telaFinanceiro, servicos: telaServicos, estoque: telaEstoque, produto: telaProduto, relatorios: telaRelatorios, atendimentos: telaAtendimentos, atendimento: telaAtendimento, pacientes: telaPacientes, paciente: telaPaciente, conexao: telaConexao, importar: telaImportar };
   var MENU_DE = { produto: "estoque", conta: "contas", cliente: "clientes", paciente: "pacientes", atendimento: "atendimentos", membro: "equipe", funcionario: "equipe" };
   // Área de cada tela (o prontuário tem aviso próprio)
   var AREA = { estoque: ["estoque", "Estoque"], produto: ["estoque", "Produto"], financeiro: ["financeiro", "Financeiro"], agenda: ["agenda", "Agenda"], fila: ["agenda", "Fila"], clientes: ["cadastros", "Clientes"], cliente: ["cadastros", "Cliente"], pacientes: ["cadastros", "Pacientes"], paciente: ["cadastros", "Paciente"], conexao: ["cadastros", "Conexão Abanô"] };
   var telaAtual = "inicio";
   function marcarMenu() {
-    var doMenu = MENU_DE[telaAtual] || telaAtual;
+    var doMenu = MENU_DE[telaAtual] || (telaAtual === "importar" ? "clinica" : telaAtual);
     document.querySelectorAll("#menu a[data-tela]").forEach(function (a) {
       if (a.dataset.tela === doMenu) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -708,7 +708,7 @@
         $("passos").innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Primeiros passos</h2><span class="cc-selo cc-selo-info">' + feitos.filter(Boolean).length + ' de 4</span></div><ol class="passos">' +
           passo(true, 1, clin ? "Cadastrar a clínica" : "Cadastrar a empresa", "Feito. Confira os dados quando quiser.", '<a href="#clinica">' + (clin ? "Dados da clínica" : "Dados da empresa") + "</a>") +
           passo(feitos[1], 2, "Convidar a equipe", "Cada pessoa entra com a própria Conta Abanô e aceita o convite.", '<a href="#equipe">Equipe</a>') +
-          passo(feitos[2], 3, clin ? "Cadastrar clientes e pacientes" : "Cadastrar clientes e pets", "Cadastre à mão ou traga tutor e pets que já estão no Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#conexao">Conexão Abanô</a>') +
+          passo(feitos[2], 3, clin ? "Cadastrar clientes e pacientes" : "Cadastrar clientes e pets", "Cadastre à mão, traga de outro sistema ou da Conexão Abanô, com autorização do tutor.", '<a href="#clientes">Clientes</a> · <a href="#importar">Outro sistema</a> · <a href="#conexao">Conexão Abanô</a>') +
           passo(feitos[3], 4, "Cadastrar os serviços", "Os serviços definem o tamanho de cada horário na agenda.", '<a href="#servicos">Serviços</a>') + "</ol></div>";
       }
     }).catch(function (e) { if (corpo.isConnected) corpo.innerHTML = '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span>" + esc(traduzir(e)) + "</span></div>"; });
@@ -976,7 +976,7 @@
   }
 
   // Tela: Histórico de atividades (dono e administração)
-  var GRUPOS_HIST = { agenda: ["Agenda", ["agendamentos"]], cadastros: ["Clientes e pacientes", ["clientes", "pacientes", "paciente_saude", "paciente_responsaveis", "avisos_tutor"]], clinico: ["Prontuário", ["atendimentos", "prescricoes", "vacinas_aplicadas", "exames"]],
+  var GRUPOS_HIST = { agenda: ["Agenda", ["agendamentos"]], cadastros: ["Clientes e pacientes", ["clientes", "pacientes", "paciente_saude", "paciente_responsaveis", "avisos_tutor", "importacoes"]], clinico: ["Prontuário", ["atendimentos", "prescricoes", "vacinas_aplicadas", "exames"]],
     dinheiro: ["Contas e financeiro", ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos"]], estoque: ["Estoque", ["produtos", "estoque_movimentos"]], equipe: ["Equipe", ["equipe", "funcionarios"]], empresa: ["Empresa e serviços", ["empresas", "unidades", "servicos", "assinaturas"]] };
   var OQUE_HIST = { agendamentos: "um horário de", clientes: "o cliente", pacientes: "o paciente", atendimentos: "um atendimento de", prescricoes: "a receita de", vacinas_aplicadas: "a vacina de", exames: "o exame de",
     equipe: "o acesso de", funcionarios: "o cadastro de", empresas: "os dados de", unidades: "a unidade", servicos: "o serviço", produtos: "o produto", estoque_movimentos: "o estoque", lancamentos: "o lançamento", cobrancas: "a conta de", conta_itens: "o item", conta_pagamentos: "o pagamento de", paciente_saude: "a saúde de", paciente_responsaveis: "o responsável de", avisos_tutor: "o lembrete de" };
@@ -1011,6 +1011,8 @@
   function fraseHist(h) {
     var c = h.campos || {}, de = h.resumo ? " <b>" + esc(h.resumo) + "</b>" : "", verbo = { INSERT: "criou", UPDATE: "alterou", DELETE: "apagou" }[h.acao] || h.acao;
     if (h.acao === "LEITURA") return "abriu o prontuário de" + de;
+    if (h.acao === "IMPORTACAO") return "trouxe de outro sistema: <b>" + esc(h.resumo) + "</b>";
+    if (h.acao === "IMPORTACAO_DESFEITA") return "desfez a importação de <b>" + esc(h.resumo) + "</b>";
     if (h.acao === "EXPORTACAO") return "exportou " + ({ clientes: "clientes e pacientes", agenda: "a agenda", vacinas: "vacinas e exames", prontuarios: "os prontuários", relatorio: "um relatório" }[h.resumo] || "dados");
     if (h.tabela === "atendimentos" && "assinado_em" in c) return "assinou o atendimento de" + de;
     if (h.tabela === "atendimentos" && "cancelado_em" in c) return "cancelou o atendimento de" + de;
@@ -1336,6 +1338,7 @@
       (clinico() ? '<button class="cc-botao cc-botao-secundario" type="button" data-exportar="prontuarios">Prontuários <span>PDF</span></button>' : "") + '</div>' +
       '<div class="mensagem" id="x-msg" role="status"></div>' +
       '<p class="exportar-texto">As planilhas abrem no Excel e no Google Planilhas. Os prontuários abrem numa página pronta para imprimir: escolha <b>Salvar como PDF</b> na janela de impressão.</p></div>';
+    if (pode) exporta = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Trazer de outro sistema</h2><a class="cc-link" href="#importar">Trazer dados</a></div><p class="exportar-texto">Tutores, ' + (ehClinica() ? "pacientes" : "pets") + " e vacinas que estão em outro programa, por planilha.</p></div>" + exporta;
     if (!pode) {
       t.innerHTML = cabeca("Empresa", ehClinica() ? "Dados da clínica" : "Dados da empresa") +
         '<div class="cc-cartao"><dl class="dl"><dt>Nome</dt><dd>' + esc(e.nome) + "</dd><dt>Tipo</dt><dd>" + esc(TIPOS[e.tipo] || e.tipo) + "</dd><dt>WhatsApp</dt><dd>" + esc(telefone(zap)) + "</dd><dt>Cidade</dt><dd>" + esc(e.cidade || "") + (e.estado ? "/" + esc(e.estado) : "") + "</dd></dl></div>" + plano + exporta;
@@ -1374,6 +1377,198 @@
         })
         .catch(function (x) { ocupado(botao, false); aviso(msg, "erro", esc(traduzir(x))); });
     });
+  }
+
+  // ---------- Trazer de outro sistema ----------
+  // A leitura fica em importar.js. "imp" guarda o andamento: dá para trocar de tela sem perder nada.
+  var imp = null, PEDIDO_DADOS = "Olá! Preciso de uma cópia dos dados da minha empresa que estão no sistema, em Excel ou CSV:\n\n1. Tutores: código, nome, celular, e-mail, CPF e endereço\n2. Animais: código, código ou nome do tutor, nome, espécie, raça, sexo e nascimento\n3. Vacinas: código ou nome do animal, tutor, vacina, data da aplicação, próxima dose e lote\n4. Histórico de consultas e exames, com os arquivos\n\nPodem me dizer como baixar ou enviar? Obrigado!";
+  function novaImp() { var ddd = soDigitos(estado.empresa.whatsapp).replace(/^55/, "").slice(0, 2); return { empresa: estado.empresa.id, etapa: "inicio", tabelas: [], especies: {}, ddd: /^[1-9]{2}$/.test(ddd) ? ddd : "" }; }
+  function milhar(n) { return Number(n).toLocaleString("pt-BR"); }
+  function qtos(n, um, muitos) { return milhar(n) + " " + (n === 1 ? um : muitos); }
+  window.addEventListener("beforeunload", function (ev) { if (imp && imp.etapa === "enviando") { ev.preventDefault(); ev.returnValue = ""; } });
+  function telaImportar(t) {
+    if (!gestor()) { semAcesso(t, "Trazer de outro sistema"); return; }
+    if (!imp || (imp.empresa !== estado.empresa.id && imp.etapa !== "enviando")) imp = novaImp();
+    t.innerHTML = '<a class="voltar cc-link" href="#clinica">← ' + (ehClinica() ? "Dados da clínica" : "Dados da empresa") + "</a>" + cabeca(estado.empresa.nome, "Trazer de outro sistema") + '<div id="im-corpo" tabindex="-1"></div>';
+    desenharImp();
+  }
+  function desenharImp(foco) {
+    var c = $("im-corpo"); if (!c) return;
+    ({ inicio: impInicio, colunas: impColunas, conferir: impConferir, enviando: impEnviando, fim: impFim })[imp.etapa](c);
+    if (foco) { window.scrollTo(0, 0); c.focus({ preventScroll: true }); }
+  }
+  function impInicio(c) {
+    if (travada()) { c.innerHTML = '<div class="cc-alerta cc-alerta-info">' + icone("sino") + '<span>O período de uso terminou. Para trazer dados, escolha um <a href="#plano">plano</a>.</span></div>'; return; }
+    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Tutores, ' + (ehClinica() ? "pacientes" : "pets") + ' e vacinas</h2></div><p class="exportar-texto">Baixe as planilhas no outro sistema e escolha aqui. Pode ser uma só ou várias, em Excel (.xlsx) ou CSV. Você confere tudo antes de entrar.</p>' +
+      '<div class="im-solta" id="im-solta"><input type="file" id="im-arquivo" class="so-leitor" multiple accept=".xlsx,.xlsm,.csv,.txt,.tsv,.xls,.html,.htm"><label class="cc-botao cc-botao-principal cc-botao-pequeno" for="im-arquivo">Escolher planilhas</label><span class="apoio">ou arraste para cá</span></div>' +
+      '<div class="mensagem" id="im-msg" role="status"></div>' +
+      '<div class="im-links"><button class="cc-link" type="button" id="im-pedido">Copiar mensagem para pedir os dados</button><button class="cc-link" type="button" id="im-modelo">Baixar planilha modelo</button></div></div>' +
+      '<p class="apoio im-nota">Consultas, exames e arquivos antigos ainda não entram. Só cancele o outro sistema depois de conferir tudo aqui e guardar uma cópia.</p><div id="im-lista"></div>';
+    var msg = $("im-msg"), solta = $("im-solta"), campo = $("im-arquivo");
+    var usar = function (arqs) {
+      arqs = Array.prototype.slice.call(arqs); if (!arqs.length || solta.dataset.lendo) return;
+      solta.dataset.lendo = "1"; aviso(msg, "info", "Lendo " + (arqs.length > 1 ? "as planilhas" : "a planilha") + "…");
+      var erros = [];
+      arqs.reduce(function (fila, a) {
+        return fila.then(function () { return CareImportar.ler(a); }).then(function (l) { imp.tabelas = imp.tabelas.concat(l); }).catch(function (e) { erros.push("<b>" + esc(a.name) + ":</b> " + esc(e.code === "P0001" ? e.message : "não consegui abrir. Salve de novo como .xlsx ou .csv.")); });
+      }, Promise.resolve()).then(function () {
+        delete solta.dataset.lendo; campo.value = "";
+        if (imp.tabelas.length) { imp.etapa = "colunas"; imp.erros = erros; desenharImp(true); } else aviso(msg, "erro", erros.join("<br>"));
+      });
+    };
+    campo.addEventListener("change", function () { usar(campo.files); });
+    ["dragover", "dragleave", "drop"].forEach(function (n) { solta.addEventListener(n, function (ev) { ev.preventDefault(); solta.classList.toggle("sobre", n === "dragover"); if (n === "drop") usar(ev.dataTransfer.files); }); });
+    $("im-pedido").addEventListener("click", function () {
+      (navigator.clipboard ? navigator.clipboard.writeText(PEDIDO_DADOS) : Promise.reject()).then(function () { aviso(msg, "sucesso", "<b>Mensagem copiada.</b> Cole no WhatsApp ou no e-mail do suporte do outro sistema."); }, function () { aviso(msg, "info", esc(PEDIDO_DADOS).replace(/\n/g, "<br>")); });
+    });
+    $("im-modelo").addEventListener("click", function () {
+      planilha("modelo-abano-care.csv", ["Tutor", "WhatsApp", "E-mail", "CPF", "Endereço", "Cidade", "Estado", "Animal", "Espécie", "Raça", "Sexo", "Nascimento", "Castrado", "Microchip", "Vacina", "Data da aplicação", "Próxima dose", "Lote"],
+        [["Maria Exemplo", "(13) 99999-0000", "maria@exemplo.com", "", "Rua das Flores, 10", "Santos", "SP", "Thor", "Cachorro", "Labrador", "Macho", "10/05/2020", "Sim", "", "V10", "15/03/2026", "15/03/2027", "ABC123"]]);
+      aviso(msg, "sucesso", "<b>Modelo baixado.</b> Uma linha por vacina; repita o tutor e o animal quando precisar. Apague a linha de exemplo.");
+    });
+    D.importacoes(imp.empresa).then(function (l) {
+      var alvo = $("im-lista"); if (!alvo || !l.length) return;
+      var ST = { andamento: ["Em andamento", "info"], interrompida: ["Incompleta", "atencao"], concluida: ["Concluída", "sucesso"], desfazendo: ["Desfazendo", "atencao"], desfeita: ["Desfeita", "neutro"] };
+      alvo.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>O que já foi trazido</h2></div><ul class="linhas">' + l.map(function (x) {
+        var fic = x.situacao === "desfeita" && x.ficaram && (x.ficaram.clientes || x.ficaram.pacientes || x.ficaram.vacinas);
+        return '<li><span class="linha-info">' + esc(totaisImp(x)) + "<small>" + esc([data(x.criado_em), x.arquivo].filter(Boolean).join(" · ")) + (fic ? "<br>" + esc("Ficou o que já estava em uso: " + totaisImp(x.ficaram)) : "") + '</small></span><span class="cc-selo cc-selo-' + ST[x.situacao][1] + '">' + ST[x.situacao][0] + "</span>" +
+          (x.situacao === "desfeita" ? "" : '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-desfazer="' + esc(x.id) + '">Desfazer</button>') + "</li>";
+      }).join("") + '</ul><div class="mensagem" id="im-msg2" role="status"></div></div>';
+      alvo.querySelectorAll("[data-desfazer]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var x = l.filter(function (q) { return q.id === b.dataset.desfazer; })[0];
+          if (!confirm("Desfazer esta importação? Saem do Care: " + totaisImp(x) + ". Fica o que a equipe já usou ou editou. Para ter de volta, será preciso trazer a planilha de novo.")) return;
+          var n = 0; ocupado(b, true, "Desfazendo…");
+          (function volta() {
+            return D.importacaoDesfazer(x.id).then(function (r) { if (!r.falta) return r; n += r.apagados || 0; b.textContent = "Desfazendo… " + milhar(n); return volta(); });
+          })().then(function () { if (b.isConnected) desenharImp(); }).catch(function (e) { ocupado(b, false); aviso($("im-msg2"), "erro", esc(traduzir(e))); });
+        });
+      });
+    }).catch(function (e) { if (msg.isConnected) aviso(msg, "erro", esc(traduzir(e))); });
+  }
+  function totaisImp(x) { return qtos(x.clientes, "tutor", "tutores") + ", " + qtos(x.pacientes, "animal", "animais") + " e " + qtos(x.vacinas, "vacina", "vacinas"); }
+
+  // Conferir o que é cada coluna
+  function faltaNaTabela(tb) {
+    var m = tb.mapa, tem = function (k) { return m[k] != null; }, f = [];
+    if (tb.tipo === "tutores" && !tem("t_nome")) f.push("o nome do tutor");
+    if (tb.tipo !== "tutores" && !tem("p_nome") && !tem("p_codigo")) f.push("o nome do animal");
+    if (tb.tipo === "pets" && !tem("t_nome") && !tem("t_codigo")) f.push("o tutor de cada animal");
+    if (tb.tipo === "vacinas") { if (!tem("v_nome")) f.push("o nome da vacina"); if (!tem("v_data")) f.push("a data da aplicação"); }
+    return f;
+  }
+  function impColunas(c) {
+    var nomes = {}; CareImportar.CAMPOS.forEach(function (g) { g[1].forEach(function (k) { nomes[k[0]] = k[1]; }); });
+    c.innerHTML = (imp.erros && imp.erros.length ? '<div class="cc-alerta cc-alerta-atencao im-solto">' + icone("alerta") + "<span>" + imp.erros.join("<br>") + "</span></div>" : "") +
+      imp.tabelas.map(function (tb, i) {
+        var falta = faltaNaTabela(tb), usa = Object.keys(tb.mapa), porCol = {}; usa.forEach(function (k) { porCol[tb.mapa[k]] = k; });
+        var fora = tb.colunas.filter(function (n, j) { return n && !porCol[j]; });
+        return '<div class="cc-cartao" data-tabela="' + i + '"><div class="cc-cartao-topo"><h2 class="im-nome">' + esc(tb.arquivo + (tb.nome && imp.tabelas.filter(function (q) { return q.arquivo === tb.arquivo; }).length > 1 ? " · " + tb.nome : "")) + '</h2><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-tirar>Não usar</button></div>' +
+          '<div class="im-tipo"><label for="im-t' + i + '">Esta planilha é de</label><select id="im-t' + i + '" data-tipo>' + opcoes(CareImportar.TIPOS, tb.tipo) + '</select><span class="apoio">' + qtos(tb.linhas.length, "linha", "linhas") + "</span></div>" +
+          (falta.length ? '<div class="cc-alerta cc-alerta-atencao">' + icone("alerta") + "<span>Não encontrei " + esc(falta.join(" e ")) + ". Aponte a coluna certa abaixo, ou confira se a planilha é mesmo de " + esc(CareImportar.TIPOS[tb.tipo].toLowerCase()) + ".</span></div>" : "") +
+          '<p class="exportar-texto"><b>Entra:</b> ' + esc(usa.map(function (k) { return nomes[k]; }).join(", ") || "nada ainda") + "." + (fora.length ? "<br><b>Fica de fora:</b> " + esc(fora.slice(0, 12).join(", ") + (fora.length > 12 ? " e mais " + (fora.length - 12) : "")) + "." : "") + "</p>" +
+          '<details class="im-det"' + (falta.length || tb.aberta ? " open" : "") + '><summary>Ajustar as colunas</summary><ul class="im-cols">' + tb.colunas.map(function (n, j) {
+            var ex = ""; for (var k = 0; k < tb.linhas.length && k < 300 && !ex; k++) ex = tb.linhas[k].v[j] || "";
+            if (!n && !ex) return "";
+            return '<li><span class="linha-info">' + esc(n || "Coluna " + (j + 1)) + "<small>" + esc(ex ? "Ex.: " + ex.slice(0, 40) : "vazia") + '</small></span><select data-col="' + j + '" aria-label="O que é a coluna ' + esc(n || j + 1) + '"><option value="">Não trazer</option>' +
+              CareImportar.CAMPOS.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].map(function (q) { return '<option value="' + q[0] + '"' + (porCol[j] === q[0] ? " selected" : "") + ">" + q[1] + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></li>";
+          }).join("") + "</ul></details></div>";
+      }).join("") + '<div class="mensagem" id="im-msg" role="alert"></div><div class="forma-botoes"><button class="cc-botao cc-botao-principal" type="button" id="im-segue">Conferir os dados</button><button class="cc-botao cc-botao-texto" type="button" id="im-volta">Recomeçar</button></div>';
+    c.querySelectorAll("[data-tabela]").forEach(function (cx) {
+      var i = +cx.dataset.tabela, tb = imp.tabelas[i];
+      cx.querySelector("[data-tirar]").addEventListener("click", function () { imp.tabelas.splice(i, 1); if (!imp.tabelas.length) imp = novaImp(); desenharImp(); });
+      cx.querySelector("[data-tipo]").addEventListener("change", function (ev) { var g = CareImportar.adivinhar(tb.colunas, ev.target.value); tb.tipo = g.tipo; tb.mapa = g.mapa; desenharImp(); $("im-t" + i).focus(); });
+      cx.querySelector("details").addEventListener("toggle", function (ev) { tb.aberta = ev.target.open; });
+      cx.querySelectorAll("[data-col]").forEach(function (s) {
+        s.addEventListener("change", function () {
+          var j = +s.dataset.col; Object.keys(tb.mapa).forEach(function (k) { if (tb.mapa[k] === j) delete tb.mapa[k]; });
+          if (s.value) tb.mapa[s.value] = j; tb.aberta = true; desenharImp();
+          var de = document.querySelector('[data-tabela="' + i + '"] [data-col="' + j + '"]'); if (de) de.focus();
+        });
+      });
+    });
+    $("im-volta").addEventListener("click", function () { imp = novaImp(); desenharImp(true); });
+    $("im-segue").addEventListener("click", function (ev) {
+      var ruim = imp.tabelas.filter(function (tb) { return faltaNaTabela(tb).length; })[0], b = ev.currentTarget;
+      if (ruim) { aviso($("im-msg"), "erro", "Falta apontar uma coluna em <b>" + esc(ruim.arquivo) + "</b>. Se não quiser usar essa planilha, clique em <b>Não usar</b>."); return; }
+      ocupado(b, true, "Conferindo…");
+      D.importacaoBase(imp.empresa, imp.tabelas.some(function (tb) { return tb.mapa.v_nome != null; })).then(function (base) {
+        imp.base = base; calcularImp(); imp.etapa = "conferir"; desenharImp(true);
+      }).catch(function (e) { ocupado(b, false); if ($("im-msg")) aviso($("im-msg"), "erro", esc(traduzir(e))); });
+    });
+  }
+  function calcularImp() { imp.plano = CareImportar.montar(imp.tabelas, imp.base, { ddd: /^[1-9]{2}$/.test(imp.ddd) ? imp.ddd : "", especies: imp.especies, hoje: hojeIso() }); }
+
+  // Conferir antes de entrar
+  function impConferir(c) {
+    var p = imp.plano, a = p.avisos, nada = !p.clientes.length && !p.pacientes.length && !p.vacinas.length, clin = ehClinica(), tut = {};
+    var linha = function (rot, novos, ja) { return '<div class="contrato-linha"><span>' + rot + "</span><b>" + milhar(novos) + (novos === 1 ? " novo" : " novos") + (ja ? '<small class="im-ja">' + milhar(ja) + " já no Care</small>" : "") + "</b></div>"; };
+    imp.base.clientes.concat(p.clientes).forEach(function (x) { tut[x.id] = x; });
+    var pts = [a.foneRuim && qtos(a.foneRuim, "telefone não parece válido", "telefones não parecem válidos") + " e vai para as observações", a.cpfRuim && qtos(a.cpfRuim, "CPF não confere", "CPFs não conferem") + " e vai para as observações", a.emailRuim && qtos(a.emailRuim, "e-mail não parece válido", "e-mails não parecem válidos") + " e vai para as observações",
+      a.semContato && qtos(a.semContato, "tutor está sem telefone, e-mail e CPF", "tutores estão sem telefone, e-mail e CPF"), a.falecidos && qtos(a.falecidos, "animal consta como falecido sem data", "animais constam como falecidos sem data") + ": entra sem lembrete de vacina, com a informação nas observações",
+      p.repetidas && qtos(p.repetidas, "vacina repetida na planilha entra", "vacinas repetidas na planilha entram") + " uma vez só", a.dataRuim && qtos(a.dataRuim, "data não deu para ler", "datas não deram para ler") + " e fica em branco", a.cortados && qtos(a.cortados, "texto era longo demais", "textos eram longos demais") + " e foi encurtado"].filter(Boolean);
+    var est = Object.keys(p.estranhas), estr = est.concat(Object.keys(imp.especies).filter(function (k) { return est.indexOf(k) < 0; }));
+    var zapFora = a.semDdd || imp.mexeuDdd, am = p.pacientes.slice(0, 5);
+    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>O que vai entrar</h2></div>' + linha("Tutores", p.clientes.length, p.ja.clientes) + linha(clin ? "Pacientes" : "Pets", p.pacientes.length, p.ja.pacientes) + linha("Vacinas", p.vacinas.length, p.ja.vacinas).replace(" novos<", " novas<").replace(" novo<", " nova<") +
+        '<p class="exportar-texto im-abaixo">Quem já está no Care não é alterado. ' + (p.vacinas.length ? "As vacinas entram marcadas como trazidas do sistema anterior." : "") + "</p></div>" +
+      (zapFora ? '<div class="cc-cartao"><div class="im-tipo"><label for="im-ddd">DDD para telefones sem DDD</label><input id="im-ddd" inputmode="numeric" maxlength="2" value="' + esc(imp.ddd) + '"></div>' + (a.semDdd ? '<p class="exportar-texto">' + qtos(a.semDdd, "telefone está", "telefones estão") + " sem DDD. Sem isso, vai para as observações.</p>" : "") + "</div>" : "") +
+      (estr.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Espécies que não reconheci</h2></div><ul class="im-cols">' + estr.map(function (k, i) {
+        var x = p.estranhas[k] || { texto: k, n: 0 };
+        return '<li><span class="linha-info">' + esc(x.texto || "Sem espécie") + (x.n ? "<small>" + qtos(x.n, "animal", "animais") + "</small>" : "") + '</span><select data-especie="' + i + '" aria-label="Espécie de ' + esc(x.texto || "quem está sem espécie") + '">' + opcoes(ESPECIES, imp.especies[k] || "outro") + "</select></li>";
+      }).join("") + "</ul></div>" : "") +
+      (p.fora.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>' + qtos(p.fora.length, "linha não vai entrar", "linhas não vão entrar") + '</h2><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" id="im-fora">Baixar lista</button></div><ul class="linhas">' + motivosImp(p).slice(0, 6).map(function (m) { return "<li><span class=\"linha-info\">" + esc(m[0]) + "</span><b>" + milhar(m[1]) + "</b></li>"; }).join("") + '</ul><p class="exportar-texto im-abaixo">Dá para corrigir na planilha e trazer de novo depois: nada duplica.</p></div>' : "") +
+      (pts.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Bom saber</h2></div><ul class="im-pontos">' + pts.map(function (x) { return "<li>" + esc(x) + ".</li>"; }).join("") + "</ul></div>" : "") +
+      (am.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Confira alguns</h2></div><ul class="linhas">' + am.map(function (x) {
+        var k = tut[x.cliente] || {}, v = p.vacinas.filter(function (q) { return q.paciente === x.id; }).slice(0, 3).map(function (q) { return q.vacina + " em " + diaTexto(q.aplicada_em); });
+        return '<li><span class="linha-info"><b>' + esc(x.nome) + "</b><small>" + esc([ESPECIES[x.especie], x.raca, SEXOS[x.sexo], x.nascimento ? "nasceu em " + diaTexto(x.nascimento) : x.idade].filter(Boolean).join(" · ")) + "<br>" + esc(["Tutor: " + (k.nome || ""), k.whatsapp ? telefone(k.whatsapp.replace(/^55/, "")) : ""].filter(Boolean).join(" · ")) + (v.length ? "<br>" + esc(v.join(" · ")) : "") + "</small></span></li>";
+      }).join("") + "</ul></div>" : "") +
+      (nada ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>Não há nada novo para trazer nestas planilhas.</span></div>" : '<label class="cc-check im-aceite"><input type="checkbox" id="im-ok"> <span>Conferi os dados, e a empresa pode usar as informações destes tutores.</span></label>') +
+      '<div class="mensagem" id="im-msg" role="alert"></div><div class="forma-botoes">' + (nada ? "" : '<button class="cc-botao cc-botao-principal" type="button" id="im-vai">Trazer para o Care</button>') + '<button class="cc-botao cc-botao-texto" type="button" id="im-volta">Voltar</button></div>';
+    var refaz = function (id) { calcularImp(); desenharImp(); if ($(id)) $(id).focus(); };
+    if ($("im-ddd")) $("im-ddd").addEventListener("change", function () { imp.ddd = soDigitos($("im-ddd").value); imp.mexeuDdd = true; refaz("im-ddd"); });
+    c.querySelectorAll("[data-especie]").forEach(function (s) { s.addEventListener("change", function () { imp.especies[estr[+s.dataset.especie]] = s.value; calcularImp(); desenharImp(); }); });
+    if ($("im-fora")) $("im-fora").addEventListener("click", function () { baixarFora(p); });
+    $("im-volta").addEventListener("click", function () { imp.etapa = "colunas"; desenharImp(true); });
+    if ($("im-vai")) $("im-vai").addEventListener("click", function () {
+      if (!$("im-ok").checked) { aviso($("im-msg"), "erro", "Marque que conferiu os dados."); $("im-ok").focus(); return; }
+      var b = $("im-vai"), eu = imp, nomes = imp.tabelas.map(function (x) { return x.arquivo; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join(", ");
+      ocupado(b, true, "Começando…");
+      D.importacaoIniciar(imp.empresa, nomes, p.fora.length).then(function (id) {
+        eu.id = id; eu.etapa = "enviando"; eu.feitos = 0; eu.total = p.clientes.length + p.pacientes.length + p.vacinas.length; desenharImp(true);
+        return CareImportar.enviar(D, id, p, function (n) { eu.feitos = n; andarImp(); }).then(function () { return D.importacaoConcluir(id); });
+      }).then(function (r) { eu.resultado = r; eu.etapa = "fim"; eu.erro = null; if (imp === eu) desenharImp(true); })
+        .catch(function (e) {
+          if (eu.etapa !== "enviando") { if (b.isConnected) { ocupado(b, false); aviso($("im-msg"), "erro", esc(traduzir(e))); } return; }
+          eu.etapa = "fim"; eu.erro = traduzir(e); if (imp === eu) desenharImp(true);
+        });
+    });
+  }
+  function motivosImp(p) {
+    var o = {}; p.fora.forEach(function (x) { var k = x.motivo.replace(/( chamado| de código| que não deu para ler).*$/, "$1").replace(/^Não achei o tutor de (?!código).*/, "Animal sem tutor").replace(/^Há mais de um (tutor|animal) chamado$/, "Mais de um $1 com o mesmo nome").replace(/^Não achei o (tutor|animal) de código$/, "$1 não encontrado pelo código").replace(/^Este tutor tem.*/, "Dois animais do tutor com o mesmo nome").replace(/^O animal de código$/, "Animal com dois tutores"); k = k.charAt(0).toUpperCase() + k.slice(1); o[k] = (o[k] || 0) + 1; });
+    return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  }
+  function baixarFora(p) {
+    var larg = p.fora.reduce(function (n, x) { return Math.max(n, x.valores.length); }, 0), igual = p.fora.every(function (x) { return x.colunas === p.fora[0].colunas; }), cols = [];
+    for (var i = 0; i < larg; i++) cols.push(igual ? p.fora[0].colunas[i] || "" : "Coluna " + (i + 1));
+    planilha(nomeArquivo("linhas-que-nao-entraram", "csv"), ["Motivo", "Planilha", "Linha"].concat(cols), p.fora.map(function (x) { return [x.motivo, x.arquivo + (x.aba ? " · " + x.aba : ""), x.linha].concat(x.valores); }));
+  }
+  function impEnviando(c) {
+    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Trazendo os dados</h2></div><div class="im-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Andamento"><i id="im-barra"></i></div><p class="exportar-texto" id="im-quanto"></p><p class="exportar-texto">Deixe esta aba aberta até terminar. Você pode usar as outras telas do painel.</p></div>';
+    andarImp();
+  }
+  function andarImp() {
+    var b = $("im-barra"); if (!b) return;
+    var pc = imp.total ? Math.round(imp.feitos / imp.total * 100) : 100; b.style.width = pc + "%"; b.parentNode.setAttribute("aria-valuenow", pc);
+    $("im-quanto").textContent = milhar(imp.feitos) + " de " + milhar(imp.total) + " registros";
+  }
+  function impFim(c) {
+    var r = imp.resultado, p = imp.plano;
+    c.innerHTML = '<div class="cc-cartao">' + (imp.erro
+      ? '<div class="cc-alerta cc-alerta-erro">' + icone("alerta") + "<span><b>Parou no meio: " + milhar(imp.feitos) + " de " + milhar(imp.total) + " registros.</b> " + esc(imp.erro) + "</span></div><p class=\"exportar-texto im-abaixo\">O que já entrou está guardado. Escolha as mesmas planilhas de novo: o Care continua de onde parou, sem duplicar.</p>"
+      : '<div class="cc-alerta cc-alerta-sucesso">' + icone("check") + "<span><b>Pronto!</b> Entraram " + esc(totaisImp(r)) + ".</span></div>" + (p.fora.length ? '<p class="exportar-texto im-abaixo">' + qtos(p.fora.length, "linha ficou", "linhas ficaram") + ' de fora. <button class="cc-link" type="button" id="im-fora">Baixar lista</button></p>' : "")) +
+      '<div class="forma-botoes">' + (imp.erro ? "" : '<a class="cc-botao cc-botao-principal" href="#pacientes">Ver ' + (ehClinica() ? "pacientes" : "pets") + "</a>") + '<button class="cc-botao cc-botao-' + (imp.erro ? "principal" : "secundario") + '" type="button" id="im-outra">' + (imp.erro ? "Tentar de novo" : "Trazer mais planilhas") + "</button></div></div>";
+    if ($("im-fora")) $("im-fora").addEventListener("click", function () { baixarFora(p); });
+    $("im-outra").addEventListener("click", function () { imp = novaImp(); desenharImp(true); });
   }
 
   // ---------- Exportação dos dados da clínica ----------
@@ -1447,6 +1642,9 @@
           (a.vacinas_aplicadas || []).forEach(function (v) {
             lv.push(["Vacina", diaTexto(v.aplicada_em), pacNome(v.paciente), tutorDe(v.paciente), v.vacina, [v.fabricante, v.lote ? "lote " + v.lote : ""].filter(Boolean).join(" · "), diaTexto(v.proxima_dose), "", nomeProf(a.profissional)]);
           });
+        });
+        (x.vacinasTrazidas || []).forEach(function (v) {
+          lv.push(["Vacina", diaTexto(v.aplicada_em), pacNome(v.paciente), tutorDe(v.paciente), v.vacina, [v.fabricante, v.lote ? "lote " + v.lote : "", "do sistema anterior"].filter(Boolean).join(" · "), diaTexto(v.proxima_dose), "", v.aplicada_por]);
         });
         x.exames.forEach(function (e) {
           lv.push(["Exame", data(e.solicitado_em), pacNome(e.paciente), tutorDe(e.paciente), e.nome, [CATEG_EXAME[e.categoria] || e.categoria, e.laboratorio].filter(Boolean).join(" · "),
@@ -1611,7 +1809,7 @@
   function telaClientes(t, filtro) {
     carregando(t, "Clientes");
     D.clientes(estado.empresa.id).then(function (todos) {
-      var mes = hojeIso().slice(0, 7), lista = todos.filter(function (c) { return filtro === "novos" ? isoDia(c.criado_em).slice(0, 7) === mes : filtro === "sem-whatsapp" ? !c.whatsapp : true; });
+      var mes = hojeIso().slice(0, 7), lista = todos.filter(function (c) { return filtro === "novos" ? !c.importacao && isoDia(c.criado_em).slice(0, 7) === mes : filtro === "sem-whatsapp" ? !c.whatsapp : true; });
       var linhas = lista.map(function (c) {
         var pets = c.pacientes.filter(function (p) { return !p.obito_em; }).map(function (p) { return esc(p.nome); }).join(", ");
         var zap = String(c.whatsapp || "").replace(/^55/, "");
@@ -1626,7 +1824,7 @@
         (filtro === "novos" || filtro === "sem-whatsapp" ? faixaFiltro(filtro === "novos" ? "clientes cadastrados neste mês" : "clientes sem WhatsApp", "#clientes", "Ver todos") : "") +
         (lista.length ? busca("b-clientes", "Buscar clientes", "Buscar por nome, telefone ou animal") +
           '<div class="cc-tabela-caixa"><table class="cc-tabela"><thead><tr><th>Tutor</th><th>Animais</th><th>WhatsApp</th><th><span class="so-leitor">Conexão</span></th></tr></thead><tbody>' + linhas + "</tbody></table></div>"
-          : todos.length ? '<div class="cc-cartao vazio"><p>Nenhum cliente nesta lista.</p></div>' : '<div class="cc-cartao vazio"><p>Nenhum cliente ainda.</p><p>Cadastre o primeiro em <b>Novo cliente</b> ou traga um tutor que já usa o Abanô pela <a href="#conexao">Conexão Abanô</a>.</p></div>');
+          : todos.length ? '<div class="cc-cartao vazio"><p>Nenhum cliente nesta lista.</p></div>' : '<div class="cc-cartao vazio"><p>Nenhum cliente ainda.</p><p>Cadastre o primeiro em <b>Novo cliente</b> ou traga um tutor que já usa o Abanô pela <a href="#conexao">Conexão Abanô</a>.</p>' + (gestor() ? '<p>Já usa outro programa? <a href="#importar">Traga os seus clientes</a>.</p>' : "") + "</div>");
       if (lista.length) filtrar($("b-clientes"), t.querySelectorAll("tbody tr"));
       if (!edita("cadastros")) return;
       alternar($("novo-cliente"), $("caixa-cliente"), "k-nome");
@@ -1905,7 +2103,7 @@
         poe("atend", a.realizado_em, "prontuario", a.tipo === "adendo" ? "Adendo" : TIPOS_ATEND[a.tipo] || a.tipo, situacaoAtend(a), [nomeProfissional(a.profissional), a.diagnostico ? "Diagnóstico: " + a.diagnostico : "", (a.prescricoes || []).length ? "Receita: " + a.prescricoes.map(function (x) { return x.medicamento; }).join(", ") : "",
           a.peso_kg ? String(a.peso_kg).replace(".", ",") + " kg" : "", a.retorno_em ? "Retorno previsto para " + diaTexto(a.retorno_em) : ""], "#atendimento/" + a.id);
       });
-      pr.vacinas.forEach(function (v) { poe("vacina", v.aplicada_em + "T12:00:00", "vacina", "Vacina " + v.vacina.replace(/^vacina /i, ""), "", [v.proxima_dose ? "Próxima dose em " + diaTexto(v.proxima_dose) : "", v.lote ? "lote " + v.lote : ""], v.atendimento ? "#atendimento/" + v.atendimento : ""); });
+      pr.vacinas.forEach(function (v) { poe("vacina", v.aplicada_em + "T12:00:00", "vacina", "Vacina " + v.vacina.replace(/^vacina /i, ""), "", [v.proxima_dose ? "Próxima dose em " + diaTexto(v.proxima_dose) : "", v.lote ? "lote " + v.lote : "", v.importacao ? "do sistema anterior" : ""], v.atendimento ? "#atendimento/" + v.atendimento : ""); });
       pr.exames.forEach(function (x) { poe("exame", x.solicitado_em, "relatorio", x.nome, seloExame(x), [x.resultado ? "Resultado: " + (x.resultado.length > 120 ? x.resultado.slice(0, 120) + "…" : x.resultado) : ""], x.atendimento ? "#atendimento/" + x.atendimento : ""); });
     }
     (saude || []).filter(function (x) { return clinico() || x.tipo === "alergia" || x.tipo === "cuidado"; }).forEach(function (x) {
@@ -2002,7 +2200,7 @@
           var vac = pr.vacinas.map(function (v) {
             var n = semAcento(v.vacina).replace(/^vacina /, ""), nova = !ja[n]; ja[n] = true;   // só a dose mais nova de cada vacina vence
             var prox = v.proxima_dose ? esc(diaTexto(v.proxima_dose)) : "—";
-            return "<tr><td><b>" + esc(v.vacina) + "</b><small>" + esc([v.fabricante, v.lote ? "lote " + v.lote : ""].filter(Boolean).join(" · ")) + "</small></td><td class=\"data\">" + esc(diaTexto(v.aplicada_em)) + "</td>" +
+            return "<tr><td><b>" + esc(v.vacina) + "</b><small>" + esc([v.fabricante, v.lote ? "lote " + v.lote : "", v.aplicada_por, v.importacao ? "do sistema anterior" : ""].filter(Boolean).join(" · ")) + "</small></td><td class=\"data\">" + esc(diaTexto(v.aplicada_em)) + "</td>" +
               '<td class="data">' + (v.proxima_dose && nova && v.proxima_dose < hoje ? '<span class="cc-selo cc-selo-erro">Venceu em ' + prox + "</span>" : v.proxima_dose && !nova ? '<span class="apoio">' + prox + "</span>" : prox) + "</td>" +
               "<td>" + (v.rotina_registro ? '<span class="cc-selo cc-selo-conexao">Na carteirinha</span>' : "") + "</td></tr>";
           }).join("");

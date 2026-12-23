@@ -248,6 +248,17 @@
       paraChamar: function (empresa, paciente) { return r(care.rpc("para_chamar", { p_empresa: empresa, p_paciente: paciente || null })); },
       avisarTutor: function (empresa, d) { d.empresa = empresa; return r(care.from("avisos_tutor").insert(d)); },
       clientesParecidos: function (empresa, d) { return r(care.rpc("clientes_parecidos", { p_empresa: empresa, p_nome: d.nome || "", p_whatsapp: d.whatsapp || null, p_email: d.email || null, p_cpf: d.cpf || null })); },
+      // Trazer de outro sistema (sql/016_importacao.sql)
+      importacaoBase: function (empresa, vacinas) {
+        var tudo = function (tabela, campos) { return todos(function () { return care.from(tabela).select(campos).eq("empresa", empresa).order("id"); }); };
+        return Promise.all([tudo("clientes", "id, nome, whatsapp, email, cpf, codigo_anterior"), tudo("pacientes", "id, cliente, nome, obito_em, codigo_anterior"), vacinas ? tudo("vacinas_aplicadas", "id, paciente, vacina, aplicada_em") : []])
+          .then(function (x) { return { clientes: x[0], pacientes: x[1], vacinas: x[2] }; });
+      },
+      importacoes: function (empresa) { return r(care.from("importacoes").select("*").eq("empresa", empresa).order("criado_em", { ascending: false }).limit(20)); },
+      importacaoIniciar: function (empresa, arquivo, fora) { return r(care.rpc("importacao_iniciar", { p_empresa: empresa, p_arquivo: arquivo, p_fora: fora })); },
+      importacaoLote: function (id, tipo, linhas) { return r(care.rpc("importacao_lote", { p_importacao: id, p_tipo: tipo, p_linhas: linhas })); },
+      importacaoConcluir: function (id) { return r(care.rpc("importacao_concluir", { p_importacao: id })); },
+      importacaoDesfazer: function (id) { return r(care.rpc("importacao_desfazer", { p_importacao: id })); },
       // Exportação: tudo da empresa, de 1.000 em 1.000 (limite de cada resposta do servidor)
       exportar: function (empresa, tipo) {
         function tudo(consulta) {
@@ -265,8 +276,9 @@
           tudo(function () { return care.from("atendimentos").select("*, prescricoes(*), vacinas_aplicadas(*)").eq("empresa", empresa).order("realizado_em").order("id"); }),
           tudo(function () { return care.from("exames").select("*").eq("empresa", empresa).order("solicitado_em").order("id"); }),
           tudo(function () { return care.from("paciente_saude").select("*").eq("empresa", empresa).order("criado_em").order("id"); }),
-          tudo(function () { return care.from("paciente_responsaveis").select("*").eq("empresa", empresa).order("criado_em").order("id"); })
-        ]); }).then(function (x) { return { clientes: x[0], pacientes: x[1], agendamentos: x[2], atendimentos: x[3], exames: x[4], saude: x[5], responsaveis: x[6] }; });
+          tudo(function () { return care.from("paciente_responsaveis").select("*").eq("empresa", empresa).order("criado_em").order("id"); }),
+          tudo(function () { return care.from("vacinas_aplicadas").select("*").eq("empresa", empresa).is("atendimento", null).order("aplicada_em").order("id"); })
+        ]); }).then(function (x) { return { clientes: x[0], pacientes: x[1], agendamentos: x[2], atendimentos: x[3], exames: x[4], saude: x[5], responsaveis: x[6], vacinasTrazidas: x[7] }; });
       },
       atendimentos: function (empresa, unidade) {
         return r(care.from("atendimentos").select("id, tipo, realizado_em, assinado_em, cancelado_em, profissional, diagnostico, original, pacientes(id, nome, especie, clientes(nome))")
@@ -337,14 +349,14 @@
       if (b.auditoria.length > 400) b.auditoria = b.auditoria.slice(-400);
     }
     function gravar(b) {
-      var antes = ler();
+      var antes = ler(), quieto = b._quieto; delete b._quieto;   // importação entra no histórico numa linha só
       var chave = function (x) { return x.id || x.empresa + "/" + x.usuario; };
       Object.keys(AUDITA).forEach(function (k) {
         var tab = AUDITA[k], clin = ["atendimentos", "prescricoes", "vacinas_aplicadas", "exames"].indexOf(tab) > -1, velhos = {}, novos = {};
         (antes[k] || []).forEach(function (x) { velhos[chave(x)] = x; });
         (b[k] || []).forEach(function (x) { novos[chave(x)] = x; });
         var anota = function (x, acao, campos) {
-          if (tab === "avisos_tutor" && x.acao !== "dispensa") return;   // contato não vira linha
+          if (quieto || (tab === "avisos_tutor" && x.acao !== "dispensa")) return;   // contato não vira linha
           var pid = x.paciente || (tab === "prescricoes" && (b.atendimentos.filter(function (a) { return a.id === x.atendimento; })[0] || {}).paciente);
           var ct = tab === "cobrancas" ? x : x.conta && b.cobrancas.filter(function (c) { return c.id === x.conta; })[0];
           if (ct) pid = ct.paciente;
@@ -409,7 +421,7 @@
       return e;
     }
     function base(b) { b.clientes = b.clientes || []; b.pacientes = b.pacientes || []; b.vinculos = b.vinculos || []; b.servicos = b.servicos || []; b.agendamentos = b.agendamentos || [];
-      b.funcionarios = b.funcionarios || []; b.auditoria = b.auditoria || []; b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || [];
+      b.funcionarios = b.funcionarios || []; b.auditoria = b.auditoria || []; b.atendimentos = b.atendimentos || []; b.prescricoes = b.prescricoes || []; b.vacinas = b.vacinas || []; b.exames = b.exames || []; b.importacoes = b.importacoes || [];
       ["cobrancas", "conta_itens", "conta_pagamentos", "lancamentos", "saude", "responsaveis", "retornos", "avisos", "produtos", "movimentos"].forEach(function (k) { b[k] = b[k] || []; }); }
     // Mesmas regras dos gatilhos care._bloquear_assinado e care._filho_do_atendimento
     function atendimentoAberto(b, aid, empresa) {
@@ -626,7 +638,7 @@
       });
       return ult;
     }
-    function relNovos(b, e, de, ate) { return b.clientes.filter(function (c) { return c.empresa === e && diaDe(c.criado_em) >= de && diaDe(c.criado_em) <= ate; }); }
+    function relNovos(b, e, de, ate) { return b.clientes.filter(function (c) { return !c.importacao && c.empresa === e && diaDe(c.criado_em) >= de && diaDe(c.criado_em) <= ate; }); }
     function relMeio(l) { l = l.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }); var n = l.length; return n ? Math.round(n % 2 ? l[(n - 1) / 2] : (l[n / 2 - 1] + l[n / 2]) / 2) : null; }
     function relGrupo(l, chave, soma) { var o = {}, r = []; l.forEach(function (x) { var k = JSON.stringify(chave(x)); if (!o[k]) { o[k] = Object.assign({}, chave(x)); r.push(o[k]); } soma(o[k], x); }); return r; }
     function relConta(o) { o.n = (o.n || 0) + 1; }
@@ -937,7 +949,7 @@
           };
           var dispensado = function (x, campo) { return b.avisos.some(function (a) { return a[campo] === x.id && a.acao === "dispensa"; }); };
           var v = b.vacinas.filter(vivo).sort(function (x, y) { return y.aplicada_em.localeCompare(x.aplicada_em) || y.criado_em.localeCompare(x.criado_em); }).filter(function (x) {
-            var k = x.paciente + "|" + x.vacina.trim().toLowerCase().replace(/^vacina /, ""), nova = !ja[k]; ja[k] = true; return nova && x.proxima_dose && x.proxima_dose <= lim && !dispensado(x, "vacina");
+            var k = x.paciente + "|" + x.vacina.trim().toLowerCase().replace(/^vacina /, ""), nova = !ja[k]; ja[k] = true; return nova && x.proxima_dose && x.proxima_dose <= lim && (!x.importacao || pid || x.proxima_dose >= diaDe(new Date(Date.now() - 365 * 864e5))) && !dispensado(x, "vacina");
           }).map(function (x) { return completa(x, "vacina"); }).sort(function (x, y) { return x.proxima_dose.localeCompare(y.proxima_dose); });
           var r = b.retornos.filter(function (x) { return vivo(x) && !x.agendamento && !dispensado(x, "retorno"); }).map(function (x) { return completa(x, "retorno"); }).sort(function (x, y) { return x.previsto_em.localeCompare(y.previsto_em); });
           return { vacinas: v, retornos: r, total_vacinas: v.length, total_retornos: r.length };
@@ -948,6 +960,42 @@
           if (nivelDe(b, empresa, "clinico") < 2 && nivelDe(b, empresa, "agenda") < 2) throw erro(NEGA);
           if (d.acao === "dispensa" && !d.motivo) throw erro("Informe o motivo.");
           b.avisos.push(Object.assign({ id: id(), empresa: empresa, vacina: null, retorno: null, motivo: null, criado_por: EU.id, criado_em: agora() }, d));
+        });
+      },
+      importacaoBase: function (empresa) {
+        return ver(function (b) { var q = function (x) { return x.empresa === empresa; }; return { clientes: b.clientes.filter(q), pacientes: b.pacientes.filter(q), vacinas: b.vacinas.filter(q) }; });
+      },
+      importacoes: function (empresa) { return ver(function (b) { return b.importacoes.filter(function (x) { return x.empresa === empresa; }).reverse(); }); },
+      importacaoIniciar: function (empresa, arquivo, fora) {
+        return fazer(function (b) {
+          exigir(b, empresa, ["dono", "admin"]); b.importacoes.forEach(function (x) { if (x.empresa === empresa && x.situacao === "andamento") x.situacao = "interrompida"; });
+          var x = { id: id(), empresa: empresa, arquivo: arquivo, fora: fora, situacao: "andamento", clientes: 0, pacientes: 0, vacinas: 0, criado_em: agora() }; b.importacoes.push(x); return x.id;
+        });
+      },
+      importacaoLote: function (i, tipo, linhas) {
+        return fazer(function (b) {
+          var m = um(b.importacoes, i), lista = b[tipo], ja = {}, n = 0; lista.forEach(function (x) { ja[x.id] = true; });
+          linhas.forEach(function (l) {
+            if (ja[l.id]) return; n++;
+            var x = Object.assign({ empresa: m.empresa, importacao: i, codigo_anterior: l.codigo || null, criado_em: l.desde ? l.desde + "T12:00:00.000Z" : agora() }, copia(l));
+            if (tipo === "clientes") { x.tutor = null; x.vinculo = null; } else if (tipo === "pacientes") { x.pet = null; x.idade_tutor = l.idade; x.tipo_sanguineo = l.sangue; } else { x.atendimento = null; x.rotina_registro = null; }
+            delete x.codigo; delete x.desde; delete x.idade; delete x.sangue; lista.push(x);
+          });
+          m[tipo] += n; b._quieto = true; return n;
+        });
+      },
+      importacaoConcluir: function (i) { return fazer(function (b) { var m = um(b.importacoes, i); m.situacao = "concluida"; anotar(b, m.empresa, "importacoes", i, "IMPORTACAO", m.clientes + " tutores, " + m.pacientes + " animais e " + m.vacinas + " vacinas"); return m; }); },
+      importacaoDesfazer: function (i) {
+        return fazer(function (b) {
+          var m = um(b.importacoes, i), veio = function (x) { return x.importacao === i; }, mexeu = function (x) { return b.auditoria.some(function (a) { return a.registro === x.id && a.acao === "UPDATE"; }); };
+          var usado = {}; ["agendamentos", "atendimentos", "exames", "cobrancas", "saude", "responsaveis", "retornos", "avisos"].forEach(function (k) { (b[k] || []).forEach(function (x) { usado[x.paciente] = usado[x.cliente] = true; }); });
+          b.vacinas.forEach(function (v) { if (!veio(v)) usado[v.paciente] = true; });
+          b.pacientes = b.pacientes.filter(function (p) { var fica = !veio(p) || usado[p.id] || mexeu(p); if (fica) usado[p.cliente] = true; if (fica && veio(p)) usado["f" + p.id] = true; return fica; });
+          b.vacinas = b.vacinas.filter(function (v) { return !veio(v) || usado["f" + v.paciente]; });
+          b.clientes = b.clientes.filter(function (c) { return !veio(c) || usado[c.id] || mexeu(c); });
+          m.situacao = "desfeita"; m.ficaram = { clientes: b.clientes.filter(veio).length, pacientes: b.pacientes.filter(veio).length, vacinas: b.vacinas.filter(veio).length };
+          anotar(b, m.empresa, "importacoes", i, "IMPORTACAO_DESFEITA", m.clientes + " tutores, " + m.pacientes + " animais e " + m.vacinas + " vacinas"); b._quieto = true;
+          return { falta: false, ficaram: m.ficaram };
         });
       },
       clientesParecidos: function (empresa, d) {
@@ -1376,7 +1424,8 @@
             return c;
           });
           return espera({ clientes: copia(da(b.clientes).sort(porNome)), pacientes: copia(da(b.pacientes).sort(porNome)), agendamentos: ags, atendimentos: ats,
-            exames: copia(da(b.exames).sort(porData("solicitado_em"))), saude: copia(da(b.saude)), responsaveis: copia(da(b.responsaveis)) });
+            exames: copia(da(b.exames).sort(porData("solicitado_em"))), saude: copia(da(b.saude)), responsaveis: copia(da(b.responsaveis)),
+            vacinasTrazidas: PERM.nivel(membro(b, empresa), "clinico") ? copia(da(b.vacinas).filter(function (x) { return !x.atendimento; })) : [] });
         } catch (x) { return falha(x); }
       },
       examesLista: function (empresa, quais) {
@@ -1399,7 +1448,7 @@
           var r = { servicos: b.servicos.filter(function (s) { return s.empresa === empresa && s.ativo; }).length }, mes = hojeDia().slice(0, 7);
           if (!nivelDe(b, empresa, "cadastros")) return r;
           var c = b.clientes.filter(function (x) { return x.empresa === empresa; });
-          r.clientes = c.length; r.novos = c.filter(function (x) { return diaDe(x.criado_em).slice(0, 7) === mes; }).length; r.sem_whatsapp = c.filter(function (x) { return !x.whatsapp; }).length;
+          r.clientes = c.length; r.novos = c.filter(function (x) { return !x.importacao && diaDe(x.criado_em).slice(0, 7) === mes; }).length; r.sem_whatsapp = c.filter(function (x) { return !x.whatsapp; }).length;
           r.pacientes = b.pacientes.filter(function (p) { return p.empresa === empresa && !p.obito_em; }).length;
           return r;
         });

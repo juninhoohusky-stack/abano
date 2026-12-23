@@ -115,8 +115,8 @@ async function assinar(usuario: string, d: Dados) {
       await banco("pagamento_salvar", { p_contrato: p.contrato, p_dados: { trocado: p.trocar } });
       return;
     }
-    const cli = await cliente(p, d.empresa);
     if (d.forma === "pix") {
+      const cli = await cliente(p, d.empresa);
       if (p.modo === "teste") await garantirChavePixTeste();
       const a = await asaas(p.modo, "POST", "/pix/automatic/authorizations", {
         frequency: "MONTHLY", contractId: p.contrato.replaceAll("-", ""), startDate: p.proximo, customerId: cli, value: valor, description: descricao,
@@ -126,11 +126,18 @@ async function assinar(usuario: string, d: Dados) {
       await banco("pagamento_salvar", { p_contrato: p.contrato, p_dados: { autorizacao: a.id, assinatura: a.subscriptionId || null, copia_cola: a.payload, imagem: a.encodedImage, minutos: PIX_MINUTOS } });
     } else {
       const volta = (x: string) => `${PAINEL}?pagamento=${x}#plano`;
-      const k = await asaas(p.modo, "POST", "/checkouts", {
-        billingTypes: ["CREDIT_CARD"], chargeTypes: ["RECURRENT"], minutesToExpire: CARTAO_MINUTOS, customer: cli, externalReference: p.contrato,
+      const pedido = {
+        billingTypes: ["CREDIT_CARD"], chargeTypes: ["RECURRENT"], minutesToExpire: CARTAO_MINUTOS, externalReference: p.contrato,
         callback: { successUrl: volta("ok"), cancelUrl: volta("voltou"), expiredUrl: volta("voltou") },
         items: [{ name: `Plano ${p.plano}`, description: "Abanô Care, mensalidade", quantity: 1, value: valor }],
         subscription: { cycle: "MONTHLY", nextDueDate: p.inicio },
+      };
+      // Leva nome, documento e e-mail já preenchidos. Se o Asaas exigir o endereço junto, abre a página em branco: a pessoa completa lá
+      const conhecidos = { name: p.nome, cpfCnpj: p.documento || undefined, email: p.email || undefined, phone: p.whatsapp || undefined };
+      const k = await asaas(p.modo, "POST", "/checkouts", { ...pedido, customerData: conhecidos }).catch((e) => {
+        if (!(e instanceof ErroAsaas) || e.status !== 400) throw e;
+        console.warn("cartão sem dados preenchidos:", e.message);
+        return asaas(p.modo, "POST", "/checkouts", pedido);
       });
       const pagina = p.modo === "teste" ? "https://sandbox.asaas.com" : "https://asaas.com";
       await banco("pagamento_salvar", { p_contrato: p.contrato, p_dados: { checkout: k.id, link: k.link || `${pagina}/checkoutSession/show?id=${k.id}`, minutos: CARTAO_MINUTOS } });
@@ -150,13 +157,9 @@ async function assinar(usuario: string, d: Dados) {
 async function cancelarPendentes(empresa: string, modo: string, tudo = false, quem: string | null = null) {
   const lista: Dados[] = await banco("pagamento_encerrar", { p_empresa: empresa, p_modo: modo, p_tudo: tudo, p_quem: quem });
   if (!lista.length) return;
-  const { cliente: cli } = await banco("pagamento_conferir", { p_empresa: empresa, p_modo: modo });
   for (const c of lista) {
     let ass = c.assinatura;
-    if (!ass && c.checkout && cli) {        // cartão: a assinatura nasce depois, no Asaas
-      const l = await asaas(modo, "GET", `/subscriptions?customer=${cli}&limit=100`);
-      ass = l.data?.find((s: Dados) => s.checkoutSession === c.checkout)?.id;
-    }
+    if (!ass && c.checkout) ass = (await cobrancas(modo, "checkoutSession", c.checkout)).find((p) => p.subscription)?.subscription;   // cartão: a assinatura nasce depois, no Asaas
     if (c.autorizacao) await cancelar(modo, "DELETE", `/pix/automatic/authorizations/${c.autorizacao}`);
     if (ass && !ass.startsWith("simulada_")) await cancelar(modo, "DELETE", `/subscriptions/${ass}`);
     else if (c.checkout) await cancelar(modo, "POST", `/checkouts/${c.checkout}/cancel`);
@@ -164,9 +167,15 @@ async function cancelarPendentes(empresa: string, modo: string, tudo = false, qu
   }
 }
 
+async function cobrancas(modo: string, filtro: string, valor: string): Promise<Dados[]> {
+  return ((await asaas(modo, "GET", `/payments?${filtro}=${encodeURIComponent(valor)}&limit=20`)).data || []).reverse();
+}
+
 async function aplicarCobranca(modo: string, p: Dados): Promise<string | null> {
   // Cobrança nascida da página do cartão: prova que o cartão foi aceito, mesmo que o outro aviso se perca
   if (p.checkoutSession && p.subscription && !p.deleted) await banco("pagamento_checkout", { p_modo: modo, p_id: p.checkoutSession, p_status: "PAID" });
+  // Cliente criado pela página do cartão: desliga os avisos pagos do Asaas
+  if (p.checkoutSession && p.status === "PENDING" && p.customer) await asaas(modo, "PUT", `/customers/${p.customer}`, { notificationDisabled: true }).catch((e) => console.warn("avisos", e));
   return await banco("pagamento_registrar", { p_modo: modo, p });
 }
 async function aplicarAutorizacao(modo: string, id: string): Promise<string | null> {
@@ -177,11 +186,13 @@ async function aplicarAutorizacao(modo: string, id: string): Promise<string | nu
 // Pergunta ao Asaas como estão os pagamentos desta empresa, caso algum aviso não tenha chegado
 async function conferir(empresa: string, modo: string) {
   const { cliente: cli, contratos } = await banco("pagamento_conferir", { p_empresa: empresa, p_modo: modo });
-  if (cli) {
-    const l = await asaas(modo, "GET", `/payments?customer=${cli}&limit=20`);
-    for (const p of (l.data || []).reverse()) await aplicarCobranca(modo, p);
+  const aplicar = async (filtro: string, valor: string) => { for (const p of await cobrancas(modo, filtro, valor)) await aplicarCobranca(modo, p); };
+  if (cli) await aplicar("customer", cli);
+  for (const c of contratos) {
+    if (c.autorizacao) await aplicarAutorizacao(modo, c.autorizacao);
+    if (c.checkout) await aplicar("checkoutSession", c.checkout);       // o cliente do cartão é outro no Asaas
+    else if (c.assinatura && !c.autorizacao && !c.assinatura.startsWith("simulada_")) await aplicar("subscription", c.assinatura);
   }
-  for (const c of contratos) if (c.autorizacao) await aplicarAutorizacao(modo, c.autorizacao);
   await cancelarPendentes(empresa, modo);
 }
 
