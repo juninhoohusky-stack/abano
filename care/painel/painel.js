@@ -301,7 +301,7 @@
         var g = SEGMENTOS[segmentoDe(e.tipo)];
         $("pronto-titulo").textContent = e.nome + " está no Abanô Care";
         $("pronto-texto").innerHTML = g.pronto
-          ? "<p>O painel de <b>" + esc(TIPOS[e.tipo]) + "</b> está pronto: agenda, clientes e pacientes, prontuário com receita, vacinas e exames.</p><p>Próximo passo: chamar a equipe e cadastrar os serviços. O painel mostra o caminho. Se já usam outro programa, dá para trazer tutores, pacientes e vacinas.</p>"
+          ? "<p>O painel de <b>" + esc(TIPOS[e.tipo]) + "</b> está pronto: agenda, clientes e pacientes, prontuário com receita, vacinas e exames.</p><p>Próximo passo: chamar a equipe e cadastrar os serviços. O painel mostra o caminho. Se já usam outro programa, dá para trazer tutores, pacientes, vacinas e consultas.</p>"
           : "<p>O painel de <b>" + esc(g.nome) + "</b> está sendo construído. Enquanto isso, vocês já podem usar a agenda, os clientes e os pets, a Conexão Abanô, os serviços e a equipe.</p><p>As partes próprias do seu ramo aparecem no menu como <b>Em breve</b>, e avisamos quando chegarem.</p>";
         irEtapa(4);
       })
@@ -1338,7 +1338,7 @@
       (clinico() ? '<button class="cc-botao cc-botao-secundario" type="button" data-exportar="prontuarios">Prontuários <span>PDF</span></button>' : "") + '</div>' +
       '<div class="mensagem" id="x-msg" role="status"></div>' +
       '<p class="exportar-texto">As planilhas abrem no Excel e no Google Planilhas. Os prontuários abrem numa página pronta para imprimir: escolha <b>Salvar como PDF</b> na janela de impressão.</p></div>';
-    if (pode) exporta = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Trazer de outro sistema</h2><a class="cc-link" href="#importar">Trazer dados</a></div><p class="exportar-texto">Tutores, ' + (ehClinica() ? "pacientes" : "pets") + " e vacinas que estão em outro programa, por planilha.</p></div>" + exporta;
+    if (pode) exporta = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Trazer de outro sistema</h2><a class="cc-link" href="#importar">Trazer dados</a></div><p class="exportar-texto">Tutores, ' + (ehClinica() ? "pacientes, vacinas e consultas" : "pets e vacinas") + " que estão em outro programa, por planilha.</p></div>" + exporta;
     if (!pode) {
       t.innerHTML = cabeca("Empresa", ehClinica() ? "Dados da clínica" : "Dados da empresa") +
         '<div class="cc-cartao"><dl class="dl"><dt>Nome</dt><dd>' + esc(e.nome) + "</dd><dt>Tipo</dt><dd>" + esc(TIPOS[e.tipo] || e.tipo) + "</dd><dt>WhatsApp</dt><dd>" + esc(telefone(zap)) + "</dd><dt>Cidade</dt><dd>" + esc(e.cidade || "") + (e.estado ? "/" + esc(e.estado) : "") + "</dd></dl></div>" + plano + exporta;
@@ -1381,7 +1381,7 @@
 
   // ---------- Trazer de outro sistema ----------
   // A leitura fica em importar.js. "imp" guarda o andamento: dá para trocar de tela sem perder nada.
-  var imp = null, PEDIDO_DADOS = "Olá! Preciso de uma cópia dos dados da minha empresa que estão no sistema, em Excel ou CSV:\n\n1. Tutores: código, nome, celular, e-mail, CPF e endereço\n2. Animais: código, código ou nome do tutor, nome, espécie, raça, sexo e nascimento\n3. Vacinas: código ou nome do animal, tutor, vacina, data da aplicação, próxima dose e lote\n4. Histórico de consultas e exames, com os arquivos\n\nPodem me dizer como baixar ou enviar? Obrigado!";
+  var imp = null, PEDIDO_DADOS = "Olá! Preciso de uma cópia dos dados da minha empresa que estão no sistema, em Excel ou CSV:\n\n1. Tutores: código, nome, celular, e-mail, CPF e endereço\n2. Animais: código, código ou nome do tutor, nome, espécie, raça, sexo e nascimento\n3. Vacinas: código ou nome do animal, tutor, vacina, data da aplicação, próxima dose e lote\n4. Consultas: código ou nome do animal, tutor, data, veterinário, anamnese, diagnóstico e receita, com o texto completo\n5. Exames e anexos: os arquivos, com o nome do animal e a data\n\nPodem me dizer como baixar ou enviar? Obrigado!";
   function novaImp() { var ddd = soDigitos(estado.empresa.whatsapp).replace(/^55/, "").slice(0, 2); return { empresa: estado.empresa.id, etapa: "inicio", tabelas: [], especies: {}, ddd: /^[1-9]{2}$/.test(ddd) ? ddd : "" }; }
   function milhar(n) { return Number(n).toLocaleString("pt-BR"); }
   function qtos(n, um, muitos) { return milhar(n) + " " + (n === 1 ? um : muitos); }
@@ -1399,11 +1399,11 @@
   }
   function impInicio(c) {
     if (travada()) { c.innerHTML = '<div class="cc-alerta cc-alerta-info">' + icone("sino") + '<span>O período de uso terminou. Para trazer dados, escolha um <a href="#plano">plano</a>.</span></div>'; return; }
-    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Tutores, ' + (ehClinica() ? "pacientes" : "pets") + ' e vacinas</h2></div><p class="exportar-texto">Baixe as planilhas no outro sistema e escolha aqui. Pode ser uma só ou várias, em Excel (.xlsx) ou CSV. Você confere tudo antes de entrar.</p>' +
+    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Tutores, ' + (ehClinica() ? "pacientes" : "pets") + ', vacinas' + (ehClinica() ? " e consultas" : "") + '</h2></div><p class="exportar-texto">Baixe as planilhas no outro sistema e escolha aqui. Pode ser uma só ou várias, em Excel (.xlsx) ou CSV. Você confere tudo antes de entrar.</p>' +
       '<div class="im-solta" id="im-solta"><input type="file" id="im-arquivo" class="so-leitor" multiple accept=".xlsx,.xlsm,.csv,.txt,.tsv,.xls,.html,.htm"><label class="cc-botao cc-botao-principal cc-botao-pequeno" for="im-arquivo">Escolher planilhas</label><span class="apoio">ou arraste para cá</span></div>' +
       '<div class="mensagem" id="im-msg" role="status"></div>' +
-      '<div class="im-links"><button class="cc-link" type="button" id="im-pedido">Copiar mensagem para pedir os dados</button><button class="cc-link" type="button" id="im-modelo">Baixar planilha modelo</button></div></div>' +
-      '<p class="apoio im-nota">Consultas, exames e arquivos antigos ainda não entram. Só cancele o outro sistema depois de conferir tudo aqui e guardar uma cópia.</p><div id="im-lista"></div>';
+      '<div class="im-links"><button class="cc-link" type="button" id="im-pedido">Copiar mensagem para pedir os dados</button><button class="cc-link" type="button" id="im-modelo">Baixar planilha modelo</button><button class="cc-link" type="button" id="im-modelo-c">Baixar modelo de consultas</button></div></div>' +
+      '<p class="apoio im-nota">Exames e arquivos antigos ainda não entram. Só cancele o outro sistema depois de conferir tudo aqui e guardar uma cópia.</p><div id="im-lista"></div>';
     var msg = $("im-msg"), solta = $("im-solta"), campo = $("im-arquivo");
     var usar = function (arqs) {
       arqs = Array.prototype.slice.call(arqs); if (!arqs.length || solta.dataset.lendo) return;
@@ -1420,6 +1420,10 @@
     ["dragover", "dragleave", "drop"].forEach(function (n) { solta.addEventListener(n, function (ev) { ev.preventDefault(); solta.classList.toggle("sobre", n === "dragover"); if (n === "drop") usar(ev.dataTransfer.files); }); });
     $("im-pedido").addEventListener("click", function () {
       (navigator.clipboard ? navigator.clipboard.writeText(PEDIDO_DADOS) : Promise.reject()).then(function () { aviso(msg, "sucesso", "<b>Mensagem copiada.</b> Cole no WhatsApp ou no e-mail do suporte do outro sistema."); }, function () { aviso(msg, "info", esc(PEDIDO_DADOS).replace(/\n/g, "<br>")); });
+    });
+    $("im-modelo-c").addEventListener("click", function () {
+      planilha("modelo-consultas-abano-care.csv", ["Tutor", "WhatsApp", "Animal", "Espécie", "Data da consulta", "Hora", "Veterinário", "Tipo", "Motivo", "Anamnese", "Exame físico", "Diagnóstico", "Conduta", "Receita", "Peso"],
+        [["Maria Exemplo", "(13) 99999-0000", "Thor", "Cachorro", "10/03/2025", "14:30", "Dra. Ana Exemplo", "Consulta", "Coceira", "Coçando há 3 dias", "Pele avermelhada", "Dermatite", "Banho semanal", "Nome do remédio, dose e dias", "12,5"]]);
     });
     $("im-modelo").addEventListener("click", function () {
       planilha("modelo-abano-care.csv", ["Tutor", "WhatsApp", "E-mail", "CPF", "Endereço", "Cidade", "Estado", "Animal", "Espécie", "Raça", "Sexo", "Nascimento", "Castrado", "Microchip", "Vacina", "Data da aplicação", "Próxima dose", "Lote"],
@@ -1446,7 +1450,7 @@
       });
     }).catch(function (e) { if (msg.isConnected) aviso(msg, "erro", esc(traduzir(e))); });
   }
-  function totaisImp(x) { return qtos(x.clientes, "tutor", "tutores") + ", " + qtos(x.pacientes, "animal", "animais") + " e " + qtos(x.vacinas, "vacina", "vacinas"); }
+  function totaisImp(x) { return qtos(x.clientes, "tutor", "tutores") + ", " + qtos(x.pacientes, "animal", "animais") + (x.consultas ? ", " : " e ") + qtos(x.vacinas, "vacina", "vacinas") + (x.consultas ? " e " + qtos(x.consultas, "consulta", "consultas") : ""); }
 
   // Conferir o que é cada coluna
   function faltaNaTabela(tb) {
@@ -1455,6 +1459,7 @@
     if (tb.tipo !== "tutores" && !tem("p_nome") && !tem("p_codigo")) f.push("o nome do animal");
     if (tb.tipo === "pets" && !tem("t_nome") && !tem("t_codigo")) f.push("o tutor de cada animal");
     if (tb.tipo === "vacinas") { if (!tem("v_nome")) f.push("o nome da vacina"); if (!tem("v_data")) f.push("a data da aplicação"); }
+    if (tb.tipo === "consultas") { if (!tem("c_data")) f.push("a data da consulta"); if (!Object.keys(m).some(function (k) { return k.indexOf("c_") === 0 && ["c_data", "c_hora", "c_codigo", "c_prof"].indexOf(k) < 0; })) f.push("o texto da consulta"); }
     return f;
   }
   function impColunas(c) {
@@ -1466,12 +1471,12 @@
         return '<div class="cc-cartao" data-tabela="' + i + '"><div class="cc-cartao-topo"><h2 class="im-nome">' + esc(tb.arquivo + (tb.nome && imp.tabelas.filter(function (q) { return q.arquivo === tb.arquivo; }).length > 1 ? " · " + tb.nome : "")) + '</h2><button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-tirar>Não usar</button></div>' +
           '<div class="im-tipo"><label for="im-t' + i + '">Esta planilha é de</label><select id="im-t' + i + '" data-tipo>' + opcoes(CareImportar.TIPOS, tb.tipo) + '</select><span class="apoio">' + qtos(tb.linhas.length, "linha", "linhas") + "</span></div>" +
           (falta.length ? '<div class="cc-alerta cc-alerta-atencao">' + icone("alerta") + "<span>Não encontrei " + esc(falta.join(" e ")) + ". Aponte a coluna certa abaixo, ou confira se a planilha é mesmo de " + esc(CareImportar.TIPOS[tb.tipo].toLowerCase()) + ".</span></div>" : "") +
-          '<p class="exportar-texto"><b>Entra:</b> ' + esc(usa.map(function (k) { return nomes[k]; }).join(", ") || "nada ainda") + "." + (fora.length ? "<br><b>Fica de fora:</b> " + esc(fora.slice(0, 12).join(", ") + (fora.length > 12 ? " e mais " + (fora.length - 12) : "")) + "." : "") + "</p>" +
+          '<p class="exportar-texto"><b>Entra:</b> ' + esc(usa.map(function (k) { return nomes[k] || tb.colunas[tb.mapa[k]] || "coluna sem título"; }).join(", ") || "nada ainda") + "." + (fora.length ? "<br><b>Fica de fora:</b> " + esc(fora.slice(0, 12).join(", ") + (fora.length > 12 ? " e mais " + (fora.length - 12) : "")) + "." : "") + "</p>" +
           '<details class="im-det"' + (falta.length || tb.aberta ? " open" : "") + '><summary>Ajustar as colunas</summary><ul class="im-cols">' + tb.colunas.map(function (n, j) {
             var ex = ""; for (var k = 0; k < tb.linhas.length && k < 300 && !ex; k++) ex = tb.linhas[k].v[j] || "";
             if (!n && !ex) return "";
             return '<li><span class="linha-info">' + esc(n || "Coluna " + (j + 1)) + "<small>" + esc(ex ? "Ex.: " + ex.slice(0, 40) : "vazia") + '</small></span><select data-col="' + j + '" aria-label="O que é a coluna ' + esc(n || j + 1) + '"><option value="">Não trazer</option>' +
-              CareImportar.CAMPOS.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].map(function (q) { return '<option value="' + q[0] + '"' + (porCol[j] === q[0] ? " selected" : "") + ">" + q[1] + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></li>";
+              CareImportar.CAMPOS.map(function (g) { return '<optgroup label="' + g[0] + '">' + g[1].map(function (q) { return '<option value="' + q[0] + '"' + (String(porCol[j]).split(":")[0] === q[0] ? " selected" : "") + ">" + q[1] + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></li>";
           }).join("") + "</ul></details></div>";
       }).join("") + '<div class="mensagem" id="im-msg" role="alert"></div><div class="forma-botoes"><button class="cc-botao cc-botao-principal" type="button" id="im-segue">Conferir os dados</button><button class="cc-botao cc-botao-texto" type="button" id="im-volta">Recomeçar</button></div>';
     c.querySelectorAll("[data-tabela]").forEach(function (cx) {
@@ -1482,7 +1487,7 @@
       cx.querySelectorAll("[data-col]").forEach(function (s) {
         s.addEventListener("change", function () {
           var j = +s.dataset.col; Object.keys(tb.mapa).forEach(function (k) { if (tb.mapa[k] === j) delete tb.mapa[k]; });
-          if (s.value) tb.mapa[s.value] = j; tb.aberta = true; desenharImp();
+          if (s.value) tb.mapa[s.value === "c_extra" ? "c_extra:" + j : s.value] = j; tb.aberta = true; desenharImp();
           var de = document.querySelector('[data-tabela="' + i + '"] [data-col="' + j + '"]'); if (de) de.focus();
         });
       });
@@ -1492,7 +1497,7 @@
       var ruim = imp.tabelas.filter(function (tb) { return faltaNaTabela(tb).length; })[0], b = ev.currentTarget;
       if (ruim) { aviso($("im-msg"), "erro", "Falta apontar uma coluna em <b>" + esc(ruim.arquivo) + "</b>. Se não quiser usar essa planilha, clique em <b>Não usar</b>."); return; }
       ocupado(b, true, "Conferindo…");
-      D.importacaoBase(imp.empresa, imp.tabelas.some(function (tb) { return tb.mapa.v_nome != null; })).then(function (base) {
+      D.importacaoBase(imp.empresa, imp.tabelas.some(function (tb) { return tb.mapa.v_nome != null; }), imp.tabelas.some(function (tb) { return tb.tipo === "consultas"; })).then(function (base) {
         imp.base = base; calcularImp(); imp.etapa = "conferir"; desenharImp(true);
       }).catch(function (e) { ocupado(b, false); if ($("im-msg")) aviso($("im-msg"), "erro", esc(traduzir(e))); });
     });
@@ -1501,16 +1506,17 @@
 
   // Conferir antes de entrar
   function impConferir(c) {
-    var p = imp.plano, a = p.avisos, nada = !p.clientes.length && !p.pacientes.length && !p.vacinas.length, clin = ehClinica(), tut = {};
+    var p = imp.plano, a = p.avisos, nada = !p.clientes.length && !p.pacientes.length && !p.vacinas.length && !p.consultas.length, clin = ehClinica(), tut = {};
     var linha = function (rot, novos, ja) { return '<div class="contrato-linha"><span>' + rot + "</span><b>" + milhar(novos) + (novos === 1 ? " novo" : " novos") + (ja ? '<small class="im-ja">' + milhar(ja) + " já no Care</small>" : "") + "</b></div>"; };
     imp.base.clientes.concat(p.clientes).forEach(function (x) { tut[x.id] = x; });
     var pts = [a.foneRuim && qtos(a.foneRuim, "telefone não parece válido", "telefones não parecem válidos") + " e vai para as observações", a.cpfRuim && qtos(a.cpfRuim, "CPF não confere", "CPFs não conferem") + " e vai para as observações", a.emailRuim && qtos(a.emailRuim, "e-mail não parece válido", "e-mails não parecem válidos") + " e vai para as observações",
       a.semContato && qtos(a.semContato, "tutor está sem telefone, e-mail e CPF", "tutores estão sem telefone, e-mail e CPF"), a.falecidos && qtos(a.falecidos, "animal consta como falecido sem data", "animais constam como falecidos sem data") + ": entra sem lembrete de vacina, com a informação nas observações",
-      p.repetidas && qtos(p.repetidas, "vacina repetida na planilha entra", "vacinas repetidas na planilha entram") + " uma vez só", a.dataRuim && qtos(a.dataRuim, "data não deu para ler", "datas não deram para ler") + " e fica em branco", a.cortados && qtos(a.cortados, "texto era longo demais", "textos eram longos demais") + " e foi encurtado"].filter(Boolean);
+      p.repetidas && qtos(p.repetidas, "vacina repetida na planilha entra", "vacinas repetidas na planilha entram") + " uma vez só", p.consRepetidas && qtos(p.consRepetidas, "consulta repetida na planilha entra", "consultas repetidas na planilha entram") + " uma vez só",
+      a.excel && qtos(a.excel, "texto chegou", "textos chegaram") + " no tamanho máximo do Excel e pode estar incompleto. Prefira o arquivo em CSV", a.dataRuim && qtos(a.dataRuim, "data não deu para ler", "datas não deram para ler") + " e fica em branco", a.cortados && qtos(a.cortados, "texto era longo demais", "textos eram longos demais") + " e foi encurtado"].filter(Boolean);
     var est = Object.keys(p.estranhas), estr = est.concat(Object.keys(imp.especies).filter(function (k) { return est.indexOf(k) < 0; }));
     var zapFora = a.semDdd || imp.mexeuDdd, am = p.pacientes.slice(0, 5);
-    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>O que vai entrar</h2></div>' + linha("Tutores", p.clientes.length, p.ja.clientes) + linha(clin ? "Pacientes" : "Pets", p.pacientes.length, p.ja.pacientes) + linha("Vacinas", p.vacinas.length, p.ja.vacinas).replace(" novos<", " novas<").replace(" novo<", " nova<") +
-        '<p class="exportar-texto im-abaixo">Quem já está no Care não é alterado. ' + (p.vacinas.length ? "As vacinas entram marcadas como trazidas do sistema anterior." : "") + "</p></div>" +
+    c.innerHTML = '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>O que vai entrar</h2></div>' + linha("Tutores", p.clientes.length, p.ja.clientes) + linha(clin ? "Pacientes" : "Pets", p.pacientes.length, p.ja.pacientes) + linha("Vacinas", p.vacinas.length, p.ja.vacinas).replace(" novos<", " novas<").replace(" novo<", " nova<") + (p.consultas.length || p.ja.consultas ? linha("Consultas", p.consultas.length, p.ja.consultas).replace(" novos<", " novas<").replace(" novo<", " nova<") : "") +
+        '<p class="exportar-texto im-abaixo">Quem já está no Care não é alterado. ' + (p.consultas.length ? "Vacinas e consultas entram marcadas como do sistema anterior, e as consultas ficam só para leitura." : p.vacinas.length ? "As vacinas entram marcadas como trazidas do sistema anterior." : "") + "</p></div>" +
       (zapFora ? '<div class="cc-cartao"><div class="im-tipo"><label for="im-ddd">DDD para telefones sem DDD</label><input id="im-ddd" inputmode="numeric" maxlength="2" value="' + esc(imp.ddd) + '"></div>' + (a.semDdd ? '<p class="exportar-texto">' + qtos(a.semDdd, "telefone está", "telefones estão") + " sem DDD. Sem isso, vai para as observações.</p>" : "") + "</div>" : "") +
       (estr.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Espécies que não reconheci</h2></div><ul class="im-cols">' + estr.map(function (k, i) {
         var x = p.estranhas[k] || { texto: k, n: 0 };
@@ -1522,6 +1528,10 @@
         var k = tut[x.cliente] || {}, v = p.vacinas.filter(function (q) { return q.paciente === x.id; }).slice(0, 3).map(function (q) { return q.vacina + " em " + diaTexto(q.aplicada_em); });
         return '<li><span class="linha-info"><b>' + esc(x.nome) + "</b><small>" + esc([ESPECIES[x.especie], x.raca, SEXOS[x.sexo], x.nascimento ? "nasceu em " + diaTexto(x.nascimento) : x.idade].filter(Boolean).join(" · ")) + "<br>" + esc(["Tutor: " + (k.nome || ""), k.whatsapp ? telefone(k.whatsapp.replace(/^55/, "")) : ""].filter(Boolean).join(" · ")) + (v.length ? "<br>" + esc(v.join(" · ")) : "") + "</small></span></li>";
       }).join("") + "</ul></div>" : "") +
+      (p.consultas.length ? '<div class="cc-cartao"><div class="cc-cartao-topo"><h2>Confira como a consulta vai aparecer</h2></div>' + p.consultas.slice().sort(function (x, y) { return y.secoes.length - x.secoes.length; }).slice(0, 1).map(function (h) {
+        var an = p.pacientes.concat(imp.base.pacientes).filter(function (q) { return q.id === h.paciente; })[0] || {};
+        return "<p class=\"exportar-texto\"><b>" + esc(an.nome || "") + "</b> · " + esc([diaTexto(h.data), h.hora, h.tipo, h.profissional].filter(Boolean).join(" · ")) + "</p>" + textoAnterior(h);
+      }).join("") + "</div>" : "") +
       (nada ? '<div class="cc-alerta cc-alerta-info">' + icone("sino") + "<span>Não há nada novo para trazer nestas planilhas.</span></div>" : '<label class="cc-check im-aceite"><input type="checkbox" id="im-ok"> <span>Conferi os dados, e a empresa pode usar as informações destes tutores.</span></label>') +
       '<div class="mensagem" id="im-msg" role="alert"></div><div class="forma-botoes">' + (nada ? "" : '<button class="cc-botao cc-botao-principal" type="button" id="im-vai">Trazer para o Care</button>') + '<button class="cc-botao cc-botao-texto" type="button" id="im-volta">Voltar</button></div>';
     var refaz = function (id) { calcularImp(); desenharImp(); if ($(id)) $(id).focus(); };
@@ -1534,7 +1544,7 @@
       var b = $("im-vai"), eu = imp, nomes = imp.tabelas.map(function (x) { return x.arquivo; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join(", ");
       ocupado(b, true, "Começando…");
       D.importacaoIniciar(imp.empresa, nomes, p.fora.length).then(function (id) {
-        eu.id = id; eu.etapa = "enviando"; eu.feitos = 0; eu.total = p.clientes.length + p.pacientes.length + p.vacinas.length; desenharImp(true);
+        eu.id = id; eu.etapa = "enviando"; eu.feitos = 0; eu.total = p.clientes.length + p.pacientes.length + p.vacinas.length + p.consultas.length; desenharImp(true);
         return CareImportar.enviar(D, id, p, function (n) { eu.feitos = n; andarImp(); }).then(function () { return D.importacaoConcluir(id); });
       }).then(function (r) { eu.resultado = r; eu.etapa = "fim"; eu.erro = null; if (imp === eu) desenharImp(true); })
         .catch(function (e) {
@@ -1544,7 +1554,7 @@
     });
   }
   function motivosImp(p) {
-    var o = {}; p.fora.forEach(function (x) { var k = x.motivo.replace(/( chamado| de código| que não deu para ler).*$/, "$1").replace(/^Não achei o tutor de (?!código).*/, "Animal sem tutor").replace(/^Há mais de um (tutor|animal) chamado$/, "Mais de um $1 com o mesmo nome").replace(/^Não achei o (tutor|animal) de código$/, "$1 não encontrado pelo código").replace(/^Este tutor tem.*/, "Dois animais do tutor com o mesmo nome").replace(/^O animal de código$/, "Animal com dois tutores"); k = k.charAt(0).toUpperCase() + k.slice(1); o[k] = (o[k] || 0) + 1; });
+    var o = {}; p.fora.forEach(function (x) { var k = x.motivo.replace(/^(Data da consulta que não deu para ler).*$/, "$1").replace(/( chamado| de código| que não deu para ler).*$/, "$1").replace(/^Não achei o tutor de (?!código).*/, "Animal sem tutor").replace(/^Há mais de um (tutor|animal) chamado$/, "Mais de um $1 com o mesmo nome").replace(/^Não achei o (tutor|animal) de código$/, "$1 não encontrado pelo código").replace(/^Este tutor tem.*/, "Dois animais do tutor com o mesmo nome").replace(/^O animal de código$/, "Animal com dois tutores"); k = k.charAt(0).toUpperCase() + k.slice(1); o[k] = (o[k] || 0) + 1; });
     return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
   }
   function baixarFora(p) {
@@ -1653,7 +1663,7 @@
         total = lv.length;
         planilha(nomeArquivo("vacinas-e-exames", "csv"), ["Tipo", "Data", "Animal", "Tutor", "Vacina ou exame", "Detalhes", "Próxima dose ou situação", "Resultado", "Profissional"], lv);
       } else {
-        total = x.atendimentos.length;
+        total = x.atendimentos.length + (x.anteriores || []).length;
         janela.document.open(); janela.document.write(prontuariosHtml(x, clientes, pessoas)); janela.document.close();
         setTimeout(function () { try { janela.focus(); janela.print(); } catch (e) {} }, 400);
       }
@@ -1670,11 +1680,16 @@
     x.atendimentos.forEach(function (a) { (porPaciente[a.paciente] = porPaciente[a.paciente] || []).push(a); });
     var exPorPaciente = {};
     x.exames.forEach(function (ex) { (exPorPaciente[ex.paciente] = exPorPaciente[ex.paciente] || []).push(ex); });
+    var antPorPaciente = {}; (x.anteriores || []).forEach(function (h) { (antPorPaciente[h.paciente] = antPorPaciente[h.paciente] || []).push(h); });
     var prof = function (id) { var q = pessoas[id]; return q ? esc(q.nome) + (q.crmv ? " · CRMV " + esc(q.crmv) : "") : ""; };
     var bloco = function (rot, v) { return v ? "<h4>" + rot + "</h4><p>" + esc(v) + "</p>" : ""; };
-    var corpo = x.pacientes.filter(function (p) { return porPaciente[p.id] || exPorPaciente[p.id]; }).map(function (p) {
+    var corpo = x.pacientes.filter(function (p) { return porPaciente[p.id] || exPorPaciente[p.id] || antPorPaciente[p.id]; }).map(function (p) {
       var c = clientes[p.cliente] || {};
-      var ats = (porPaciente[p.id] || []).map(function (a) {
+      var ants = (antPorPaciente[p.id] || []).map(function (h) {
+        return "<article><h3>" + esc(h.tipo || "Consulta") + " · " + esc(diaTexto(h.data) + (h.hora ? " " + h.hora : "")) + '</h3><p class="sit">Trazido do sistema anterior' + (h.profissional ? " · " + esc(h.profissional) : "") + "</p>" + (h.peso_kg ? "<p>Peso: " + esc(String(h.peso_kg).replace(".", ",")) + " kg</p>" : "") +
+          h.secoes.map(function (s) { return bloco(esc(s.t), s.v); }).join("") + "</article>";
+      }).join("");
+      var ats = ants + (porPaciente[p.id] || []).map(function (a) {
         var ef = a.exame_fisico || {};
         var fis = EXAME_FISICO.concat([["obs", "Outras observações"]]).filter(function (f) { return ef[f[0]]; }).map(function (f) { return f[1] + ": " + esc(ef[f[0]]); }).join(" · ");
         var situacao = a.cancelado_em ? "Cancelado em " + esc(dataHora(a.cancelado_em)) : a.assinado_em ? "Assinado por " + prof(a.profissional) + " em " + esc(dataHora(a.assinado_em)) : "Rascunho, não assinado";
@@ -1697,7 +1712,7 @@
     }).join("");
     return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prontuários · ' + esc(e.nome) + "</title><style>" +
       "body{font:11pt/1.5 Inter,Arial,sans-serif;color:#111;max-width:780px;margin:24px auto;padding:0 20px}" +
-      "header{border-bottom:2px solid #203b59;padding-bottom:8pt;margin-bottom:12pt}h1{font:700 18pt/1.2 Manrope,Arial,sans-serif;color:#203b59;margin:0}header p{margin:4pt 0 0;color:#444;font-size:10pt}" +
+      "h4+p{white-space:pre-wrap}header{border-bottom:2px solid #203b59;padding-bottom:8pt;margin-bottom:12pt}h1{font:700 18pt/1.2 Manrope,Arial,sans-serif;color:#203b59;margin:0}header p{margin:4pt 0 0;color:#444;font-size:10pt}" +
       ".pac{border-top:1px solid #ccc;padding-top:10pt;margin-top:16pt;break-before:page}.pac:first-of-type{break-before:auto}h2{font:700 15pt Manrope,Arial,sans-serif;color:#203b59;margin:0}" +
       ".dados{color:#333;font-size:10pt;margin:2pt 0 8pt}article{border-left:3px solid #74b9aa;padding:2pt 0 2pt 10pt;margin:10pt 0;break-inside:avoid}h3{font-size:12pt;margin:0}" +
       ".sit{font-size:9.5pt;color:#555;margin:0 0 4pt}h4{font-size:10pt;margin:6pt 0 0;text-transform:uppercase;letter-spacing:.04em;color:#203b59}p{margin:2pt 0}ol,ul{margin:2pt 0;padding-left:18pt}" +
@@ -2094,14 +2109,19 @@
 
   // ----- Linha do tempo -----
   var GRUPOS_TEMPO = { atend: "Consultas", vacina: "Vacinas", exame: "Exames", saude: "Saúde", agenda: "Agenda" };
+  // Consulta trazida de outro sistema: só leitura, com o texto como veio
+  function textoAnterior(h) { return '<dl class="anterior">' + h.secoes.map(function (s) { return "<dt>" + esc(s.t) + "</dt><dd>" + esc(s.v) + "</dd>"; }).join("") + "</dl>"; }
   function eventosDoPaciente(pr, saude, horarios) {
     var l = [], comProntuario = {}, agora = new Date().toISOString();
-    var poe = function (grupo, em, ic, titulo, selo, sub, href) { l.push({ grupo: grupo, em: em, ic: ic, titulo: titulo, selo: selo || "", sub: sub.filter(Boolean).join(" · "), href: href }); };
+    var poe = function (grupo, em, ic, titulo, selo, sub, href, dentro) { l.push({ grupo: grupo, em: em, ic: ic, titulo: titulo, selo: selo || "", sub: sub.filter(Boolean).join(" · "), href: href, dentro: dentro }); };
     if (pr) {
       pr.atendimentos.forEach(function (a) {
         if (a.agendamento && !a.cancelado_em) comProntuario[a.agendamento] = true;
         poe("atend", a.realizado_em, "prontuario", a.tipo === "adendo" ? "Adendo" : TIPOS_ATEND[a.tipo] || a.tipo, situacaoAtend(a), [nomeProfissional(a.profissional), a.diagnostico ? "Diagnóstico: " + a.diagnostico : "", (a.prescricoes || []).length ? "Receita: " + a.prescricoes.map(function (x) { return x.medicamento; }).join(", ") : "",
           a.peso_kg ? String(a.peso_kg).replace(".", ",") + " kg" : "", a.retorno_em ? "Retorno previsto para " + diaTexto(a.retorno_em) : ""], "#atendimento/" + a.id);
+      });
+      (pr.anteriores || []).forEach(function (h) {
+        poe("atend", h.data + "T" + (h.hora || "12:00") + ":00", "prontuario", h.tipo || "Consulta", '<span class="cc-selo cc-selo-neutro">Sistema anterior</span>', [h.hora, h.profissional, h.peso_kg ? String(h.peso_kg).replace(".", ",") + " kg" : ""], "", h.secoes.length ? textoAnterior(h) : "");
       });
       pr.vacinas.forEach(function (v) { poe("vacina", v.aplicada_em + "T12:00:00", "vacina", "Vacina " + v.vacina.replace(/^vacina /i, ""), "", [v.proxima_dose ? "Próxima dose em " + diaTexto(v.proxima_dose) : "", v.lote ? "lote " + v.lote : "", v.importacao ? "do sistema anterior" : ""], v.atendimento ? "#atendimento/" + v.atendimento : ""); });
       pr.exames.forEach(function (x) { poe("exame", x.solicitado_em, "relatorio", x.nome, seloExame(x), [x.resultado ? "Resultado: " + (x.resultado.length > 120 ? x.resultado.slice(0, 120) + "…" : x.resultado) : ""], x.atendimento ? "#atendimento/" + x.atendimento : ""); });
@@ -2124,7 +2144,7 @@
         (l.length ? '<ol class="tempo">' + l.slice(0, quantos).map(function (e) {
           var d = new Date(e.em), a = String(d.getFullYear()), novo = a !== ano; ano = a;
           return (novo ? '<li class="tempo-ano">' + a + "</li>" : "") + '<li><time datetime="' + esc(isoDia(d)) + '">' + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + '</time><span class="tempo-icone">' + icone(e.ic) + '</span><div class="linha-info">' +
-            (e.href ? '<a class="cc-link" href="' + esc(e.href) + '"><b>' + esc(e.titulo) + "</b></a> " : "<b>" + esc(e.titulo) + "</b> ") + e.selo + (e.sub ? "<small>" + esc(e.sub) + "</small>" : "") + "</div></li>";
+            (e.href ? '<a class="cc-link" href="' + esc(e.href) + '"><b>' + esc(e.titulo) + "</b></a> " : "<b>" + esc(e.titulo) + "</b> ") + e.selo + (e.sub ? "<small>" + esc(e.sub) + "</small>" : "") + (e.dentro ? '<details class="im-det"><summary>Ver a consulta</summary>' + e.dentro + "</details>" : "") + "</div></li>";
         }).join("") + "</ol>" + (l.length > quantos ? '<button class="cc-botao cc-botao-texto cc-botao-pequeno" type="button" data-mais>Ver mais ' + Math.min(20, l.length - quantos) + "</button>" : "") : '<p class="apoio">Ainda não há nada registrado.</p>');
       caixa.querySelectorAll("[data-g]").forEach(function (b) { b.addEventListener("click", function () { filtro = b.dataset.g; quantos = 12; desenhar(); caixa.querySelector('[data-g="' + filtro + '"]').focus(); }); });
       var m = caixa.querySelector("[data-mais]"); if (m) m.addEventListener("click", function () { quantos += 20; desenhar(); });
@@ -2167,7 +2187,7 @@
       return Promise.all([clin ? D.prontuario(pid) : null, D.responsaveis(pid), ve("agenda") ? D.horariosDoPaciente(pid) : [], podeLembrar() ? D.paraChamar(estado.empresa.id, pid) : null, D.saude(pid)]).then(function (r) {
         if (!atual()) return;
         var pr = r[0], resp = r[1], horarios = r[2], para = r[3], saude = r[4], tutor = p.clientes || {}, recarregar = function () { telaPaciente(t, pid, aba); };
-        var pesos = pr ? pr.atendimentos.filter(function (a) { return a.peso_kg && !a.cancelado_em; }) : [], kg = function (v) { return String(Math.round(v * 100) / 100).replace(".", ","); };
+        var pesos = pr ? pr.atendimentos.filter(function (a) { return a.peso_kg && !a.cancelado_em; }).concat((pr.anteriores || []).filter(function (h) { return h.peso_kg; }).map(function (h) { return { peso_kg: h.peso_kg, realizado_em: h.data + "T12:00:00" }; })).sort(function (x, y) { return new Date(y.realizado_em) - new Date(x.realizado_em); }) : [], kg = function (v) { return String(Math.round(v * 100) / 100).replace(".", ","); };
         var dif = pesos.length > 1 ? Math.round((pesos[0].peso_kg - pesos[1].peso_kg) * 100) / 100 : 0;
         var cartao = function (rot, v, sub) { return '<div class="cc-indicador"><small>' + rot + '</small><strong class="menor">' + esc(v) + "</strong><span>" + esc(sub) + "</span></div>"; };
         var outros = resp.filter(function (x) { return !x.removido_em; });

@@ -8,6 +8,32 @@
   function falha(texto) { var e = new Error(texto); e.code = "P0001"; return e; }
   function limpo(v) { return String(v == null ? "" : v).replace(/\u00a0/g, " ").replace(/^'(?=[=+\-@])/, "").replace(/[ \t]+/g, " ").trim(); }
 
+  // Texto de prontuário: tira a formatação (HTML ou RTF, comum em sistemas antigos) e guarda as linhas
+  var ENT = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }, caixa = null;
+  function semHtml(t) {
+    if (!/<\/?[a-z][^>]*>|&(#\d+|[a-z]+);/i.test(t)) return t;
+    t = t.replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/<li[^>]*>/gi, "- ").replace(/<\/td>/gi, " ").replace(/<\/?(p|div|span|b|i|u|s|em|strong|font|a|ul|ol|table|tbody|thead|tr|td|th|h\d|html|body|meta|img|hr|small|big|center|o:p|label|sub|sup|pre|blockquote)\b[^>]*>/gi, "");
+    return t.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, function (m, e) {
+      if (ENT[e]) return ENT[e];
+      caixa = caixa || document.createElement("textarea"); caixa.innerHTML = m; return caixa.value;   // só decodifica o símbolo
+    });
+  }
+  function semRtf(t) {
+    if (!/^\s*\{\\rtf/.test(t)) return t;
+    var saida = "", pilha = [], pula = false, dec = new TextDecoder("windows-1252"), re = /\\u(-?\d+) ?(?:\\'[0-9a-f]{2}|\?)?|\\'([0-9a-f]{2})|\\([a-z]+)(-?\d+)? ?|\\([^a-z])|([{}])|[\r\n]+|([^\\{}\r\n]+)/gi, m;
+    while ((m = re.exec(t))) {
+      if (m[6] === "{") { pilha.push(pula); continue; }
+      if (m[6] === "}") { pula = pilha.pop() || false; continue; }
+      if (m[5] === "*" || /^(fonttbl|colortbl|stylesheet|info|pict|header|footer|generator|listtable|listoverridetable|object)$/.test(m[3] || "")) pula = true;
+      if (pula) continue;
+      if (m[1]) saida += String.fromCharCode((+m[1] + 65536) % 65536); else if (m[2]) saida += dec.decode(new Uint8Array([parseInt(m[2], 16)]));
+      else if (m[3]) saida += /^(par|line|row)$/.test(m[3]) ? "\n" : /^(tab|cell)$/.test(m[3]) ? " " : ""; else if (m[5]) saida += m[5] === "~" ? " " : /[\\{}]/.test(m[5]) ? m[5] : ""; else if (m[7]) saida += m[7];
+    }
+    return saida;
+  }
+  function corrido(v) { return semHtml(semRtf(String(v == null ? "" : v).replace(/_x000D_/g, "\n"))).replace(/\r\n?/g, "\n").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim(); }
+  function resumoTexto(t) { for (var a = 5381, b = 52711, i = 0; i < t.length; i++) { var c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31 + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + t.length.toString(36); }
+
   // ---------- Arquivos ----------
   function texto(bytes) {
     if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
@@ -136,7 +162,8 @@
     var l = aba.linhas.map(function (x) { return x.map(limpo); }), melhor = -1, nota = 1;
     for (var i = 0; i < Math.min(l.length, 20); i++) {   // o título das colunas nem sempre está na primeira linha
       var cheias = l[i].filter(Boolean); if (cheias.length < 1) continue;
-      var m = adivinhar(l[i]).mapa, n = Object.keys(m).length * 10 + (cheias.length > 1 ? 1 : 0);
+      var titulos = l[i].map(function (x) { return x.length > 60 || /^[\d.,:\/\s-]+$/.test(x) ? "" : x; });   // data, número e texto comprido não são título
+      var m = adivinhar(titulos).mapa, n = Object.keys(m).filter(function (k) { return k.indexOf("c_extra:") !== 0; }).length * 10 + (cheias.length > 1 ? 1 : 0);
       if (n > nota) { nota = n; melhor = i; }
     }
     if (melhor < 0) { melhor = l.findIndex(function (x) { return x.filter(Boolean).length > 1; }); if (melhor < 0) return null; }
@@ -152,14 +179,16 @@
   var CAMPOS = [
     ["Tutor", [["t_nome", "Nome do tutor"], ["t_codigo", "Código do tutor"], ["t_whatsapp", "WhatsApp ou celular"], ["t_telefone", "Outro telefone"], ["t_email", "E-mail"], ["t_cpf", "CPF"], ["t_endereco", "Endereço"], ["t_numero", "Número"], ["t_complemento", "Complemento"], ["t_bairro", "Bairro"], ["t_cep", "CEP"], ["t_cidade", "Cidade"], ["t_estado", "Estado"], ["t_desde", "Cliente desde"], ["t_obs", "Observações do tutor"]]],
     ["Animal", [["p_nome", "Nome do animal"], ["p_codigo", "Código do animal"], ["p_especie", "Espécie"], ["p_raca", "Raça"], ["p_sexo", "Sexo"], ["p_nascimento", "Nascimento"], ["p_idade", "Idade"], ["p_castrado", "Castrado"], ["p_pelagem", "Pelagem"], ["p_microchip", "Microchip"], ["p_sangue", "Tipo sanguíneo"], ["p_obito", "Óbito ou situação"], ["p_obs", "Observações do animal"]]],
-    ["Vacina", [["v_nome", "Nome da vacina"], ["v_data", "Data da aplicação"], ["v_proxima", "Próxima dose"], ["v_lote", "Lote"], ["v_fabricante", "Fabricante"], ["v_prof", "Quem aplicou"], ["v_tipo", "Tipo do registro"]]]
+    ["Vacina", [["v_nome", "Nome da vacina"], ["v_data", "Data da aplicação"], ["v_proxima", "Próxima dose"], ["v_lote", "Lote"], ["v_fabricante", "Fabricante"], ["v_prof", "Quem aplicou"], ["v_tipo", "Tipo do registro"]]],
+    ["Consulta", [["c_data", "Data da consulta"], ["c_hora", "Hora"], ["c_codigo", "Código da consulta"], ["c_tipo", "Tipo de atendimento"], ["c_prof", "Profissional"], ["c_queixa", "Motivo da consulta"], ["c_anamnese", "Anamnese ou histórico"], ["c_exame", "Exame físico"], ["c_diag", "Diagnóstico"], ["c_conduta", "Conduta"], ["c_receita", "Receita"], ["c_peso", "Peso"], ["c_temp", "Temperatura"], ["c_retorno", "Retorno"], ["c_obs", "Observações da consulta"], ["c_extra", "Guardar com o próprio título"]]]
   ];
-  var TIPOS = { tutores: "Tutores", pets: "Animais", vacinas: "Vacinas" };
+  var TIPOS = { tutores: "Tutores", pets: "Animais", vacinas: "Vacinas", consultas: "Consultas" };
+  var SECOES = [["c_queixa", "Motivo da consulta"], ["c_anamnese", "Anamnese"], ["c_exame", "Exame físico"], ["c_temp", "Temperatura"], ["c_diag", "Diagnóstico"], ["c_conduta", "Conduta"], ["c_receita", "Receita"], ["c_retorno", "Retorno"], ["c_obs", "Observações"]];
   function adivinhar(colunas, tipo) {
     var nomes = colunas.map(function (c) { return norm(c).replace(/[_.\-\/:()*#]+/g, " ").replace(/\s+/g, " ").trim(); });
     if (!tipo) {
       var tem = function (re) { return nomes.some(function (n) { return re.test(n); }); };
-      tipo = tem(/\b(vacinas?|imunizante|vacinacao|revacinacao)\b/) || (tem(/\blote\b/) && tem(/\b(dose|aplicacao|aplicad[ao])\b/)) ? "vacinas" : tem(/\b(especie|raca|pelagem|microchip|castrad[ao])\b|\b(animal|pet|paciente)\b/) ? "pets" : "tutores";
+      tipo = tem(/anamnese|diagnostic|\bqueixa|\bevolucao\b|\bconduta\b|prescricao|exame (fisico|clinico)|historico clinico/) ? "consultas" : tem(/\b(vacinas?|imunizante|vacinacao|revacinacao)\b/) || (tem(/\blote\b/) && tem(/\b(dose|aplicacao|aplicad[ao])\b/)) ? "vacinas" : tem(/^(?!.*\b(ultim[ao]|proxim[ao]|qtde?|quantidade|total)\b).*\b(consultas?|atendimentos?)\b/) && tem(/\b(animal|pet|paciente)\b/) ? "consultas" : tem(/\b(especie|raca|pelagem|microchip|castrad[ao])\b|\b(animal|pet|paciente)\b/) ? "pets" : "tutores";
     }
     var mapa = {}, pessoa = tipo === "tutores";
     nomes.forEach(function (n, i) {
@@ -170,11 +199,36 @@
       }
       if (mapa[c] == null) mapa[c] = i;
     });
+    // Em consultas nada do prontuário se perde: coluna desconhecida entra com o próprio título
+    if (tipo === "consultas") nomes.forEach(function (n, i) {
+      if (n && !Object.keys(mapa).some(function (k) { return mapa[k] === i; }) && !/\b(valor|preco|total|saldo|debito|desconto|pago|pagamento|unidade|loja|usuario|convenio|comissao|cadastro|tutora?|clientes?|proprietari[oa]|codigo|cod|id)\b/.test(n)) mapa["c_extra:" + i] = i;
+    });
     return { tipo: tipo, mapa: mapa };
 
+    function consulta(n, t, p) {
+      if (/veterinari|profissional|\bmedic[oa]\b|\bdr[a]?\b|atendente|responsavel tecnico/.test(n)) return "c_prof";
+      if (t || p) return null;
+      if (/retorno/.test(n)) return "c_retorno";
+      if (/nascimento|\bnasc\b|cadastro/.test(n)) return null;
+      if (/\b(data|dt|dia)\b|realizad[ao] em/.test(n)) return "c_data";
+      if (/\b(hora|horario)\b/.test(n)) return "c_hora";
+      if (/\b(codigo|cod|id|numero|num|n)\b/.test(n)) return "c_codigo";
+      if (/\bpeso\b/.test(n)) return "c_peso";
+      if (/temperatura|\btemp\b/.test(n)) return "c_temp";
+      if (/queixa|motivo/.test(n)) return "c_queixa";
+      if (/exame (fisico|clinico)/.test(n)) return "c_exame";
+      if (/diagnos|suspeita/.test(n)) return "c_diag";
+      if (/conduta|tratamento|orientac/.test(n)) return "c_conduta";
+      if (/prescri|receita|medicamento|medicacao/.test(n)) return "c_receita";
+      if (/anamnese|historico|historia|descricao|evolucao|relato|\btexto\b/.test(n)) return "c_anamnese";
+      if (/\bobs\b|observac|anotac|comentario/.test(n)) return "c_obs";
+      if (/^(tipo|servico|procedimento|consulta|atendimento)\b/.test(n)) return "c_tipo";
+      return null;
+    }
     function campo(n) {
       var t = /\b(tutora?|clientes?|proprietari[oa]|don[oa]|responsavel|titular)\b/.test(n), p = !t && /\b(animal|animais|pets?|pacientes?|bicho)\b/.test(n), v = /\b(vacinas?|imunizante|doses?|vacinacao|aplicacao|aplicad[ao])\b/.test(n), vac = tipo === "vacinas";
       if (/\b(veio do abano|cor da pele|doencas|alergias|remedios|cuidados|outros responsaveis|valor|preco|saldo|debito)\b/.test(n)) return null;
+      if (tipo === "consultas") { var cc = consulta(n, t, p); if (cc) return cc; if (!t && !p && !/\b(especie|raca|sexo|castrad[ao]|pelagem|microchip|nascimento|nasc|idade|cpf|e ?mail|celular|telefone|whats\w*)\b/.test(n)) return null; }
       if (/\bmae\b|\bpai\b|estado civil|nacionalidade|\brg\b|ddd|validade|\bfabricacao\b/.test(n)) return null;
       if ((vac || v) && /proxim|revacina|reforco|vencimento|vence|agendad|prevista/.test(n)) return "v_proxima";
       if (/\blote\b|\bpartida\b/.test(n)) return "v_lote";
@@ -258,8 +312,8 @@
   function montar(tabelas, base, op) {
     op = op || {};
     var hoje = op.hoje || new Date().toISOString().slice(0, 10), especies = op.especies || {};
-    var r = { clientes: [], pacientes: [], vacinas: [], fora: [], ja: { clientes: 0, pacientes: 0, vacinas: 0 }, repetidas: 0, avisos: { semDdd: 0, foneRuim: 0, cpfRuim: 0, emailRuim: 0, semContato: 0, dataRuim: 0, falecidos: 0, cortados: 0 }, estranhas: {}, linhas: 0 };
-    var T = { cod: new Map(), codBase: new Map(), cpf: new Map(), fone: new Map(), email: new Map(), nome: new Map() }, P = { cod: new Map(), codBase: new Map(), dono: new Map(), nome: new Map() }, V = new Set(), daqui = new Set(), vistos = new Set();
+    var r = { clientes: [], pacientes: [], vacinas: [], consultas: [], fora: [], ja: { clientes: 0, pacientes: 0, vacinas: 0, consultas: 0 }, repetidas: 0, consRepetidas: 0, avisos: { semDdd: 0, foneRuim: 0, cpfRuim: 0, emailRuim: 0, semContato: 0, dataRuim: 0, falecidos: 0, cortados: 0, excel: 0 }, estranhas: {}, linhas: 0 };
+    var T = { cod: new Map(), codBase: new Map(), cpf: new Map(), fone: new Map(), email: new Map(), nome: new Map() }, P = { cod: new Map(), codBase: new Map(), dono: new Map(), nome: new Map() }, V = new Set(), daqui = new Set(), C = new Set(), vistas = new Set(), porCodigo = new Map(), vistos = new Set();
     function poe(m, k, x) { if (!k) return; var l = m.get(k); if (!l) m.set(k, [x]); else if (l.indexOf(x) < 0) l.push(x); }
     function indexaT(c) {
       var n = norm(c.nome); poe(T.nome, n, c);
@@ -270,14 +324,15 @@
     base.clientes.forEach(function (c) { c = Object.assign({ existe: true }, c); indexaT(c); if (c.codigo_anterior) T.codBase.set(c.codigo_anterior, c); });
     base.pacientes.forEach(function (p) { p = Object.assign({ existe: true }, p); indexaP(p); if (p.codigo_anterior) P.codBase.set(p.codigo_anterior, p); });
     (base.vacinas || []).forEach(function (v) { V.add(v.paciente + "|" + nomeVac(v.vacina) + "|" + v.aplicada_em); });
+    (base.consultas || []).forEach(function (h) { C.add(h.paciente + "|" + h.chave); });
     function nomeVac(s) { return norm(s).replace(/^vacina /, ""); }
     function corta(s, n) { s = limpo(s); if (s.length <= n) return s; r.avisos.cortados++; return s.slice(0, n - 1).trim() + "…"; }
     function junta(lista, n) { var s = lista.filter(Boolean).join("\n"); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : null; }
 
-    var ordem = { tutores: 0, pets: 1, vacinas: 2 };
+    var ordem = { tutores: 0, pets: 1, vacinas: 2, consultas: 3 };
     tabelas.slice().sort(function (a, b) { return ordem[a.tipo] - ordem[b.tipo]; }).forEach(function (tb) {
       var m = tb.mapa, od = {};
-      ["t_desde", "p_nascimento", "p_obito", "v_data", "v_proxima"].forEach(function (k) { if (m[k] != null) od[k] = ordemData(tb.linhas.map(function (l) { return l.v[m[k]]; })); });
+      ["t_desde", "p_nascimento", "p_obito", "v_data", "v_proxima", "c_data"].forEach(function (k) { if (m[k] != null) od[k] = ordemData(tb.linhas.map(function (l) { return l.v[m[k]]; })); });
       tb.linhas.forEach(function (l) {
         r.linhas++;
         var g = function (k) { return m[k] == null ? "" : limpo(l.v[m[k]]); }, fora = function (motivo) { r.fora.push({ arquivo: tb.arquivo, aba: tb.nome, linha: l.n, motivo: motivo, colunas: tb.colunas, valores: l.v }); };
@@ -288,6 +343,7 @@
         if (temPet) { p = pet(g, tb, od, c); if (p.erro) return fora(p.erro); }
         else if (tb.tipo !== "tutores") return fora("Sem o nome do animal");
         else if (!c) return fora("Sem o nome do tutor");
+        if (tb.tipo === "consultas") { var ec = consulta(g, tb, l, od, p); return ec ? fora(ec) : null; }
         if (m.v_nome != null || m.v_data != null) {
           var nv = g("v_nome"), dv = lerData(g("v_data"), od.v_data);
           if (!nv && !g("v_data")) { if (tb.tipo === "vacinas") fora("Sem o nome da vacina"); return; }
@@ -307,6 +363,28 @@
     r.pacientes.forEach(function (p) { p.observacoes = junta(p.notas, 2000); if (p.falecido) r.avisos.falecidos++; delete p.notas; delete p.falecido; });
     return r;
 
+    function consulta(g, tb, l, od, p) {
+      var m = tb.mapa, bruta = g("c_data"), d = lerData(bruta, od.c_data), h = (g("c_hora") || bruta).match(/(?:^|[ T])(\d{1,2})[:h](\d{2})/), sec = [], v;
+      if (!bruta) return "Consulta sem data"; if (!d) return "Data da consulta que não deu para ler: " + bruta;
+      if (d > hoje) return "Consulta com data no futuro: parece um horário marcado";
+      var poeSec = function (t, i) { var orig = String(l.v[i] || ""), x = corrido(orig); if (!x) return; if (orig.length >= 32700) r.avisos.excel++; sec.push({ t: t, v: x }); };
+      SECOES.forEach(function (q) { if (m[q[0]] != null) poeSec(q[1], m[q[0]]); });
+      Object.keys(m).forEach(function (k) { if (k.indexOf("c_extra:") === 0) poeSec(tb.colunas[m[k]] || "Outra informação", m[k]); });
+      var peso = null; if ((v = g("c_peso"))) { var q = v.replace(/\s*(kg|quilos?)\.?$/i, "").replace(/\.(?=\d{3},)/g, "").replace(",", "."); if (/^\d+(\.\d+)?$/.test(q)) { if (+q > 0 && +q < 2000) peso = Math.round(+q * 1000) / 1000; } else sec.push({ t: "Peso", v: v }); }
+      var tipo = corrido(g("c_tipo")); if (tipo.length > 120) { sec.unshift({ t: "Tipo de atendimento", v: tipo }); tipo = ""; }
+      if (!sec.length && !tipo && !peso) return "Consulta sem nenhuma informação";
+      if (JSON.stringify(sec).length > 380000) return "Texto da consulta grande demais";
+      var hora = h && +h[1] < 24 && +h[2] < 60 ? h[1].padStart(2, "0") + ":" + h[2] : null; if (hora === "00:00") hora = null;
+      var cod = g("c_codigo").slice(0, 60), chave = cod ? "c" + cod + "|" + d : resumoTexto([d, hora || "", tipo, JSON.stringify(sec)].join("|")), k = p.id + "|" + chave, x = porCodigo.get(k);
+      if (C.has(k)) { if (!vistas.has(k)) { vistas.add(k); r.ja.consultas++; } return null; }
+      if (x) {   // a mesma consulta em várias linhas, uma por remédio, por exemplo: junta
+        if (!cod) { r.consRepetidas++; return null; }
+        sec.forEach(function (n) { var o = x.secoes.filter(function (e) { return e.t === n.t; })[0]; if (!o) x.secoes.push(n); else if (("\n" + o.v + "\n").indexOf("\n" + n.v + "\n") < 0) o.v += "\n" + n.v; });
+        x.peso_kg = x.peso_kg || peso; x.tipo = x.tipo || tipo || null; return null;
+      }
+      x = { id: crypto.randomUUID(), paciente: p.id, data: d, hora: hora, tipo: tipo || null, profissional: g("c_prof").slice(0, 120) || null, peso_kg: peso, secoes: sec, chave: chave };
+      porCodigo.set(k, x); r.consultas.push(x); return null;
+    }
     function achou(x) { if (x && x.existe && !vistos.has(x)) { vistos.add(x); r.ja[x.cliente ? "pacientes" : "clientes"]++; } return x; }
     function tutor(g, tb, od) {
       var nome = g("t_nome"), cod = g("t_codigo").slice(0, 60), n = norm(nome); if (!nome && !cod) return null;
@@ -349,9 +427,10 @@
       return x;
     }
     function nota(x, t) { if (x.notas.indexOf(t) > -1) return false; x.notas.push(t); return true; }
+    function lig(tb) { return tb.tipo === "vacinas" || tb.tipo === "consultas"; }
     function pet(g, tb, od, dono) {
       var nome = g("p_nome"), cod = g("p_codigo").slice(0, 60), n = norm(nome), x = null, l;
-      if (cod && P.cod.has(cod) && (tb.tipo === "vacinas" || !n || norm(P.cod.get(cod).nome) === n)) x = P.cod.get(cod);
+      if (cod && P.cod.has(cod) && (lig(tb) || !n || norm(P.cod.get(cod).nome) === n)) x = P.cod.get(cod);
       if (!x && cod && P.codBase.has(cod) && (!n || norm(P.codBase.get(cod).nome) === n) && (!dono || P.codBase.get(cod).cliente === dono.id)) x = P.codBase.get(cod);
       if (!x && !nome) return { erro: "Não achei o animal de código " + cod + ". Falta o arquivo de animais?" };
       if (!x && dono) {
@@ -361,10 +440,10 @@
       }
       if (!x && !dono) {
         l = P.nome.get(n) || [];
-        if (tb.tipo === "vacinas" && l.length === 1) x = l[0];
-        else return { erro: tb.tipo === "vacinas" && l.length > 1 ? "Há mais de um animal chamado " + nome + ". Falta o tutor ou o código para saber qual é" : "Não achei o tutor de " + nome };
+        if (lig(tb) && l.length === 1) x = l[0];
+        else return { erro: lig(tb) && l.length > 1 ? "Há mais de um animal chamado " + nome + ". Falta o tutor ou o código para saber qual é" : "Não achei o tutor de " + nome };
       }
-      if (x && dono && x.cliente !== dono.id && tb.tipo !== "vacinas") return { erro: "O animal de código " + cod + " aparece com dois tutores" };
+      if (x && dono && x.cliente !== dono.id && !lig(tb)) return { erro: "O animal de código " + cod + " aparece com dois tutores" };
       if (!x) {
         x = { id: crypto.randomUUID(), codigo: null, cliente: dono.id, nome: corta(nome, 40), especie: null, raca: null, sexo: null, nascimento: null, idade: null, castrado: null, microchip: null, sangue: null, pelagem: null, obito_em: null, notas: [], falecido: false };
         if (nome.length > 40) x.notas.push("Nome completo: " + nome);
@@ -395,20 +474,25 @@
 
   // Manda aos poucos. Cada registro já tem o seu código: repetir um envio não duplica nada.
   function enviar(D, id, plano, andou) {
-    var filas = [["clientes", plano.clientes], ["pacientes", plano.pacientes], ["vacinas", plano.vacinas]], total = plano.clientes.length + plano.pacientes.length + plano.vacinas.length, feitos = 0;
+    var filas = [["clientes", plano.clientes], ["pacientes", plano.pacientes], ["vacinas", plano.vacinas], ["consultas", plano.consultas]], total = plano.clientes.length + plano.pacientes.length + plano.vacinas.length + plano.consultas.length, feitos = 0;
     function manda(tipo, parte, vez) {
       return D.importacaoLote(id, tipo, parte).catch(function (e) {
         if ((e && e.code) || vez >= 4) throw e;   // recusado pelo banco não adianta repetir; queda de internet, sim
         return new Promise(function (ok) { setTimeout(ok, vez * 1500); }).then(function () { return manda(tipo, parte, vez + 1); });
       });
     }
+    function partir(l) {   // no máximo 300 registros ou cerca de 600 mil letras por envio
+      var r = [], p = [], n = 0;
+      l.forEach(function (x) { var t = x.secoes ? JSON.stringify(x.secoes).length : 0; if (p.length && (p.length >= 300 || n + t > 6e5)) { r.push(p); p = []; n = 0; } p.push(x); n += t; });
+      if (p.length) r.push(p); return r;
+    }
     return filas.reduce(function (fila, f) {
-      for (var i = 0; i < f[1].length; i += 300) (function (parte) {
+      partir(f[1]).forEach(function (parte) {
         fila = fila.then(function () { return manda(f[0], parte, 1); }).then(function () { feitos += parte.length; andou(feitos, total); });
-      })(f[1].slice(i, i + 300));
+      });
       return fila;
     }, Promise.resolve());
   }
 
-  window.CareImportar = { ler: ler, adivinhar: adivinhar, montar: montar, enviar: enviar, CAMPOS: CAMPOS, TIPOS: TIPOS, norm: norm, lerData: lerData, fones: fones };
+  window.CareImportar = { ler: ler, adivinhar: adivinhar, montar: montar, enviar: enviar, CAMPOS: CAMPOS, TIPOS: TIPOS, norm: norm, lerData: lerData, fones: fones, corrido: corrido };
 })();
