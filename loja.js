@@ -110,9 +110,22 @@
   }
 
   // ---------- Contagem anônima (visitas, cliques e favoritos): nada que identifique a pessoa ----------
+  // Aparelho da equipe (marcado quando alguém da equipe entra conectado): não entra na contagem
+  function ehEquipe() { try { return localStorage.getItem("abano-equipe") === "1"; } catch (e) { return false; } }
+  function marcarEquipe() {
+    var C = window.abanoConta;
+    if (!C || !C.sb || ehEquipe()) return;
+    try {
+      C.sb.auth.getSession().then(function (r) {
+        if (!r || !r.data || !r.data.session) return;
+        return C.sb.rpc("eh_equipe").then(function (q) { if (q && q.data === true) try { localStorage.setItem("abano-equipe", "1"); } catch (e) {} });
+      }).then(function () {}, function () {});
+    } catch (e) {}
+  }
   function contar(tipo, oferta) {
     var C = window.abanoConta;
-    if (!C || !C.sb) return;
+    if (!C || !C.sb || ehEquipe()) return;
+    marcarEquipe();
     try { C.sb.rpc("achadinhos_registrar", oferta ? { p_tipo: tipo, p_oferta: oferta } : { p_tipo: tipo }).then(function () {}, function () {}); } catch (e) {}
   }
   function contarVisita() {

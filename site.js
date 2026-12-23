@@ -730,6 +730,8 @@ window.abanoMarca = (function () {
 
   function ligarPixel() {
     if (!producao || window.fbq) return;
+    // Aparelho da equipe (marcado nos Achadinhos): o pixel não mede as visitas da própria equipe
+    try { if (localStorage.getItem("abano-equipe") === "1") return; } catch (e) {}
     var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
     if (!window._fbq) window._fbq = n;
     n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];

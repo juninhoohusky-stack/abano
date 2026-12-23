@@ -1181,7 +1181,7 @@
           });
         });
         caixa.querySelectorAll("[data-oferta]").forEach(function (a) {
-          a.addEventListener("click", function () { try { sb.rpc("achadinhos_registrar", { p_tipo: "clique", p_oferta: a.dataset.oferta }).then(function () {}, function () {}); } catch (e) {} });
+          a.addEventListener("click", function () { try { if (localStorage.getItem("abano-equipe") === "1") return; sb.rpc("achadinhos_registrar", { p_tipo: "clique", p_oferta: a.dataset.oferta }).then(function () {}, function () {}); } catch (e) {} });
         });
       });
     }
