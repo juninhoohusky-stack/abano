@@ -45,7 +45,7 @@ const marcas = catalogo.filter((i) => i.porMarca), resto = catalogo.filter((i) =
 const giro = resto.length ? Math.floor(Date.now() / (6 * 3600e3)) * 97 % resto.length : 0;
 const itens = LIMITE ? catalogo.slice(0, LIMITE) : [...marcas, ...resto.slice(giro), ...resto.slice(0, giro)];
 const INICIO = Date.now();
-const MINUTOS = Number(process.env.MINUTOS || 75);         // tempo máximo de busca por rodada (o GitHub corta em 90)
+const MINUTOS = Number(process.env.MINUTOS || 105);        // tempo máximo de busca por rodada (o GitHub corta em 120)
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const aviso = (m) => console.log(`::warning::${m}`);
 
